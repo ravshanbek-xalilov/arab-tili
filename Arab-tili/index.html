@@ -2,7 +2,7 @@
 <html lang="uz">
 <head>
   <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#0f766e">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Arab Tili — Milliy CEFR, Attanal & Darajaviy Test</title>
@@ -51,7 +51,6 @@
       margin-bottom: 2px;
     }
 
-    /* Eng yuqoridagi 3 ta imtihon tizimi tugmalari */
     .system-switcher {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -231,7 +230,6 @@
       margin-bottom: 14px;
     }
 
-    /* Darajaviy test A1-B2 tanlagich paneli */
     .level-bar-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -329,7 +327,6 @@
     .section-view { display: none; }
     .section-view.active { display: block; }
 
-    /* Modal oyna */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -426,7 +423,6 @@
   <aside>
     <div class="brand">📚 Arab Tili</div>
 
-    <!-- 3 ta asosiy tizim tugmalari -->
     <div class="system-switcher">
       <button type="button" class="sys-btn active" data-sys="cefr">🇺🇿 Milliy CEFR</button>
       <button type="button" class="sys-btn" data-sys="attanal">🇸🇦 Attanal</button>
@@ -444,7 +440,6 @@
     </div>
 
     <nav class="nav-list" aria-label="Bo‘limlar menyusi">
-      <!-- 1. O'qib tushunish -->
       <button type="button" class="nav-item" data-tab="tarjima" data-sys-group="all_skills">
         <span class="nav-icon">📖</span>
         <div class="nav-text">
@@ -453,7 +448,6 @@
         </div>
       </button>
 
-      <!-- 2. Eshitib tushunish -->
       <button type="button" class="nav-item" data-tab="tinglash" data-sys-group="all_skills">
         <span class="nav-icon">🎧</span>
         <div class="nav-text">
@@ -462,7 +456,6 @@
         </div>
       </button>
 
-      <!-- 3. Gapirish mahorati -->
       <button type="button" class="nav-item" data-tab="gapirish" data-sys-group="all_skills">
         <span class="nav-icon">🎙️</span>
         <div class="nav-text">
@@ -471,7 +464,6 @@
         </div>
       </button>
 
-      <!-- 4. Yozuv mahorati -->
       <button type="button" class="nav-item" data-tab="kitaba" data-sys-group="all_skills">
         <span class="nav-icon">✍️</span>
         <div class="nav-text">
@@ -480,7 +472,6 @@
         </div>
       </button>
 
-      <!-- 5. Grammatika (Faqat Attanal da 5-bo'lim) -->
       <button type="button" class="nav-item hidden-by-sys" data-tab="grammatika" data-sys-group="attanal">
         <span class="nav-icon">📐</span>
         <div class="nav-text">
@@ -489,7 +480,6 @@
         </div>
       </button>
 
-      <!-- Lug'atlar -->
       <button type="button" class="nav-item" data-tab="lugat" data-sys-group="all_skills" id="navVocabBtn">
         <span class="nav-icon">📚</span>
         <div class="nav-text">
@@ -512,10 +502,9 @@
   <main>
     <div class="topbar">
       <h1 id="pageTitle">Sozlamalar (AI)</h1>
-      <span class="ai-badge" id="aiStatusBadge">AI: Cloudflare Workers Ai</span>
+      <span class="ai-badge" id="aiStatusBadge">AI: Mistral AI (Voxtral)</span>
     </div>
 
-    <!-- Darajaviy (A1-B2) tanlagich paneli -->
     <div class="level-bar-card" id="darajaLevelBar">
       <div>
         <strong style="font-size:14.5px;">🎯 Darajani tanlang:</strong>
@@ -529,54 +518,44 @@
       </div>
     </div>
 
-    <!-- 1. O'qib tushunish -->
     <div id="sec-tarjima" class="section-view">
       <div id="oqishApp"></div>
     </div>
 
-    <!-- 2. Eshitib tushunish -->
     <div id="sec-tinglash" class="section-view">
       <div id="examTinglashApp"></div>
       <div id="tinglashApp"></div>
     </div>
 
-    <!-- 3. Gapirish mahorati -->
     <div id="sec-gapirish" class="section-view">
       <div id="gapirishApp"></div>
     </div>
 
-    <!-- 4. Yozuv mahorati -->
     <div id="sec-kitaba" class="section-view">
       <div id="yozishApp"></div>
     </div>
 
-    <!-- 5. Grammatika -->
     <div id="sec-grammatika" class="section-view">
       <div id="grammatikaApp"></div>
     </div>
 
-    <!-- Lug'atlar -->
     <div id="sec-lugat" class="section-view">
       <div id="lugatApp"></div>
     </div>
 
-    <!-- Sozlamalar -->
     <div id="sec-sozlamalar" class="section-view active">
       <div class="card" id="aiSettingsCard">
         <h3 style="margin-top:0;">Bepul AI ulanishlari</h3>
         <label class="field-label" id="activeAiLabel" for="activeAiSelect">Faol AI tanlash:</label>
         <select id="activeAiSelect" class="field-input">
-          <option value="cloudflare" selected>Cloudflare Workers Ai</option>
+          <option value="mistral" selected>Mistral AI (Voxtral - Bepul)</option>
           <option value="gemini">Google Gemini Ai</option>
           <option value="cohere">Cohere - Command Ai</option>
           <option value="openrouter">OpenRouter Ai</option>
         </select>
 
-        <label class="field-label" for="cfAccountId">Cloudflare Account ID:</label>
-        <input type="text" id="cfAccountId" class="field-input" placeholder="32 belgili Account ID..." />
-
-        <label class="field-label" for="cfApiToken">Cloudflare API Token:</label>
-        <input type="password" id="cfApiToken" class="field-input" placeholder="Cloudflare Workers AI Token..." />
+        <label class="field-label" id="mistralKeyLabel" for="mistralKey">Mistral API kalit (Ovoz va Matn):</label>
+        <input type="password" id="mistralKey" class="field-input" placeholder="Mistral API key..." />
 
         <label class="field-label" id="geminiKeyLabel" for="geminiKey">Gemini API kalit:</label>
         <input type="password" id="geminiKey" class="field-input" placeholder="AIza..." />
@@ -596,7 +575,6 @@
     </div>
   </main>
 
-  <!-- Kitob va Dars boshqaruv oynasi -->
   <div class="modal-backdrop" id="manageModal" role="dialog" aria-modal="true" aria-labelledby="manageModalTitle">
     <div class="modal-box">
       <h3 class="modal-title" id="manageModalTitle">Boshqarish</h3>
@@ -617,12 +595,18 @@
     </div>
   </div>
 
-  <!-- Faqat 2 ta asosiy skript (qolganlari kerak bo'lganda avtomatik yuklanadi) -->
-  <script src="modules/ai.js?v=135"></script>
-  <script src="app.js?v=9"></script>
+  <script src="modules/ai.js?v=140"></script>
+  <script src="app.js?v=11"></script>
   <script>
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
+    });
+    if (window.caches) {
+      caches.keys().then(function(names) {
+        for (var j = 0; j < names.length; j++) { caches.delete(names[j]); }
+      });
+    }
   }
   </script>
 </body>
