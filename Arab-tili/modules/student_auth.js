@@ -38,7 +38,7 @@
     return await resp.json();
   }
 
-  // Test yakunida ballni bazaga yuborish (oqish, tinglash, gapirish, yozish, grammatika)
+  // Test yakunida ballni bazaga yuborish
   window.submitStudentScore = async function (section, score, systemName) {
     const st = getSession();
     if (!st) return null;
@@ -49,7 +49,7 @@
         password: st.password,
         section: section,
         score: Number(score) || 0,
-        system: systemName || "Milliy CEFR"
+        system: systemName || window.CURRENT_EXAM_SYSTEM || "Milliy CEFR"
       });
       if (res && res.ok && res.student) {
         res.student.password = st.password;
@@ -63,6 +63,45 @@
       return null;
     }
   };
+
+  // Barcha 5 ta bo'limdan chiqqan natija ballini ekrandan avtomatik ushlab bazaga yuborish
+  let lastSentSignature = "";
+  function startAutoScoreWatcher() {
+    const TAB_TO_SECTION = {
+      "sec-tarjima": "oqish",
+      "sec-tinglash": "tinglash",
+      "sec-gapirish": "gapirish",
+      "sec-kitaba": "yozish",
+      "sec-grammatika": "grammatika"
+    };
+
+    const observer = new MutationObserver(() => {
+      const activeSec = document.querySelector(".section-view.active");
+      if (!activeSec) return;
+      const sectionKey = TAB_TO_SECTION[activeSec.id];
+      if (!sectionKey) return;
+
+      const text = activeSec.innerText || "";
+      // Masalan: "(3 / 75 ball" yoki "68 / 100 ball" yoki "Ball: 65"
+      const m =
+        text.match(/\((\d+(?:\.\d+)?)\s*\/\s*\d+\s*ball/i) ||
+        text.match(/(\d+(?:\.\d+)?)\s*\/\s*\d+\s*ball/i) ||
+        text.match(/(?:Jami\s*ball|Umumiy\s*ball|Natija\s*ball|Ball)\s*[:\-]\s*(\d+(?:\.\d+)?)/i);
+
+      if (!m) return;
+      const score = Number(m[1]);
+      if (isNaN(score)) return;
+
+      const sys = window.CURRENT_EXAM_SYSTEM || "Milliy CEFR";
+      const sig = `${sectionKey}|${score}|${sys}`;
+      if (sig === lastSentSignature) return;
+      lastSentSignature = sig;
+
+      window.submitStudentScore(sectionKey, score, sys);
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
 
   function renderTopStudentBar() {
     const topbar = document.querySelector(".topbar");
@@ -225,6 +264,7 @@
   }
 
   async function boot() {
+    startAutoScoreWatcher();
     const st = getSession();
     if (st && st.login && st.password) {
       renderTopStudentBar();
