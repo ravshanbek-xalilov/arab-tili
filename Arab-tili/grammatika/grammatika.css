@@ -1,0 +1,423 @@
+/* ==========================================================================
+   MARKAZIY DIZAYN SOZLAMALARI (Attanal al-Arobiy — Grammatika)
+   ========================================================================== */
+:root {
+  --gr-primary: #0f766e;
+  --gr-primary-soft: #f0fdfa;
+  --gr-primary-light: #ccfbf1;
+  --gr-primary-border: #99f6e4;
+
+  --gr-accent: #16a34a;
+  --gr-accent-soft: #f0fdf4;
+  --gr-accent-border: #86efac;
+  --gr-accent-dark: #166534;
+  --gr-accent-pale: #dcfce7;
+
+  --gr-danger: #dc2626;
+  --gr-danger-soft: #fef2f2;
+  --gr-danger-light: #fee2e2;
+
+  --gr-card-bg: #ffffff;
+  --gr-subtle-bg: #f8fafc;
+  --gr-border: #e2e8f0;
+  --gr-input-border: #cbd5e1;
+  --gr-text-main: #0f172a;
+  --gr-text-muted: #475569;
+
+  --gr-radius-lg: 14px;
+  --gr-radius-md: 12px;
+  --gr-radius-sm: 8px;
+  --gr-ar-font-size: 1.24rem;
+  --gr-ar-font: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+.grammatika-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Arabcha matnlar uchun tiniq shrift */
+.gr-exam-title,
+.gr-instruction,
+.gr-rule-box,
+.gr-q-title,
+.gr-opt-label,
+.gr-select,
+.gr-ai-textarea {
+  font-family: var(--gr-ar-font);
+}
+
+/* Yuqori imtihon paneli */
+.gr-topbar {
+  background: var(--gr-card-bg);
+  border: 1px solid var(--gr-border);
+  border-radius: var(--gr-radius-md);
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gr-exam-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--gr-text-main);
+  direction: rtl;
+}
+
+.gr-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gr-timer {
+  background: var(--gr-primary-soft);
+  border: 1px solid var(--gr-primary-border);
+  color: var(--gr-primary);
+  padding: 6px 12px;
+  border-radius: var(--gr-radius-sm);
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gr-timer.danger {
+  background: var(--gr-danger-soft);
+  border-color: #fecaca;
+  color: var(--gr-danger);
+}
+
+.gr-tool-btn {
+  padding: 6px 11px;
+  border-radius: var(--gr-radius-sm);
+  border: 1px solid var(--gr-input-border);
+  background: var(--gr-subtle-bg);
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.gr-tool-btn:hover {
+  border-color: var(--gr-primary);
+}
+
+.gr-tool-btn.active {
+  background: var(--gr-primary);
+  color: #fff;
+  border-color: var(--gr-primary);
+}
+
+/* Bo'lim tablari */
+.gr-part-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.gr-part-tab {
+  padding: 8px 14px;
+  border-radius: var(--gr-radius-sm);
+  border: 1px solid var(--gr-border);
+  background: var(--gr-card-bg);
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.gr-part-tab:hover {
+  border-color: var(--gr-primary);
+}
+
+.gr-part-tab.active {
+  background: var(--gr-accent-pale);
+  border-color: var(--gr-accent-border);
+  color: var(--gr-accent-dark);
+  font-weight: 700;
+}
+
+.gr-part-count {
+  font-size: 0.78rem;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--gr-text-main);
+}
+
+/* Asosiy kartochka */
+.gr-card {
+  background: var(--gr-card-bg);
+  border: 1px solid var(--gr-border);
+  border-radius: var(--gr-radius-lg);
+  padding: 16px;
+}
+
+.gr-instruction {
+  direction: rtl;
+  text-align: right;
+  background: var(--gr-subtle-bg);
+  border-right: 4px solid var(--gr-primary);
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 14px;
+}
+
+/* Qisqa grammatik eslatma qutisi */
+.gr-rule-box {
+  direction: rtl;
+  text-align: right;
+  background: var(--gr-primary-soft);
+  border: 1px solid var(--gr-primary-border);
+  border-radius: var(--gr-radius-md);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-size: 1.05rem;
+  line-height: 1.95;
+  color: var(--gr-text-main);
+}
+
+/* Savol bloklari */
+.gr-q-item {
+  direction: rtl;
+  text-align: right;
+  padding: 14px;
+  border: 1px solid var(--gr-border);
+  border-radius: var(--gr-radius-md);
+  margin-bottom: 12px;
+  background: var(--gr-card-bg);
+}
+
+.gr-q-item.correct {
+  border-color: var(--gr-accent);
+  background: var(--gr-accent-soft);
+}
+
+.gr-q-item.wrong {
+  border-color: var(--gr-danger);
+  background: var(--gr-danger-soft);
+}
+
+.gr-q-title {
+  font-size: var(--gr-ar-font-size);
+  font-weight: 700;
+  line-height: 2.05;
+  margin-bottom: 10px;
+  color: var(--gr-text-main);
+}
+
+.gr-q-num {
+  display: inline-block;
+  background: var(--gr-primary);
+  color: #fff;
+  padding: 1px 9px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin-left: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Attanal xato topish (Error Identification) ajratilgan so'zlar */
+.gr-err-word {
+  display: inline-block;
+  padding: 0 6px;
+  margin: 0 2px;
+  border-bottom: 2.5px solid var(--gr-danger);
+  background: #fff1f2;
+  color: #9f1239;
+  border-radius: 4px;
+}
+
+.gr-err-tag {
+  font-size: 0.75em;
+  color: var(--gr-primary);
+  font-weight: 800;
+  margin-right: 3px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.gr-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.gr-opt-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--gr-border);
+  border-radius: var(--gr-radius-sm);
+  cursor: pointer;
+  font-size: calc(var(--gr-ar-font-size) * 0.92);
+  line-height: 1.75;
+  background: var(--gr-subtle-bg);
+  transition: border-color 0.15s;
+}
+
+.gr-opt-label:hover {
+  border-color: var(--gr-primary);
+}
+
+.gr-select {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--gr-radius-sm);
+  border: 1px solid #94a3b8;
+  background: #fff;
+  font-size: calc(var(--gr-ar-font-size) * 0.95);
+  direction: rtl;
+  color: var(--gr-text-main);
+}
+
+.gr-explain {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #15803d;
+  direction: ltr;
+  text-align: left;
+}
+
+/* AI E'rob va Sarf tahlil ustaxonasi */
+.gr-ai-textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 12px;
+  border-radius: var(--gr-radius-sm);
+  border: 1.5px solid #94a3b8;
+  font-size: var(--gr-ar-font-size);
+  line-height: 1.95;
+  direction: rtl;
+  text-align: right;
+  margin-bottom: 10px;
+  resize: vertical;
+}
+
+.gr-ai-textarea:focus {
+  outline: none;
+  border-color: var(--gr-primary);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+.gr-ai-out {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: var(--gr-radius-md);
+  background: var(--gr-accent-soft);
+  border: 1px solid var(--gr-accent-border);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  font-size: 0.96rem;
+}
+
+.gr-ai-out.error {
+  background: var(--gr-danger-soft);
+  border-color: #fecaca;
+  color: var(--gr-danger);
+}
+
+/* Pastki panel */
+.gr-bottom-bar {
+  background: var(--gr-card-bg);
+  border: 1px solid var(--gr-border);
+  border-radius: var(--gr-radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gr-submit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gr-btn-finish {
+  background: var(--gr-accent);
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: var(--gr-radius-sm);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.gr-btn-finish:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.gr-btn-finish:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.gr-btn-reset {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid var(--gr-input-border);
+  padding: 10px 16px;
+  border-radius: var(--gr-radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.gr-btn-reset:hover {
+  background: #e2e8f0;
+}
+
+.gr-result-card {
+  background: var(--gr-accent-soft);
+  border: 1px solid var(--gr-accent-border);
+  border-radius: var(--gr-radius-lg);
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.gr-result-score {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--gr-accent-dark);
+}
+
+.gr-level-badge {
+  background: var(--gr-primary);
+  color: #fff;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 680px) {
+  .gr-options {
+    grid-template-columns: 1fr;
+  }
+}

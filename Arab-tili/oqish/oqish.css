@@ -1,0 +1,558 @@
+/* ==========================================================================
+   MARKAZIY DIZAYN SOZLAMALARI (CEFR O'qib tushunish)
+   ========================================================================== */
+:root {
+  --o-primary: #0f766e;
+  --o-primary-soft: #f0fdfa;
+  --o-primary-light: #ccfbf1;
+  --o-primary-border: #99f6e4;
+
+  --o-accent: #16a34a;
+  --o-accent-soft: #f0fdf4;
+  --o-accent-border: #86efac;
+  --o-accent-dark: #166534;
+  --o-accent-pale: #dcfce7;
+
+  --o-danger: #dc2626;
+  --o-danger-soft: #fef2f2;
+  --o-danger-light: #fee2e2;
+
+  --o-warn: #d97706;
+  --o-warn-soft: #fffbeb;
+
+  --o-card-bg: #ffffff;
+  --o-subtle-bg: #f8fafc;
+  --o-border: #e2e8f0;
+  --o-input-border: #cbd5e1;
+  --o-text-main: #0f172a;
+  --o-text-muted: #475569;
+
+  --o-radius-lg: 14px;
+  --o-radius-md: 12px;
+  --o-radius-sm: 8px;
+  --o-ar-font-size: 1.25rem;
+  --o-ar-font: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+.oqish-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Arabcha bloklar uchun tiniq shrift */
+.o-exam-title,
+.o-instruction,
+.o-passage-title,
+.o-passage-text,
+.o-mini-body,
+.o-heading-opt,
+.o-q-title,
+.o-select,
+.o-opt-label,
+.o-tfni-btn {
+  font-family: var(--o-ar-font);
+}
+
+/* Yuqori imtihon paneli (Taymer va tugmalar) */
+.o-topbar {
+  background: var(--o-card-bg);
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-radius-md);
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.o-exam-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--o-text-main);
+  direction: rtl;
+}
+
+.o-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.o-timer {
+  background: var(--o-primary-soft);
+  border: 1px solid var(--o-primary-border);
+  color: var(--o-primary);
+  padding: 6px 12px;
+  border-radius: var(--o-radius-sm);
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.o-timer.danger {
+  background: var(--o-danger-soft);
+  border-color: #fecaca;
+  color: var(--o-danger);
+}
+
+.o-tool-btn {
+  padding: 6px 11px;
+  border-radius: var(--o-radius-sm);
+  border: 1px solid var(--o-input-border);
+  background: var(--o-subtle-bg);
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.o-tool-btn:hover {
+  border-color: var(--o-primary);
+}
+
+.o-tool-btn.active {
+  background: var(--o-primary);
+  color: #fff;
+  border-color: var(--o-primary);
+}
+
+/* 5 ta qism tablari */
+.o-part-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.o-part-tab {
+  padding: 8px 14px;
+  border-radius: var(--o-radius-sm);
+  border: 1px solid var(--o-border);
+  background: var(--o-card-bg);
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.o-part-tab:hover {
+  border-color: var(--o-primary);
+}
+
+.o-part-tab.active {
+  background: var(--o-accent-pale);
+  border-color: var(--o-accent-border);
+  color: var(--o-accent-dark);
+  font-weight: 700;
+}
+
+.o-part-count {
+  font-size: 0.78rem;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--o-text-main);
+}
+
+/* Imtihon ishchi maydoni (Chapda matn, o'ngda savollar) */
+.o-workspace {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.o-workspace.single-col {
+  grid-template-columns: 1fr;
+}
+
+.o-card {
+  background: var(--o-card-bg);
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-radius-lg);
+  padding: 16px;
+}
+
+.o-sticky-passage {
+  position: sticky;
+  top: 12px;
+  max-height: 75vh;
+  overflow-y: auto;
+}
+
+.o-instruction {
+  direction: rtl;
+  text-align: right;
+  background: var(--o-subtle-bg);
+  border-right: 4px solid var(--o-primary);
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 14px;
+}
+
+.o-passage-title {
+  direction: rtl;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--o-primary);
+  margin-bottom: 12px;
+}
+
+.o-passage-text {
+  direction: rtl;
+  text-align: right;
+  font-size: var(--o-ar-font-size);
+  line-height: 2.2;
+  color: var(--o-text-main);
+}
+
+/* 1-qism: Matn ichidagi bo'shliq raqami */
+.o-inline-gap {
+  display: inline-block;
+  min-width: 72px;
+  padding: 0 8px;
+  margin: 0 4px;
+  border-bottom: 2px solid var(--o-primary);
+  background: var(--o-primary-soft);
+  color: var(--o-primary);
+  font-weight: 700;
+  font-size: 0.95em;
+  text-align: center;
+  border-radius: 4px;
+}
+
+.o-inline-gap.filled {
+  background: var(--o-accent-pale);
+  border-color: var(--o-accent);
+  color: var(--o-accent-dark);
+}
+
+/* 2-qism: Qisqa matnlar / e'lonlar kartochkalari */
+.o-mini-texts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  direction: rtl;
+}
+
+.o-mini-box {
+  background: var(--o-subtle-bg);
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-radius-sm);
+  padding: 12px;
+}
+
+.o-mini-letter {
+  display: inline-block;
+  background: var(--o-primary);
+  color: #fff;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}
+
+.o-mini-body {
+  font-size: calc(var(--o-ar-font-size) * 0.92);
+  line-height: 1.95;
+  color: var(--o-text-main);
+}
+
+/* 3-qism: Abzaslar va sarlavhalar ro'yxati */
+.o-headings-bank {
+  direction: rtl;
+  background: var(--o-primary-soft);
+  border: 1px solid var(--o-primary-border);
+  border-radius: var(--o-radius-sm);
+  padding: 12px;
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.o-heading-opt {
+  font-size: 1.05rem;
+  line-height: 1.75;
+  color: var(--o-text-main);
+}
+
+.o-para-block {
+  direction: rtl;
+  text-align: right;
+  padding: 12px;
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-radius-sm);
+  margin-bottom: 10px;
+  background: var(--o-subtle-bg);
+}
+
+.o-para-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+/* Savol bloklari */
+.o-q-item {
+  direction: rtl;
+  text-align: right;
+  padding: 12px;
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-radius-sm);
+  margin-bottom: 10px;
+  background: var(--o-card-bg);
+  transition: border-color 0.15s;
+}
+
+.o-q-item.correct {
+  border-color: var(--o-accent);
+  background: var(--o-accent-soft);
+}
+
+.o-q-item.wrong {
+  border-color: var(--o-danger);
+  background: var(--o-danger-soft);
+}
+
+.o-q-title {
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.85;
+  margin-bottom: 8px;
+  color: var(--o-text-main);
+}
+
+.o-q-num {
+  display: inline-block;
+  background: #e2e8f0;
+  color: var(--o-text-main);
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin-left: 6px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.o-select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--o-radius-sm);
+  border: 1px solid #94a3b8;
+  background: #fff;
+  font-size: 1.02rem;
+  direction: rtl;
+  color: var(--o-text-main);
+}
+
+.o-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.o-opt-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-radius-sm);
+  cursor: pointer;
+  font-size: 1.02rem;
+  line-height: 1.75;
+  background: var(--o-subtle-bg);
+  transition: border-color 0.15s;
+}
+
+.o-opt-label:hover {
+  border-color: var(--o-primary);
+}
+
+/* True / False / No Information tugmalari */
+.o-tfni-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.o-tfni-btn {
+  flex: 1;
+  min-width: 110px;
+  padding: 7px 10px;
+  border-radius: var(--o-radius-sm);
+  border: 1px solid var(--o-input-border);
+  background: var(--o-subtle-bg);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: #334155;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.o-tfni-btn:hover:not(:disabled) {
+  border-color: var(--o-primary);
+}
+
+.o-tfni-btn.selected {
+  background: var(--o-primary);
+  color: #fff;
+  border-color: var(--o-primary);
+}
+
+.o-tfni-btn:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+/* Xato javob izohi */
+.o-explain {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #15803d;
+  direction: ltr;
+  text-align: left;
+}
+
+/* Pastki savollar xaritasi va Yakunlash paneli */
+.o-bottom-bar {
+  background: var(--o-card-bg);
+  border: 1px solid var(--o-border);
+  border-radius: var(--o-radius-lg);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.o-nav-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.o-nav-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid var(--o-input-border);
+  background: var(--o-subtle-bg);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  color: #334155;
+}
+
+.o-nav-dot.answered {
+  background: var(--o-primary-light);
+  border-color: var(--o-primary);
+  color: var(--o-primary);
+}
+
+.o-nav-dot.res-ok {
+  background: var(--o-accent);
+  border-color: var(--o-accent);
+  color: #fff;
+}
+
+.o-nav-dot.res-bad {
+  background: var(--o-danger);
+  border-color: var(--o-danger);
+  color: #fff;
+}
+
+.o-submit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.o-btn-finish {
+  background: var(--o-accent);
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: var(--o-radius-sm);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.o-btn-finish:hover {
+  filter: brightness(0.92);
+}
+
+.o-btn-reset {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid var(--o-input-border);
+  padding: 10px 16px;
+  border-radius: var(--o-radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.o-btn-reset:hover {
+  background: #e2e8f0;
+}
+
+/* Natija kartochkasi */
+.o-result-card {
+  background: var(--o-accent-soft);
+  border: 1px solid var(--o-accent-border);
+  border-radius: var(--o-radius-lg);
+  padding: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.o-result-score {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--o-accent-dark);
+}
+
+.o-cefr-badge {
+  background: var(--o-primary);
+  color: #fff;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 900px) {
+  .o-workspace {
+    grid-template-columns: 1fr;
+  }
+  .o-sticky-passage {
+    position: static;
+    max-height: none;
+  }
+}

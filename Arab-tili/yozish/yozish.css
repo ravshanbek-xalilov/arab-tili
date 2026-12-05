@@ -1,0 +1,417 @@
+/* ==========================================================================
+   MARKAZIY DIZAYN SOZLAMALARI (CEFR Yozuv mahorati)
+   ========================================================================== */
+:root {
+  --y-primary: #0f766e;
+  --y-primary-soft: #f0fdfa;
+  --y-primary-light: #ccfbf1;
+  --y-primary-border: #99f6e4;
+
+  --y-accent: #16a34a;
+  --y-accent-soft: #f0fdf4;
+  --y-accent-border: #86efac;
+  --y-accent-dark: #166534;
+  --y-accent-pale: #dcfce7;
+
+  --y-danger: #dc2626;
+  --y-danger-soft: #fef2f2;
+
+  --y-warn: #d97706;
+  --y-warn-soft: #fffbeb;
+  --y-warn-border: #fde68a;
+
+  --y-card-bg: #ffffff;
+  --y-subtle-bg: #f8fafc;
+  --y-border: #e2e8f0;
+  --y-input-border: #cbd5e1;
+  --y-text-main: #0f172a;
+  --y-text-muted: #475569;
+
+  --y-radius-lg: 14px;
+  --y-radius-md: 12px;
+  --y-radius-sm: 8px;
+  --y-ar-font-size: 1.24rem;
+  --y-ar-font: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+.yozish-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Arabcha matnlar uchun tiniq shrift */
+.y-exam-title,
+.y-instruction,
+.y-prompt-situation,
+.y-prompt-bullets,
+.y-textarea,
+.y-helper-box,
+.y-phrase-chip {
+  font-family: var(--y-ar-font);
+}
+
+/* Yuqori boshqaruv paneli */
+.y-topbar {
+  background: var(--y-card-bg);
+  border: 1px solid var(--y-border);
+  border-radius: var(--y-radius-md);
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.y-exam-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--y-text-main);
+  direction: rtl;
+}
+
+.y-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.y-timer {
+  background: var(--y-primary-soft);
+  border: 1px solid var(--y-primary-border);
+  color: var(--y-primary);
+  padding: 6px 12px;
+  border-radius: var(--y-radius-sm);
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.y-timer:hover {
+  filter: brightness(0.95);
+}
+
+.y-timer.running {
+  background: var(--y-warn-soft);
+  border-color: var(--y-warn-border);
+  color: var(--y-warn);
+}
+
+.y-timer.danger {
+  background: var(--y-danger-soft);
+  border-color: #fecaca;
+  color: var(--y-danger);
+}
+
+.y-tool-btn {
+  padding: 6px 11px;
+  border-radius: var(--y-radius-sm);
+  border: 1px solid var(--y-input-border);
+  background: var(--y-subtle-bg);
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.y-tool-btn:hover {
+  border-color: var(--y-primary);
+}
+
+.y-tool-btn.active {
+  background: var(--y-primary);
+  color: #fff;
+  border-color: var(--y-primary);
+}
+
+/* 2 ta qism tablari */
+.y-part-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.y-part-tab {
+  padding: 9px 15px;
+  border-radius: var(--y-radius-sm);
+  border: 1px solid var(--y-border);
+  background: var(--y-card-bg);
+  color: #334155;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.y-part-tab:hover {
+  border-color: var(--y-primary);
+}
+
+.y-part-tab.active {
+  background: var(--y-accent-pale);
+  border-color: var(--y-accent-border);
+  color: var(--y-accent-dark);
+  font-weight: 700;
+}
+
+.y-word-pill {
+  font-size: 0.78rem;
+  background: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: var(--y-text-main);
+}
+
+.y-word-pill.ok {
+  background: var(--y-accent);
+  color: #fff;
+}
+
+/* Asosiy kartochka */
+.y-card {
+  background: var(--y-card-bg);
+  border: 1px solid var(--y-border);
+  border-radius: var(--y-radius-lg);
+  padding: 16px;
+}
+
+.y-instruction {
+  direction: rtl;
+  text-align: right;
+  background: var(--y-subtle-bg);
+  border-right: 4px solid var(--y-primary);
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 14px;
+}
+
+/* Topshiriq sharti qutisi */
+.y-prompt-box {
+  direction: rtl;
+  text-align: right;
+  background: var(--y-primary-soft);
+  border: 1.5px solid var(--y-primary-border);
+  border-radius: var(--y-radius-md);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.y-prompt-situation {
+  font-size: var(--y-ar-font-size);
+  line-height: 2;
+  color: var(--y-text-main);
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.y-prompt-bullets {
+  margin: 0;
+  padding-right: 22px;
+  font-size: calc(var(--y-ar-font-size) * 0.95);
+  line-height: 1.95;
+  color: var(--y-primary);
+  font-weight: 600;
+}
+
+/* Yozish maydoni va jonli so'z hisoblagich */
+.y-editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.y-editor-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--y-text-muted);
+}
+
+.y-counter-badge {
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: var(--y-warn-soft);
+  color: var(--y-warn);
+  border: 1px solid var(--y-warn-border);
+}
+
+.y-counter-badge.in-range {
+  background: var(--y-accent-soft);
+  color: var(--y-accent-dark);
+  border-color: var(--y-accent-border);
+}
+
+.y-textarea {
+  width: 100%;
+  min-height: 210px;
+  padding: 14px;
+  border-radius: var(--y-radius-md);
+  border: 1.5px solid #94a3b8;
+  font-size: var(--y-ar-font-size);
+  line-height: 2.05;
+  direction: rtl;
+  text-align: right;
+  color: var(--y-text-main);
+  background: #fff;
+  resize: vertical;
+}
+
+.y-textarea:focus {
+  outline: none;
+  border-color: var(--y-primary);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+}
+
+/* Foydali iboralar va Namuna javob */
+.y-helpers-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.y-helper-btn {
+  background: transparent;
+  border: 1px dashed var(--y-primary);
+  color: var(--y-primary);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.y-helper-btn:hover {
+  background: var(--y-primary-soft);
+}
+
+.y-helper-box {
+  display: none;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: var(--y-radius-sm);
+  background: var(--y-subtle-bg);
+  border: 1px solid var(--y-border);
+  direction: rtl;
+  text-align: right;
+  font-size: calc(var(--y-ar-font-size) * 0.92);
+  line-height: 1.95;
+  color: var(--y-text-main);
+}
+
+.y-helper-box.model {
+  background: var(--y-accent-soft);
+  border-color: var(--y-accent-border);
+  color: var(--y-accent-dark);
+}
+
+.y-helper-box.open {
+  display: block;
+}
+
+.y-phrase-chip {
+  display: inline-block;
+  background: #fff;
+  border: 1px solid var(--y-primary-border);
+  color: var(--y-primary);
+  padding: 3px 10px;
+  border-radius: 6px;
+  margin: 3px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.98rem;
+  transition: background 0.15s;
+}
+
+.y-phrase-chip:hover {
+  background: var(--y-primary-light);
+}
+
+/* Pastki baholash va natija paneli */
+.y-bottom-bar {
+  background: var(--y-card-bg);
+  border: 1px solid var(--y-border);
+  border-radius: var(--y-radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.y-submit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.y-btn-grade {
+  background: var(--y-accent);
+  color: #fff;
+  border: none;
+  padding: 11px 20px;
+  border-radius: var(--y-radius-sm);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.y-btn-grade:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.y-btn-grade:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.y-btn-reset {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid var(--y-input-border);
+  padding: 10px 16px;
+  border-radius: var(--y-radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.y-btn-reset:hover {
+  background: #e2e8f0;
+}
+
+.y-ai-result {
+  padding: 14px 16px;
+  border-radius: var(--y-radius-md);
+  background: var(--y-accent-soft);
+  border: 1px solid var(--y-accent-border);
+  color: var(--y-text-main);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  font-size: 0.96rem;
+}
+
+.y-ai-result.error {
+  background: var(--y-danger-soft);
+  border-color: #fecaca;
+  color: var(--y-danger);
+}

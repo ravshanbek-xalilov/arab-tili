@@ -1,0 +1,708 @@
+/* ==========================================================================
+   MARKAZIY DIZAYN SOZLAMALARI (Barcha darslar uchun yagona ko'rinish)
+   ========================================================================== */
+:root {
+  --t-primary: #0f766e;
+  --t-primary-soft: #f0fdfa;
+  --t-primary-light: #ccfbf1;
+  --t-primary-border: #99f6e4;
+
+  --t-accent: #16a34a;
+  --t-accent-soft: #f0fdf4;
+  --t-accent-border: #86efac;
+  --t-accent-dark: #166534;
+  --t-accent-pale: #dcfce7;
+
+  --t-danger: #dc2626;
+  --t-danger-soft: #fef2f2;
+  --t-danger-light: #fee2e2;
+
+  --t-card-bg: #ffffff;
+  --t-subtle-bg: #f8fafc;
+  --t-border: #e2e8f0;
+  --t-input-border: #cbd5e1;
+  --t-text-main: #0f172a;
+  --t-text-muted: #475569;
+
+  --t-radius-lg: 14px;
+  --t-radius-md: 12px;
+  --t-radius-sm: 10px;
+  --t-arabic-size: 1.18rem;
+  --t-ar-font: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+.tinglash-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Arabcha bloklar uchun tiniq shrift */
+.tinglash-title,
+.t-instruction,
+.t-vocab-ar,
+.t-row,
+.t-input,
+.t-select,
+.t-textarea,
+.t-word-chip,
+.t-quiz-question.is-ar,
+.t-quiz-opt.is-ar,
+.t-match-btn,
+.t-ar-ans {
+  font-family: var(--t-ar-font);
+}
+
+.tinglash-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tinglash-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #1e293b;
+  direction: rtl;
+}
+
+.t-total-box {
+  background: var(--t-accent-soft);
+  border: 1px solid var(--t-accent-border);
+  border-radius: var(--t-radius-md);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.t-total-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.t-total-text {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--t-accent-dark);
+}
+
+.t-clear-btn {
+  background: var(--t-card-bg);
+  border: 1px solid var(--t-input-border);
+  color: var(--t-text-muted);
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.t-progress-bg {
+  width: 100%;
+  height: 10px;
+  background: var(--t-accent-pale);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.t-progress-fill {
+  height: 100%;
+  background: var(--t-accent);
+  transition: width 0.3s ease;
+}
+
+/* Tablar */
+.tinglash-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.t-tab {
+  padding: 8px 14px;
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius-sm);
+  background: var(--t-card-bg);
+  color: #334155;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s;
+}
+
+.t-tab:hover:not(:disabled) {
+  border-color: var(--t-primary);
+}
+
+.t-tab.active {
+  background: var(--t-accent-pale);
+  border-color: var(--t-accent-border);
+  color: var(--t-accent-dark);
+  font-weight: 700;
+}
+
+.t-tab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.t-badge {
+  background: #f1f5f9;
+  color: var(--t-text-main);
+  font-size: 0.78rem;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+.t-badge.done {
+  background: var(--t-accent);
+  color: #fff;
+}
+
+.t-card {
+  background: var(--t-card-bg);
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius-lg);
+  padding: 18px;
+}
+
+.t-instruction {
+  direction: rtl;
+  text-align: right;
+  font-size: 1.08rem;
+  color: #334155;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+
+/* Audio pleyer (faqat .tinglash-wrap ichida amal qiladi) */
+.tinglash-wrap .t-audio-box {
+  background: var(--t-subtle-bg);
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius-md);
+  padding: 12px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tinglash-wrap .t-audio-upload-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.tinglash-wrap .t-upload-label {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-block;
+}
+
+.tinglash-wrap .t-upload-status {
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.tinglash-wrap .t-audio-box audio {
+  width: 100%;
+  height: 38px;
+}
+
+.t-audio-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.t-audio-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--t-input-border);
+  border-radius: 8px;
+  background: var(--t-card-bg);
+  cursor: pointer;
+  font-size: 0.82rem;
+  color: #334155;
+}
+
+.t-audio-btn.active-speed {
+  background: var(--t-accent);
+  color: #fff;
+  border-color: var(--t-accent);
+}
+
+/* Lug'at ro'yxati */
+.t-vocab-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.t-vocab-item {
+  background: var(--t-subtle-bg);
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius-sm);
+  padding: 10px;
+  text-align: center;
+}
+
+.t-vocab-ar {
+  font-size: var(--t-arabic-size);
+  font-weight: 700;
+  color: var(--t-text-main);
+  direction: rtl;
+  margin-bottom: 4px;
+}
+
+.t-vocab-uz {
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+/* Mashq qatorlari */
+.t-row {
+  direction: rtl;
+  text-align: right;
+  padding: 12px;
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius-sm);
+  margin-bottom: 10px;
+  font-size: 1.12rem;
+  line-height: 2;
+}
+
+.t-row.correct {
+  border-color: #22c55e;
+  background: var(--t-accent-soft);
+}
+
+.t-row.wrong {
+  border-color: #ef4444;
+  background: var(--t-danger-soft);
+}
+
+.t-input {
+  font-size: 1.08rem;
+  padding: 4px 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  width: 140px;
+  text-align: center;
+  direction: rtl;
+  margin: 0 6px;
+}
+
+.t-select {
+  font-size: 1.08rem;
+  padding: 4px 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 8px;
+  direction: rtl;
+  margin: 0 6px;
+  background: var(--t-card-bg);
+}
+
+.t-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.t-opt-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 1.08rem;
+}
+
+.t-tf-btns {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.t-tf-btn {
+  padding: 6px 16px;
+  border: 1px solid var(--t-input-border);
+  border-radius: 8px;
+  background: var(--t-card-bg);
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.t-tf-btn.selected {
+  background: var(--t-accent);
+  color: #fff;
+  border-color: var(--t-accent);
+}
+
+.t-wordbank {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  direction: rtl;
+  margin-bottom: 14px;
+}
+
+.t-word-chip {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.t-textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 12px;
+  font-size: var(--t-arabic-size);
+  line-height: 1.95;
+  direction: rtl;
+  border: 1.5px solid #94a3b8;
+  border-radius: var(--t-radius-sm);
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.t-textarea:focus {
+  outline: none;
+  border-color: var(--t-primary);
+}
+
+.t-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.t-check-btn {
+  background: var(--t-accent);
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: var(--t-radius-sm);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.t-check-btn:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.t-check-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.t-reset-btn {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid var(--t-input-border);
+  padding: 10px 16px;
+  border-radius: var(--t-radius-sm);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.t-score {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--t-text-main);
+}
+
+/* Lug'at sinovi */
+.t-vocab-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.t-mode-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.t-mode-btn,
+.t-dir-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--t-input-border);
+  background: var(--t-card-bg);
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.t-mode-btn.active,
+.t-dir-btn.active {
+  background: var(--t-primary);
+  color: #fff;
+  border-color: var(--t-primary);
+}
+
+.t-quiz-box {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.t-quiz-question {
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 20px 14px;
+  background: var(--t-subtle-bg);
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius-md);
+  color: var(--t-text-main);
+}
+
+.t-quiz-question.is-ar {
+  font-size: 28px;
+  direction: rtl;
+}
+
+.t-quiz-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.t-quiz-opt {
+  padding: 14px 12px;
+  border-radius: var(--t-radius-sm);
+  border: 1.5px solid var(--t-input-border);
+  background: var(--t-card-bg);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--t-text-main);
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.t-quiz-opt.is-ar {
+  font-size: 20px;
+  direction: rtl;
+}
+
+.t-quiz-opt:hover:not(:disabled) {
+  border-color: var(--t-primary);
+  background: var(--t-primary-soft);
+}
+
+.t-quiz-opt.correct {
+  background: var(--t-accent-pale);
+  border-color: var(--t-accent);
+  color: #14532d;
+}
+
+.t-quiz-opt.wrong {
+  background: var(--t-danger-light);
+  border-color: var(--t-danger);
+  color: #7f1d1d;
+}
+
+.t-quiz-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.t-quiz-done {
+  text-align: center;
+  padding: 24px 12px;
+}
+
+.t-quiz-done-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.t-quiz-done-score {
+  font-size: 17px;
+  color: var(--t-primary);
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+/* 2-bosqich: Birlik - Ko'plik bog'lash */
+.t-exam-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+  background: var(--t-primary-soft);
+  border: 1px solid var(--t-primary-border);
+  border-radius: var(--t-radius-sm);
+  color: var(--t-primary);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.t-match-hint {
+  font-size: 13px;
+  color: var(--t-text-muted);
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.t-match-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  direction: rtl;
+}
+
+.t-match-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.t-match-col-title {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #334155;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--t-border);
+}
+
+.t-match-btn {
+  padding: 14px 10px;
+  border-radius: var(--t-radius-sm);
+  border: 1.5px solid var(--t-input-border);
+  background: var(--t-card-bg);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--t-text-main);
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.t-match-btn.selected {
+  border-color: var(--t-primary);
+  background: var(--t-primary-light);
+  color: var(--t-primary);
+}
+
+.t-match-btn.matched {
+  background: var(--t-accent-pale);
+  border-color: var(--t-accent);
+  color: var(--t-accent-dark);
+  opacity: 0.7;
+  cursor: default;
+}
+
+.t-match-btn.wrong {
+  background: var(--t-danger-light);
+  border-color: var(--t-danger);
+  color: #7f1d1d;
+}
+
+.t-result-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 18px;
+  font-size: 15px;
+  color: #334155;
+}
+
+.t-result-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Xato javoblar ostida to'g'ri variant */
+.t-correct-hint {
+  display: none;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #fca5a5;
+  font-size: 14px;
+  color: #15803d;
+  direction: ltr;
+  text-align: left;
+}
+
+.t-correct-hint .t-ar-ans {
+  font-size: 18px;
+  font-weight: 700;
+  color: #14532d;
+  margin-left: 6px;
+}
+
+.t-dictation-hint {
+  display: none;
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: var(--t-accent-soft);
+  border: 1px solid var(--t-accent-border);
+  border-radius: var(--t-radius-sm);
+}
+
+.t-dictation-hint .t-hint-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #15803d;
+  margin-bottom: 6px;
+}
+
+.t-dictation-hint .t-ar-ans {
+  font-size: 20px;
+  line-height: 1.85;
+  color: #14532d;
+  direction: rtl;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .t-quiz-options {
+    grid-template-columns: 1fr;
+  }
+  .t-match-grid {
+    gap: 8px;
+  }
+  .t-match-btn {
+    padding: 10px 6px;
+    font-size: 18px;
+  }
+}

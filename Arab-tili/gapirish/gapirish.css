@@ -1,0 +1,529 @@
+/* ==========================================================================
+   MARKAZIY DIZAYN SOZLAMALARI (CEFR Gapirish bo'limi)
+   ========================================================================== */
+:root {
+  --g-primary: #0f766e;
+  --g-primary-soft: #f0fdfa;
+  --g-primary-light: #ccfbf1;
+  --g-primary-border: #99f6e4;
+
+  --g-accent: #16a34a;
+  --g-accent-soft: #f0fdf4;
+  --g-accent-border: #86efac;
+  --g-accent-dark: #166534;
+  --g-accent-pale: #dcfce7;
+
+  --g-danger: #dc2626;
+  --g-danger-soft: #fef2f2;
+  --g-danger-light: #fee2e2;
+
+  --g-warn: #d97706;
+  --g-warn-soft: #fffbeb;
+  --g-warn-border: #fde68a;
+
+  --g-card-bg: #ffffff;
+  --g-subtle-bg: #f8fafc;
+  --g-border: #e2e8f0;
+  --g-input-border: #cbd5e1;
+  --g-text-main: #0f172a;
+  --g-text-muted: #475569;
+
+  --g-radius-lg: 14px;
+  --g-radius-md: 12px;
+  --g-radius-sm: 8px;
+  --g-ar-font-size: 1.22rem;
+  --g-ar-font: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+}
+
+.gapirish-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Arabcha matnlar uchun tiniq shrift */
+.g-exam-title,
+.g-instruction,
+.g-prompt-text,
+.g-cue-topic,
+.g-cue-list,
+.g-debate-head,
+.g-debate-list,
+.g-textarea,
+.g-model-box {
+  font-family: var(--g-ar-font);
+}
+
+/* Yuqori boshqaruv paneli */
+.g-topbar {
+  background: var(--g-card-bg);
+  border: 1px solid var(--g-border);
+  border-radius: var(--g-radius-md);
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.g-exam-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--g-text-main);
+  direction: rtl;
+}
+
+.g-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.g-tool-btn {
+  padding: 6px 11px;
+  border-radius: var(--g-radius-sm);
+  border: 1px solid var(--g-input-border);
+  background: var(--g-subtle-bg);
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.g-tool-btn:hover {
+  border-color: var(--g-primary);
+}
+
+.g-tool-btn.active {
+  background: var(--g-primary);
+  color: #fff;
+  border-color: var(--g-primary);
+}
+
+/* 3 ta qism tablari */
+.g-part-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.g-part-tab {
+  padding: 9px 15px;
+  border-radius: var(--g-radius-sm);
+  border: 1px solid var(--g-border);
+  background: var(--g-card-bg);
+  color: #334155;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.g-part-tab:hover {
+  border-color: var(--g-primary);
+}
+
+.g-part-tab.active {
+  background: var(--g-accent-pale);
+  border-color: var(--g-accent-border);
+  color: var(--g-accent-dark);
+  font-weight: 700;
+}
+
+.g-part-badge {
+  font-size: 0.78rem;
+  background: #f1f5f9;
+  padding: 2px 7px;
+  border-radius: 6px;
+  color: var(--g-text-main);
+}
+
+.g-part-badge.done {
+  background: var(--g-accent);
+  color: #fff;
+}
+
+/* Asosiy kartochka */
+.g-card {
+  background: var(--g-card-bg);
+  border: 1px solid var(--g-border);
+  border-radius: var(--g-radius-lg);
+  padding: 16px;
+}
+
+.g-instruction {
+  direction: rtl;
+  text-align: right;
+  background: var(--g-subtle-bg);
+  border-right: 4px solid var(--g-primary);
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 14px;
+}
+
+/* Taymer va Bosqich paneli */
+.g-timer-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--g-radius-md);
+  background: var(--g-primary-soft);
+  border: 1px solid var(--g-primary-border);
+  margin-bottom: 14px;
+}
+
+.g-timer-box.prep {
+  background: var(--g-warn-soft);
+  border-color: var(--g-warn-border);
+}
+
+.g-timer-box.speaking {
+  background: var(--g-danger-soft);
+  border-color: #fecaca;
+}
+
+.g-timer-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--g-primary);
+}
+
+.g-timer-box.prep .g-timer-label {
+  color: var(--g-warn);
+}
+
+.g-timer-box.speaking .g-timer-label {
+  color: var(--g-danger);
+}
+
+.g-timer-clock {
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--g-text-main);
+}
+
+.g-timer-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Savol va Mavzu kartochkalari */
+.g-sub-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--g-primary);
+  margin: 14px 0 8px;
+}
+
+.g-prompt-card {
+  direction: rtl;
+  text-align: right;
+  background: var(--g-subtle-bg);
+  border: 1px solid var(--g-border);
+  border-radius: var(--g-radius-md);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.g-prompt-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  gap: 8px;
+}
+
+.g-q-num {
+  display: inline-block;
+  background: var(--g-primary);
+  color: #fff;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.g-q-time {
+  font-size: 0.82rem;
+  color: var(--g-text-muted);
+  font-weight: 600;
+  direction: ltr;
+}
+
+.g-prompt-text {
+  font-size: var(--g-ar-font-size);
+  line-height: 2;
+  color: var(--g-text-main);
+  font-weight: 600;
+}
+
+/* Cue Card (2-qism) */
+.g-cue-card {
+  direction: rtl;
+  text-align: right;
+  background: var(--g-primary-soft);
+  border: 1.5px solid var(--g-primary-border);
+  border-radius: var(--g-radius-md);
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.g-cue-topic {
+  font-size: calc(var(--g-ar-font-size) * 1.08);
+  font-weight: 800;
+  color: var(--g-primary);
+  margin-bottom: 10px;
+}
+
+.g-cue-list {
+  margin: 0;
+  padding-right: 22px;
+  font-size: var(--g-ar-font-size);
+  line-height: 1.95;
+  color: var(--g-text-main);
+}
+
+/* 3-qism: Ikki tomonlama jadval (Tarafdor / Qarshi) */
+.g-debate-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  direction: rtl;
+  margin-bottom: 14px;
+}
+
+.g-debate-col {
+  background: var(--g-subtle-bg);
+  border: 1px solid var(--g-border);
+  border-radius: var(--g-radius-md);
+  padding: 12px;
+}
+
+.g-debate-col.for {
+  border-top: 4px solid var(--g-accent);
+}
+
+.g-debate-col.against {
+  border-top: 4px solid var(--g-danger);
+}
+
+.g-debate-head {
+  font-weight: 800;
+  font-size: 1rem;
+  margin-bottom: 8px;
+}
+
+.g-debate-col.for .g-debate-head {
+  color: var(--g-accent-dark);
+}
+
+.g-debate-col.against .g-debate-head {
+  color: var(--g-danger);
+}
+
+.g-debate-list {
+  margin: 0;
+  padding-right: 18px;
+  font-size: calc(var(--g-ar-font-size) * 0.92);
+  line-height: 1.9;
+  color: var(--g-text-main);
+}
+
+/* Mikrofon va Javob kiritish maydoni */
+.g-answer-area {
+  margin-top: 10px;
+  direction: ltr;
+  text-align: left;
+}
+
+.g-mic-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.g-mic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--g-radius-sm);
+  border: 1px solid var(--g-primary);
+  background: var(--g-primary-soft);
+  color: var(--g-primary);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.g-mic-btn:hover {
+  background: var(--g-primary-light);
+}
+
+.g-mic-btn.recording {
+  background: var(--g-danger);
+  border-color: var(--g-danger);
+  color: #fff;
+  animation: gPulse 1.2s infinite;
+}
+
+@keyframes gPulse {
+  0% { opacity: 1; }
+  50% { opacity: 0.72; }
+  100% { opacity: 1; }
+}
+
+.g-mic-status {
+  font-size: 0.82rem;
+  color: var(--g-text-muted);
+}
+
+.g-audio-preview {
+  margin-top: 6px;
+  width: 100%;
+  height: 36px;
+}
+
+.g-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--g-radius-sm);
+  border: 1px solid #94a3b8;
+  font-size: var(--g-ar-font-size);
+  line-height: 1.9;
+  direction: rtl;
+  color: var(--g-text-main);
+  background: #fff;
+  resize: vertical;
+}
+
+.g-model-toggle {
+  margin-top: 8px;
+  background: transparent;
+  border: 1px dashed var(--g-primary);
+  color: var(--g-primary);
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.g-model-toggle:hover {
+  background: var(--g-primary-soft);
+}
+
+.g-model-box {
+  display: none;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--g-radius-sm);
+  background: var(--g-accent-soft);
+  border: 1px solid var(--g-accent-border);
+  direction: rtl;
+  text-align: right;
+  font-size: calc(var(--g-ar-font-size) * 0.95);
+  line-height: 1.95;
+  color: var(--g-accent-dark);
+}
+
+.g-model-box.open {
+  display: block;
+}
+
+/* Pastki baholash va natija paneli */
+.g-bottom-bar {
+  background: var(--g-card-bg);
+  border: 1px solid var(--g-border);
+  border-radius: var(--g-radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.g-submit-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.g-btn-grade {
+  background: var(--g-accent);
+  color: #fff;
+  border: none;
+  padding: 11px 20px;
+  border-radius: var(--g-radius-sm);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.g-btn-grade:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.g-btn-grade:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.g-btn-reset {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid var(--g-input-border);
+  padding: 10px 16px;
+  border-radius: var(--g-radius-sm);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.g-btn-reset:hover {
+  background: #e2e8f0;
+}
+
+.g-ai-result {
+  padding: 14px 16px;
+  border-radius: var(--g-radius-md);
+  background: var(--g-accent-soft);
+  border: 1px solid var(--g-accent-border);
+  color: var(--g-text-main);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  font-size: 0.96rem;
+}
+
+.g-ai-result.error {
+  background: var(--g-danger-soft);
+  border-color: #fecaca;
+  color: var(--g-danger);
+}
+
+@media (max-width: 768px) {
+  .g-debate-grid {
+    grid-template-columns: 1fr;
+  }
+}
