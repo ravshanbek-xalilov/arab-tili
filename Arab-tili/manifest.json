@@ -1,6 +1,7 @@
 {
   "name": "Arab Tili — Milliy CEFR & Test",
-  "short_name": "Arab Tili",
+  "short_name": "CEFR Imtihoni",
+  "description": "Arab tili bo'yicha Milliy sertifikat va CEFR imtihoniga tayyorgarlik testlari",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -8,8 +9,9 @@
   "icons": [
     {
       "src": "icon.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
