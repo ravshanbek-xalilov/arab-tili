@@ -48,6 +48,7 @@
   const STORAGE_KEY = "gapirish_dual_state_v2";
   let activeTimer = null;
   let activeMediaRecorder = null;
+  let activeSpeechRec = null;
   let recordingKey = null;
   let audioBlobsMap = {};
 
@@ -96,6 +97,12 @@
     return null;
   }
 
+  function getGeminiKeyAnywhere() {
+    const inp = document.getElementById("geminiKey");
+    const v = inp ? String(inp.value || "").trim() : "";
+    return v || String(localStorage.getItem("arab_key_gemini") || "").trim();
+  }
+
   function blobToBase64(blob) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -105,53 +112,46 @@
     });
   }
 
-  async function transcribeAudioWithAI(blob) {
-    const base64 = await blobToBase64(blob);
-    const cfId = (localStorage.getItem("cf_account_id") || "").trim();
-    const cfToken = (localStorage.getItem("cf_api_token") || "").trim();
-    const geminiKey = (localStorage.getItem("arab_key_gemini") || "").trim();
-
-    if (cfId && cfToken) {
-      try {
-        const r = await fetch("/api/cloudflare", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ accountId: cfId, token: cfToken, mode: "audio", base64 })
-        });
-        const d = await r.json().catch(() => ({}));
-        if (r.ok && d.text && d.text.trim()) return d.text.trim();
-      } catch (e) {}
+  async function transcribeAudioWithGemini(blob) {
+    const geminiKey = getGeminiKeyAnywhere();
+    if (!geminiKey) {
+      throw new Error("Sozlamalar bo‘limida Gemini API kalitini kiritib Saqlash tugmasini bosing.");
     }
 
-    if (geminiKey) {
-      const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
-      const mimeType = blob.type && blob.type.includes("mp4") ? "audio/mp4" : "audio/webm";
-      for (let i = 0; i < models.length; i++) {
-        try {
-          const r2 = await fetch(
-            "https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent?key=" + encodeURIComponent(geminiKey),
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{
-                  parts: [
-                    { text: "Ushbu audiodagi arabcha nutqni so‘zma-so‘z tinglab, faqat arab yozuvida to‘liq harakatlar (tashkil) bilan yozib ber." },
-                    { inline_data: { mime_type: mimeType, data: base64 } }
-                  ]
-                }]
-              })
-            }
-          );
-          const d2 = await r2.json().catch(() => ({}));
-          if (r2.ok && d2.candidates && d2.candidates[0] && d2.candidates[0].content && d2.candidates[0].content.parts) {
-            return (d2.candidates[0].content.parts[0].text || "").trim();
+    const base64 = await blobToBase64(blob);
+    const models = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest"];
+    const mimeType = blob.type && blob.type.includes("mp4") ? "audio/mp4" : "audio/webm";
+    let lastErr = "Gemini audio xatosi";
+
+    for (let i = 0; i < models.length; i++) {
+      try {
+        const r2 = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent?key=" + encodeURIComponent(geminiKey),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: "Ushbu audiodagi arabcha nutqni so‘zma-so‘z tinglab, faqat arab yozuvida to‘liq harakatlar (tashkil) bilan yozib ber." },
+                  { inline_data: { mime_type: mimeType, data: base64 } }
+                ]
+              }]
+            })
           }
-        } catch (e) {}
+        );
+        const d2 = await r2.json().catch(() => ({}));
+        if (r2.ok && d2.candidates && d2.candidates[0] && d2.candidates[0].content && d2.candidates[0].content.parts) {
+          const txt = (d2.candidates[0].content.parts[0].text || "").trim();
+          if (txt) return txt;
+        }
+        lastErr = (d2.error && d2.error.message) || lastErr;
+      } catch (e) {
+        lastErr = e.message || lastErr;
       }
     }
 
-    throw new Error("Ovozni matnga o‘girish uchun Sozlamalar bo‘limida Cloudflare yoki Gemini kalitini kiriting.");
+    throw new Error(lastErr);
   }
 
   function stopTimerOnly() {
@@ -159,6 +159,10 @@
   }
 
   function stopMediaOnly() {
+    if (activeSpeechRec) {
+      try { activeSpeechRec.stop(); } catch (e) {}
+      activeSpeechRec = null;
+    }
     if (activeMediaRecorder && activeMediaRecorder.state !== "inactive") {
       try { activeMediaRecorder.stop(); } catch (e) {}
       activeMediaRecorder = null;
@@ -242,19 +246,69 @@
     }
 
     async function toggleMicRecording(ansKey) {
-      if (recordingKey === ansKey && activeMediaRecorder && activeMediaRecorder.state !== "inactive") {
-        activeMediaRecorder.stop();
-        recordingKey = null;
-        micStatusMap[ansKey] = "⏳ Ovoz arabcha matnga o‘girilmoqda...";
+      if (recordingKey === ansKey) {
+        stopMediaOnly();
+        micStatusMap[ansKey] = "✅ Ovoz yozish yakunlandi.";
         render();
         return;
       }
 
-      // Faqat oldingi mikrofonni to'xtatamiz, soat (taymer) esa yuraveradi
       stopMediaOnly();
 
+      // 1-usul: Brauzer/Android ichki tezkor arabcha ovoz tanish tizimi (kalitsiz ishlaydi)
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const geminiKey = getGeminiKeyAnywhere();
+
+      if (SpeechRec && !geminiKey) {
+        try {
+          const rec = new SpeechRec();
+          rec.lang = CONFIG.speechLang;
+          rec.continuous = true;
+          rec.interimResults = true;
+          activeSpeechRec = rec;
+          recordingKey = ansKey;
+          const baseText = (answers[ansKey] || "").trim();
+          micStatusMap[ansKey] = "🔴 Arabcha gapiring (ichki mikrofon faol)...";
+          render();
+
+          rec.onresult = (event) => {
+            let transcript = "";
+            for (let i = 0; i < event.results.length; i++) {
+              transcript += event.results[i][0].transcript + " ";
+            }
+            const clean = transcript.trim();
+            if (clean) {
+              answers[ansKey] = baseText ? baseText + " " + clean : clean;
+              persist();
+              const ta = document.getElementById("g-ta-" + ansKey);
+              if (ta) ta.value = answers[ansKey];
+            }
+          };
+
+          rec.onerror = () => {
+            recordingKey = null;
+            activeSpeechRec = null;
+            micStatusMap[ansKey] = "⚠️ Mikrofon xatosi. Qayta urinib ko‘ring.";
+            render();
+          };
+
+          rec.onend = () => {
+            if (recordingKey === ansKey) {
+              recordingKey = null;
+              activeSpeechRec = null;
+              micStatusMap[ansKey] = "✅ Matnga o‘girildi!";
+              render();
+            }
+          };
+
+          rec.start();
+          return;
+        } catch (e) {}
+      }
+
+      // 2-usul: Gemini AI orqali ovoz yozish va harakatlar (tashkil) bilan matnga o‘girish
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        micStatusMap[ansKey] = "❌ Brauzer mikrofonni qo‘llab-quvvatlamaydi (Chrome brauzerida oching).";
+        micStatusMap[ansKey] = "❌ Qurilma mikrofonni qo‘llab-quvvatlamaydi.";
         render();
         return;
       }
@@ -282,11 +336,11 @@
 
           const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
           audioBlobsMap[ansKey] = URL.createObjectURL(blob);
-          micStatusMap[ansKey] = "⏳ AI ovozingizni arabcha matnga o‘girmoqda...";
+          micStatusMap[ansKey] = "⏳ Gemini ovozingizni arabcha matnga o‘girmoqda...";
           render();
 
           try {
-            const text = await transcribeAudioWithAI(blob);
+            const text = await transcribeAudioWithGemini(blob);
             if (text) {
               const prev = (answers[ansKey] || "").trim();
               answers[ansKey] = prev ? prev + " " + text : text;
