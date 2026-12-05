@@ -48,7 +48,6 @@
   const STORAGE_KEY = "gapirish_dual_state_v2";
   let activeTimer = null;
   let activeMediaRecorder = null;
-  let activeSpeechRec = null;
   let recordingKey = null;
   let audioBlobsMap = {};
 
@@ -97,10 +96,10 @@
     return null;
   }
 
-  function getGeminiKeyAnywhere() {
-    const inp = document.getElementById("geminiKey");
+  function getKeyAnywhere(inputId, storageKey) {
+    const inp = document.getElementById(inputId);
     const v = inp ? String(inp.value || "").trim() : "";
-    return v || String(localStorage.getItem("arab_key_gemini") || "").trim();
+    return v || String(localStorage.getItem(storageKey) || "").trim();
   }
 
   function blobToBase64(blob) {
@@ -112,46 +111,70 @@
     });
   }
 
-  async function transcribeAudioWithGemini(blob) {
-    const geminiKey = getGeminiKeyAnywhere();
-    if (!geminiKey) {
-      throw new Error("Sozlamalar bo‘limida Gemini API kalitini kiritib Saqlash tugmasini bosing.");
-    }
+  async function transcribeAudioWithAI(blob) {
+    const mistralKey = getKeyAnywhere("mistralKey", "arab_key_mistral");
+    const geminiKey = getKeyAnywhere("geminiKey", "arab_key_gemini");
 
-    const base64 = await blobToBase64(blob);
-    const models = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest"];
-    const mimeType = blob.type && blob.type.includes("mp4") ? "audio/mp4" : "audio/webm";
-    let lastErr = "Gemini audio xatosi";
+    // 1-navbat: Mistral Voxtral (Bepul va arabchani juda aniq taniydi)
+    if (mistralKey) {
+      const formData = new FormData();
+      const ext = (blob.type && blob.type.includes("mp4")) ? "audio.mp4" : "audio.webm";
+      formData.append("file", blob, ext);
+      formData.append("model", "voxtral-mini-latest");
+      formData.append("language", "ar");
 
-    for (let i = 0; i < models.length; i++) {
-      try {
-        const r2 = await fetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent?key=" + encodeURIComponent(geminiKey),
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: "Ushbu audiodagi arabcha nutqni so‘zma-so‘z tinglab, faqat arab yozuvida to‘liq harakatlar (tashkil) bilan yozib ber." },
-                  { inline_data: { mime_type: mimeType, data: base64 } }
-                ]
-              }]
-            })
-          }
-        );
-        const d2 = await r2.json().catch(() => ({}));
-        if (r2.ok && d2.candidates && d2.candidates[0] && d2.candidates[0].content && d2.candidates[0].content.parts) {
-          const txt = (d2.candidates[0].content.parts[0].text || "").trim();
-          if (txt) return txt;
-        }
-        lastErr = (d2.error && d2.error.message) || lastErr;
-      } catch (e) {
-        lastErr = e.message || lastErr;
+      const rm = await fetch("https://api.mistral.ai/v1/audio/transcriptions", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + mistralKey },
+        body: formData
+      });
+      const dm = await rm.json().catch(() => ({}));
+      if (rm.ok && dm.text && dm.text.trim()) {
+        return dm.text.trim();
+      }
+      if (!geminiKey) {
+        throw new Error((dm.error && dm.error.message) || dm.message || "Mistral ovozni matnga o‘gira olmadi");
       }
     }
 
-    throw new Error(lastErr);
+    // 2-navbat: Zaxira sifatida Gemini
+    if (geminiKey) {
+      const base64 = await blobToBase64(blob);
+      const models = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest"];
+      const mimeType = blob.type && blob.type.includes("mp4") ? "audio/mp4" : "audio/webm";
+      let lastErr = "Gemini audio xatosi";
+
+      for (let i = 0; i < models.length; i++) {
+        try {
+          const r2 = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent?key=" + encodeURIComponent(geminiKey),
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: "Ushbu audiodagi arabcha nutqni so‘zma-so‘z tinglab, faqat arab yozuvida to‘liq harakatlar (tashkil) bilan yozib ber." },
+                    { inline_data: { mime_type: mimeType, data: base64 } }
+                  ]
+                }]
+              })
+            }
+          );
+          const d2 = await r2.json().catch(() => ({}));
+          if (r2.ok && d2.candidates && d2.candidates[0] && d2.candidates[0].content && d2.candidates[0].content.parts) {
+            const txt = (d2.candidates[0].content.parts[0].text || "").trim();
+            if (txt) return txt;
+          }
+          lastErr = (d2.error && d2.error.message) || lastErr;
+        } catch (e) {
+          lastErr = e.message || lastErr;
+        }
+      }
+      throw new Error(lastErr);
+    }
+
+    throw new Error("Sozlamalar bo‘limida Mistral yoki Gemini API kalitini kiriting.");
   }
 
   function stopTimerOnly() {
@@ -159,10 +182,6 @@
   }
 
   function stopMediaOnly() {
-    if (activeSpeechRec) {
-      try { activeSpeechRec.stop(); } catch (e) {}
-      activeSpeechRec = null;
-    }
     if (activeMediaRecorder && activeMediaRecorder.state !== "inactive") {
       try { activeMediaRecorder.stop(); } catch (e) {}
       activeMediaRecorder = null;
@@ -246,69 +265,18 @@
     }
 
     async function toggleMicRecording(ansKey) {
-      if (recordingKey === ansKey) {
-        stopMediaOnly();
-        micStatusMap[ansKey] = "✅ Ovoz yozish yakunlandi.";
+      if (recordingKey === ansKey && activeMediaRecorder && activeMediaRecorder.state !== "inactive") {
+        activeMediaRecorder.stop();
+        recordingKey = null;
+        micStatusMap[ansKey] = "⏳ Ovoz arabcha matnga o‘girilmoqda...";
         render();
         return;
       }
 
       stopMediaOnly();
 
-      // 1-usul: Brauzer/Android ichki tezkor arabcha ovoz tanish tizimi (kalitsiz ishlaydi)
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const geminiKey = getGeminiKeyAnywhere();
-
-      if (SpeechRec && !geminiKey) {
-        try {
-          const rec = new SpeechRec();
-          rec.lang = CONFIG.speechLang;
-          rec.continuous = true;
-          rec.interimResults = true;
-          activeSpeechRec = rec;
-          recordingKey = ansKey;
-          const baseText = (answers[ansKey] || "").trim();
-          micStatusMap[ansKey] = "🔴 Arabcha gapiring (ichki mikrofon faol)...";
-          render();
-
-          rec.onresult = (event) => {
-            let transcript = "";
-            for (let i = 0; i < event.results.length; i++) {
-              transcript += event.results[i][0].transcript + " ";
-            }
-            const clean = transcript.trim();
-            if (clean) {
-              answers[ansKey] = baseText ? baseText + " " + clean : clean;
-              persist();
-              const ta = document.getElementById("g-ta-" + ansKey);
-              if (ta) ta.value = answers[ansKey];
-            }
-          };
-
-          rec.onerror = () => {
-            recordingKey = null;
-            activeSpeechRec = null;
-            micStatusMap[ansKey] = "⚠️ Mikrofon xatosi. Qayta urinib ko‘ring.";
-            render();
-          };
-
-          rec.onend = () => {
-            if (recordingKey === ansKey) {
-              recordingKey = null;
-              activeSpeechRec = null;
-              micStatusMap[ansKey] = "✅ Matnga o‘girildi!";
-              render();
-            }
-          };
-
-          rec.start();
-          return;
-        } catch (e) {}
-      }
-
-      // 2-usul: Gemini AI orqali ovoz yozish va harakatlar (tashkil) bilan matnga o‘girish
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        micStatusMap[ansKey] = "❌ Qurilma mikrofonni qo‘llab-quvvatlamaydi.";
+        micStatusMap[ansKey] = "❌ Brauzer mikrofonni qo‘llab-quvvatlamaydi (Chrome brauzerida oching).";
         render();
         return;
       }
@@ -336,11 +304,11 @@
 
           const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
           audioBlobsMap[ansKey] = URL.createObjectURL(blob);
-          micStatusMap[ansKey] = "⏳ Gemini ovozingizni arabcha matnga o‘girmoqda...";
+          micStatusMap[ansKey] = "⏳ AI ovozingizni arabcha matnga o‘girmoqda...";
           render();
 
           try {
-            const text = await transcribeAudioWithGemini(blob);
+            const text = await transcribeAudioWithAI(blob);
             if (text) {
               const prev = (answers[ansKey] || "").trim();
               answers[ansKey] = prev ? prev + " " + text : text;
