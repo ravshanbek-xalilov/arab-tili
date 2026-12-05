@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Arab Tili — Milliy CEFR, Attanal & Darajaviy Test</title>
@@ -618,5 +620,10 @@
   <!-- Faqat 2 ta asosiy skript (qolganlari kerak bo'lganda avtomatik yuklanadi) -->
   <script src="modules/ai.js?v=135"></script>
   <script src="app.js?v=9"></script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+  </script>
 </body>
 </html>
