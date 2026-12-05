@@ -8,7 +8,6 @@
   };
 
   const LABELS = {
-    all4: "4 ta AI (Groq, Gemini, Cohere, OpenRouter)",
     groq: "Groq AI (Whisper + LLM)",
     gemini: "Google Gemini AI",
     cohere: "Cohere Command AI",
@@ -17,13 +16,6 @@
 
   function cleanKey(val) {
     return String(val || "").replace(/^Bearer\s+/i, "").replace(/\s+/g, "");
-  }
-
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
   }
 
   function getKeys() {
@@ -42,15 +34,26 @@
 
   function getActiveMode() {
     const sel = document.getElementById("activeAiSelect");
-    const val = (sel && sel.value) || localStorage.getItem(STORAGE.activeAi) || "all4";
-    return LABELS[val] ? val : "all4";
+    const val = (sel && sel.value) || localStorage.getItem(STORAGE.activeAi) || "groq";
+    return LABELS[val] ? val : "groq";
   }
 
   function updateBadge() {
     const badge = document.getElementById("aiStatusBadge");
     if (!badge) return;
     const mode = getActiveMode();
-    badge.textContent = "AI: " + (LABELS[mode] || LABELS.all4);
+    badge.textContent = "AI: " + (LABELS[mode] || LABELS.groq);
+  }
+
+  function watchBadge() {
+    const badge = document.getElementById("aiStatusBadge");
+    if (!badge || typeof MutationObserver === "undefined") return;
+    const obs = new MutationObserver(() => {
+      if (badge.textContent && badge.textContent.includes("Mistral")) {
+        updateBadge();
+      }
+    });
+    obs.observe(badge, { childList: true, characterData: true, subtree: true });
   }
 
   function loadSettingsToUI() {
@@ -67,14 +70,8 @@
     if (oEl) oEl.value = keys.openrouter;
 
     if (sel) {
-      if (!sel.querySelector('option[value="all4"]')) {
-        const opt = document.createElement("option");
-        opt.value = "all4";
-        opt.textContent = "4 ta AI birgalikda (Groq + Gemini + Cohere + OpenRouter)";
-        sel.insertBefore(opt, sel.firstChild);
-      }
       const savedMode = localStorage.getItem(STORAGE.activeAi);
-      sel.value = (savedMode && LABELS[savedMode]) ? savedMode : "all4";
+      sel.value = (savedMode && LABELS[savedMode]) ? savedMode : "groq";
     }
 
     updateBadge();
@@ -102,27 +99,25 @@
       else localStorage.removeItem(storeKey);
     });
 
-    if (sel) {
-      localStorage.setItem(STORAGE.activeAi, sel.value || "all4");
-    }
+    const chosen = (sel && LABELS[sel.value]) ? sel.value : "groq";
+    localStorage.setItem(STORAGE.activeAi, chosen);
 
     updateBadge();
-    showTestBox("✅ Sozlamalar saqlandi! Endi Gapirish va Yozuv bo‘limlari 4 ta AI bilan ishlaydi.", false);
+    showTestBox("✅ Sozlamalar saqlandi! Faol AI: " + LABELS[chosen], false);
   }
 
-  function showTestBox(htmlOrText, isErr, isHtml) {
+  function showTestBox(text, isErr) {
     const box = document.getElementById("aiTestResult");
     if (!box) return;
     box.style.display = "block";
     box.style.background = isErr ? "#fef2f2" : "#f0fdf4";
     box.style.border = isErr ? "1px solid #fecaca" : "1px solid #bbf7d0";
     box.style.color = isErr ? "#b91c1c" : "#14532d";
-    if (isHtml) box.innerHTML = htmlOrText;
-    else box.textContent = htmlOrText;
+    box.textContent = text;
   }
 
   async function callSingleProvider(provider, key, promptText) {
-    if (!key) throw new Error("Kalit kiritilmagan");
+    if (!key) throw new Error((LABELS[provider] || provider) + " uchun API kalit kiritilmagan.");
 
     if (provider === "groq") {
       const models = ["llama-3.3-70b-versatile", "qwen/qwen3-32b", "openai/gpt-oss-120b"];
@@ -240,58 +235,26 @@
     throw new Error(orErr);
   }
 
-  function formatAllResultsText(results) {
-    return results.map(item => {
-      const icon = item.ok ? "✅" : "⚠️";
-      return `==============================\n${icon} ${item.label}\n==============================\n${item.text}`;
-    }).join("\n\n");
-  }
-
-  // Gapirish, Yozuv va boshqa barcha bo'limlar uchun umumiy funksiya
+  // Gapirish, Yozuv va barcha bo'limlar faqat tanlangan bitta AI ni chaqiradi
   window.askAI = async function (promptText) {
     const keys = getKeys();
     const mode = getActiveMode();
-
-    if (!keys.groq && !keys.gemini && !keys.cohere && !keys.openrouter) {
-      throw new Error("Sozlamalar bo‘limida kamida bitta AI (Groq, Gemini, Cohere yoki OpenRouter) kalitini kiriting.");
-    }
-
-    if (mode !== "all4") {
-      return await callSingleProvider(mode, keys[mode], promptText);
-    }
-
-    const targets = [
-      { id: "groq", label: "1. Groq AI (Tezkor)", key: keys.groq },
-      { id: "gemini", label: "2. Google Gemini AI", key: keys.gemini },
-      { id: "cohere", label: "3. Cohere Command AI", key: keys.cohere },
-      { id: "openrouter", label: "4. OpenRouter AI", key: keys.openrouter }
-    ];
-
-    const settled = await Promise.all(
-      targets.map(async (t) => {
-        if (!t.key) {
-          return { label: t.label, ok: false, text: "API kalit kiritilmagan." };
-        }
-        try {
-          const ans = await callSingleProvider(t.id, t.key, promptText);
-          return { label: t.label, ok: true, text: ans };
-        } catch (err) {
-          return { label: t.label, ok: false, text: err && err.message ? err.message : String(err) };
-        }
-      })
-    );
-
-    return formatAllResultsText(settled);
+    return await callSingleProvider(mode, keys[mode], promptText);
   };
 
-  async function testAllAIs() {
+  window.getActiveAiLabel = function () {
+    return LABELS[getActiveMode()] || LABELS.groq;
+  };
+
+  async function testSelectedAI() {
     const btn = document.getElementById("testAiBtn");
+    const mode = getActiveMode();
     if (btn) btn.disabled = true;
-    showTestBox("⏳ 4 ta AI ulanishi tekshirilmoqda...", false);
+    showTestBox("⏳ " + LABELS[mode] + " tekshirilmoqda...", false);
 
     try {
       const res = await window.askAI("Assalomu alaykum! Qisqa qilib o‘zbek tilida javob ber: Ulanish muvaffaqiyatli.");
-      showTestBox(res, false);
+      showTestBox("✅ " + LABELS[mode] + ":\n\n" + res, false);
     } catch (err) {
       showTestBox("❌ " + (err && err.message ? err.message : String(err)), true);
     } finally {
@@ -301,15 +264,21 @@
 
   function init() {
     loadSettingsToUI();
+    watchBadge();
 
     const saveBtn = document.getElementById("saveKeysBtn");
     if (saveBtn) saveBtn.addEventListener("click", saveSettingsFromUI);
 
     const testBtn = document.getElementById("testAiBtn");
-    if (testBtn) testBtn.addEventListener("click", testAllAIs);
+    if (testBtn) testBtn.addEventListener("click", testSelectedAI);
 
     const sel = document.getElementById("activeAiSelect");
-    if (sel) sel.addEventListener("change", updateBadge);
+    if (sel) {
+      sel.addEventListener("change", () => {
+        localStorage.setItem(STORAGE.activeAi, sel.value);
+        updateBadge();
+      });
+    }
   }
 
   if (document.readyState === "loading") {
