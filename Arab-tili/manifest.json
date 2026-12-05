@@ -1,0 +1,15 @@
+{
+  "name": "Arab Tili — Milliy CEFR & Test",
+  "short_name": "Arab Tili",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
