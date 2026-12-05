@@ -1,267 +1,320 @@
 (function () {
-  var BADGE_LABELS = {
-    mistral: 'AI: Mistral AI (Voxtral)',
-    gemini: 'AI: Google Gemini Ai',
-    cohere: 'AI: Cohere - Command Ai',
-    openrouter: 'AI: OpenRouter Ai'
+  const STORAGE = {
+    activeAi: "arab_active_ai",
+    groqKey: "arab_key_groq",
+    geminiKey: "arab_key_gemini",
+    cohereKey: "arab_key_cohere",
+    openrouterKey: "arab_key_openrouter"
+  };
+
+  const LABELS = {
+    all4: "4 ta AI (Groq, Gemini, Cohere, OpenRouter)",
+    groq: "Groq AI (Whisper + LLM)",
+    gemini: "Google Gemini AI",
+    cohere: "Cohere Command AI",
+    openrouter: "OpenRouter AI"
   };
 
   function cleanKey(val) {
-    return String(val || '').replace(/^Bearer\s+/i, '').replace(/\s+/g, '');
+    return String(val || "").replace(/^Bearer\s+/i, "").replace(/\s+/g, "");
   }
 
-  function syncBadge(aiVal) {
-    var badge = document.getElementById('aiStatusBadge');
-    if (badge) {
-      badge.textContent = BADGE_LABELS[aiVal] || 'AI: Mistral AI (Voxtral)';
-    }
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
   }
 
-  function showBox(el, text, isErr) {
-    if (!el) return;
-    el.style.display = 'block';
-    el.textContent = text;
-    if (isErr) {
-      el.style.background = '#fef2f2';
-      el.style.color = '#dc2626';
-      el.style.border = '1px solid #fecaca';
-    } else {
-      el.style.background = '#f0fdf4';
-      el.style.color = '#15803d';
-      el.style.border = '1px solid #bbf7d0';
-    }
-  }
+  function getKeys() {
+    const gEl = document.getElementById("groqKey");
+    const mEl = document.getElementById("geminiKey");
+    const cEl = document.getElementById("cohereKey");
+    const oEl = document.getElementById("openrouterKey");
 
-  async function fetchWithTimeout(url, options, ms) {
-    var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, ms || 60000);
-    try {
-      options = Object.assign({}, options, { signal: controller.signal });
-      return await fetch(url, options);
-    } catch (err) {
-      if (err && err.name === 'AbortError') {
-        throw new Error('Javob kelishi juda uzoq cho‘zildi. Internetingizni tekshiring.');
-      }
-      throw err;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
-  function getSavedKeys() {
-    var valOf = function (id, storageKey) {
-      var el = document.getElementById(id);
-      var v = el ? cleanKey(el.value) : '';
-      return v || cleanKey(localStorage.getItem(storageKey));
-    };
     return {
-      mistral: valOf('mistralKey', 'arab_key_mistral'),
-      gemini: valOf('geminiKey', 'arab_key_gemini'),
-      cohere: valOf('cohereKey', 'arab_key_cohere'),
-      openrouter: valOf('openrouterKey', 'arab_key_openrouter')
+      groq: (gEl && cleanKey(gEl.value)) || cleanKey(localStorage.getItem(STORAGE.groqKey)),
+      gemini: (mEl && cleanKey(mEl.value)) || cleanKey(localStorage.getItem(STORAGE.geminiKey)),
+      cohere: (cEl && cleanKey(cEl.value)) || cleanKey(localStorage.getItem(STORAGE.cohereKey)),
+      openrouter: (oEl && cleanKey(oEl.value)) || cleanKey(localStorage.getItem(STORAGE.openrouterKey))
     };
   }
 
-  function bindInput(id, storageKey) {
-    var el = document.getElementById(id);
-    if (!el) return;
-    el.value = cleanKey(localStorage.getItem(storageKey));
-    el.addEventListener('input', function () {
-      localStorage.setItem(storageKey, cleanKey(el.value));
-    });
+  function getActiveMode() {
+    const sel = document.getElementById("activeAiSelect");
+    const val = (sel && sel.value) || localStorage.getItem(STORAGE.activeAi) || "all4";
+    return LABELS[val] ? val : "all4";
   }
 
-  function initSettingsUI() {
-    var sel = document.getElementById('activeAiSelect');
+  function updateBadge() {
+    const badge = document.getElementById("aiStatusBadge");
+    if (!badge) return;
+    const mode = getActiveMode();
+    badge.textContent = "AI: " + (LABELS[mode] || LABELS.all4);
+  }
 
-    bindInput('mistralKey', 'arab_key_mistral');
-    bindInput('geminiKey', 'arab_key_gemini');
-    bindInput('cohereKey', 'arab_key_cohere');
-    bindInput('openrouterKey', 'arab_key_openrouter');
+  function loadSettingsToUI() {
+    const keys = getKeys();
+    const gEl = document.getElementById("groqKey");
+    const mEl = document.getElementById("geminiKey");
+    const cEl = document.getElementById("cohereKey");
+    const oEl = document.getElementById("openrouterKey");
+    const sel = document.getElementById("activeAiSelect");
+
+    if (gEl) gEl.value = keys.groq;
+    if (mEl) mEl.value = keys.gemini;
+    if (cEl) cEl.value = keys.cohere;
+    if (oEl) oEl.value = keys.openrouter;
 
     if (sel) {
-      var savedAi = localStorage.getItem('arab_active_ai');
-      if (!savedAi || savedAi === 'cloudflare') {
-        savedAi = 'mistral';
-        localStorage.setItem('arab_active_ai', 'mistral');
+      if (!sel.querySelector('option[value="all4"]')) {
+        const opt = document.createElement("option");
+        opt.value = "all4";
+        opt.textContent = "4 ta AI birgalikda (Groq + Gemini + Cohere + OpenRouter)";
+        sel.insertBefore(opt, sel.firstChild);
       }
-      if (sel.querySelector('option[value="' + savedAi + '"]')) {
-        sel.value = savedAi;
-      }
-      syncBadge(sel.value);
-      sel.onchange = function () {
-        localStorage.setItem('arab_active_ai', sel.value);
-        syncBadge(sel.value);
-      };
+      const savedMode = localStorage.getItem(STORAGE.activeAi);
+      sel.value = (savedMode && LABELS[savedMode]) ? savedMode : "all4";
     }
 
-    var saveBtn = document.getElementById('saveKeysBtn');
-    if (saveBtn) {
-      saveBtn.onclick = function () {
-        var k = getSavedKeys();
-        var aiVal = sel ? sel.value : 'mistral';
-        localStorage.setItem('arab_active_ai', aiVal);
-        localStorage.setItem('arab_key_mistral', k.mistral);
-        localStorage.setItem('arab_key_gemini', k.gemini);
-        localStorage.setItem('arab_key_cohere', k.cohere);
-        localStorage.setItem('arab_key_openrouter', k.openrouter);
-        syncBadge(aiVal);
-        showBox(document.getElementById('aiTestResult'), 'Sozlamalar muvaffaqiyatli saqlandi!', false);
-      };
-    }
-
-    var testBtn = document.getElementById('testAiBtn');
-    if (testBtn) {
-      testBtn.onclick = async function () {
-        var resBox = document.getElementById('aiTestResult');
-        testBtn.disabled = true;
-        testBtn.textContent = 'Tekshirilmoqda...';
-        showBox(resBox, 'AI bilan bog‘lanilmoqda...', false);
-        try {
-          var ans = await askAI('Arab tilida qisqa salomlashib, o‘zbekcha tarjimasini yoz (1 qator).');
-          showBox(resBox, ans || 'Ulanish muvaffaqiyatli.', false);
-        } catch (err) {
-          showBox(resBox, 'Xato: ' + (err && err.message ? err.message : String(err)), true);
-        } finally {
-          testBtn.disabled = false;
-          testBtn.textContent = 'AI ni tekshirish';
-        }
-      };
-    }
+    updateBadge();
   }
 
-  async function callGeminiParts(key, parts) {
-    var models = ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-flash-latest'];
-    var lastErr = 'Gemini xatosi';
-    for (var i = 0; i < models.length; i++) {
-      try {
-        var r = await fetchWithTimeout(
-          'https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(key),
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: parts }] })
-          },
-          60000
-        );
-        var d = await r.json().catch(function () { return {}; });
-        var txt = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text;
-        if (r.ok && txt) return txt;
-        lastErr = (d.error && d.error.message) || ('Gemini javob qaytarmadi (HTTP ' + r.status + ')');
-      } catch (e) {
-        lastErr = (e && e.message) || 'Tarmoq xatosi';
-      }
+  function saveSettingsFromUI() {
+    const gEl = document.getElementById("groqKey");
+    const mEl = document.getElementById("geminiKey");
+    const cEl = document.getElementById("cohereKey");
+    const oEl = document.getElementById("openrouterKey");
+    const sel = document.getElementById("activeAiSelect");
+
+    const pairs = [
+      [gEl, STORAGE.groqKey],
+      [mEl, STORAGE.geminiKey],
+      [cEl, STORAGE.cohereKey],
+      [oEl, STORAGE.openrouterKey]
+    ];
+
+    pairs.forEach(([el, storeKey]) => {
+      if (!el) return;
+      const cleaned = cleanKey(el.value);
+      el.value = cleaned;
+      if (cleaned) localStorage.setItem(storeKey, cleaned);
+      else localStorage.removeItem(storeKey);
+    });
+
+    if (sel) {
+      localStorage.setItem(STORAGE.activeAi, sel.value || "all4");
     }
-    throw new Error(lastErr);
+
+    updateBadge();
+    showTestBox("✅ Sozlamalar saqlandi! Endi Gapirish va Yozuv bo‘limlari 4 ta AI bilan ishlaydi.", false);
   }
 
-  async function askAI(prompt, systemPrompt) {
-    var sel = document.getElementById('activeAiSelect');
-    var ai = (sel && sel.value) || localStorage.getItem('arab_active_ai') || 'mistral';
-    if (ai === 'cloudflare') ai = 'mistral';
-    var keys = getSavedKeys();
-    syncBadge(ai);
+  function showTestBox(htmlOrText, isErr, isHtml) {
+    const box = document.getElementById("aiTestResult");
+    if (!box) return;
+    box.style.display = "block";
+    box.style.background = isErr ? "#fef2f2" : "#f0fdf4";
+    box.style.border = isErr ? "1px solid #fecaca" : "1px solid #bbf7d0";
+    box.style.color = isErr ? "#b91c1c" : "#14532d";
+    if (isHtml) box.innerHTML = htmlOrText;
+    else box.textContent = htmlOrText;
+  }
 
-    var msgs = [];
-    if (systemPrompt) msgs.push({ role: 'system', content: systemPrompt });
-    msgs.push({ role: 'user', content: prompt });
+  async function callSingleProvider(provider, key, promptText) {
+    if (!key) throw new Error("Kalit kiritilmagan");
 
-    if (ai === 'mistral') {
-      if (!keys.mistral) throw new Error('Avval Mistral API kalit maydonini to‘ldiring');
-      var mModels = ['mistral-small-latest', 'open-mistral-nemo'];
-      var mErr = 'Mistral xatosi';
-      for (var m = 0; m < mModels.length; m++) {
+    if (provider === "groq") {
+      const models = ["llama-3.3-70b-versatile", "qwen/qwen3-32b", "openai/gpt-oss-120b"];
+      let lastErr = "Groq xatosi";
+      for (let i = 0; i < models.length; i++) {
         try {
-          var rm = await fetchWithTimeout('https://api.mistral.ai/v1/chat/completions', {
-            method: 'POST',
+          const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
             headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer ' + keys.mistral
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + key
             },
-            body: JSON.stringify({ model: mModels[m], messages: msgs, temperature: 0.3 })
-          }, 60000);
-          var dm = await rm.json().catch(function () { return {}; });
-          if (rm.ok && dm.choices && dm.choices[0] && dm.choices[0].message) {
-            return dm.choices[0].message.content;
+            body: JSON.stringify({
+              model: models[i],
+              messages: [{ role: "user", content: promptText }],
+              temperature: 0.3
+            })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) {
+            return d.choices[0].message.content.trim();
           }
-          mErr = (dm.error && dm.error.message) || dm.message || ('Mistral HTTP ' + rm.status);
+          lastErr = (d.error && d.error.message) || d.message || ("HTTP " + r.status);
         } catch (e) {
-          mErr = (e && e.message) || 'Tarmoq xatosi';
+          lastErr = (e && e.message) || "Tarmoq xatosi";
         }
       }
-      throw new Error(mErr);
+      throw new Error(lastErr);
     }
 
-    if (ai === 'gemini') {
-      if (!keys.gemini) throw new Error('Avval Gemini API kalit maydonini to‘ldiring');
-      var full = systemPrompt ? systemPrompt + '\n\n' + prompt : prompt;
-      return await callGeminiParts(keys.gemini, [{ text: full }]);
-    }
-
-    if (ai === 'cohere') {
-      if (!keys.cohere) throw new Error('Avval Cohere API kalit maydonini to‘ldiring');
-      var cModels = ['command-a-03-2025', 'command-r-plus-08-2024', 'command-r-08-2024'];
-      var cErr = 'Cohere xatosi';
-      for (var i = 0; i < cModels.length; i++) {
+    if (provider === "gemini") {
+      const models = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest"];
+      let lastErr = "Gemini xatosi";
+      for (let i = 0; i < models.length; i++) {
         try {
-          var r2 = await fetchWithTimeout('https://api.cohere.com/compatibility/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': 'Bearer ' + keys.cohere
-            },
-            body: JSON.stringify({ model: cModels[i], messages: msgs, temperature: 0.3 })
-          }, 60000);
-          var d2 = await r2.json().catch(function () { return {}; });
-          if (r2.ok && d2.choices && d2.choices[0] && d2.choices[0].message) {
-            return d2.choices[0].message.content;
-          }
-          cErr = (d2.error && d2.error.message) || d2.message || ('Cohere HTTP ' + r2.status);
+          const r = await fetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent?key=" + encodeURIComponent(key),
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+            }
+          );
+          const d = await r.json().catch(() => ({}));
+          const txt = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text;
+          if (r.ok && txt) return txt.trim();
+          lastErr = (d.error && d.error.message) || ("HTTP " + r.status);
         } catch (e) {
-          cErr = (e && e.message) || 'Tarmoq xatosi';
+          lastErr = (e && e.message) || "Tarmoq xatosi";
         }
       }
-      throw new Error(cErr);
+      throw new Error(lastErr);
     }
 
-    if (!keys.openrouter) throw new Error('Avval OpenRouter API kalit maydonini to‘ldiring');
-    var orModels = ['openrouter/free', 'google/gemma-3-27b-it:free', 'meta-llama/llama-3.3-70b-instruct:free'];
-    var orHeaders = {
-      'Content-Type': 'application/json',
-      'Authorization': 'Bearer ' + keys.openrouter,
-      'X-Title': 'Arab Tili Ilova'
+    if (provider === "cohere") {
+      const models = ["command-a-03-2025", "command-r-plus-08-2024", "command-r-08-2024"];
+      let lastErr = "Cohere xatosi";
+      for (let i = 0; i < models.length; i++) {
+        try {
+          const r = await fetch("https://api.cohere.com/compatibility/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + key
+            },
+            body: JSON.stringify({
+              model: models[i],
+              messages: [{ role: "user", content: promptText }],
+              temperature: 0.3
+            })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content) {
+            return d.choices[0].message.content.trim();
+          }
+          lastErr = (d.error && d.error.message) || d.message || ("HTTP " + r.status);
+        } catch (e) {
+          lastErr = (e && e.message) || "Tarmoq xatosi";
+        }
+      }
+      throw new Error(lastErr);
+    }
+
+    const orModels = ["openrouter/free", "google/gemma-3-27b-it:free", "meta-llama/llama-3.3-70b-instruct:free"];
+    const orHeaders = {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + key,
+      "X-Title": "Arab Tili Ilova"
     };
     if (window.location && /^https?:\/\//i.test(window.location.origin)) {
-      orHeaders['HTTP-Referer'] = window.location.origin;
+      orHeaders["HTTP-Referer"] = window.location.origin;
     }
 
-    var orErr = 'OpenRouter xatosi';
-    for (var j = 0; j < orModels.length; j++) {
+    let orErr = "OpenRouter xatosi";
+    for (let i = 0; i < orModels.length; i++) {
       try {
-        var r3 = await fetchWithTimeout('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
+        const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST",
           headers: orHeaders,
-          body: JSON.stringify({ model: orModels[j], messages: msgs })
-        }, 60000);
-        var d3 = await r3.json().catch(function () { return {}; });
-        if (r3.ok && d3.choices && d3.choices[0] && d3.choices[0].message) {
-          var txt = (d3.choices[0].message.content || d3.choices[0].message.reasoning || '').trim();
+          body: JSON.stringify({
+            model: orModels[i],
+            messages: [{ role: "user", content: promptText }]
+          })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.choices && d.choices[0] && d.choices[0].message) {
+          const txt = (d.choices[0].message.content || d.choices[0].message.reasoning || "").trim();
           if (txt) return txt;
         }
-        orErr = (d3.error && d3.error.message) || ('OpenRouter HTTP ' + r3.status);
+        orErr = (d.error && d.error.message) || ("HTTP " + r.status);
       } catch (e) {
-        orErr = (e && e.message) || 'Tarmoq xatosi';
+        orErr = (e && e.message) || "Tarmoq xatosi";
       }
     }
     throw new Error(orErr);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSettingsUI);
-  } else {
-    initSettingsUI();
+  function formatAllResultsText(results) {
+    return results.map(item => {
+      const icon = item.ok ? "✅" : "⚠️";
+      return `==============================\n${icon} ${item.label}\n==============================\n${item.text}`;
+    }).join("\n\n");
   }
 
-  window.askAI = askAI;
-  window.showFeedbackBox = showBox;
+  // Gapirish, Yozuv va boshqa barcha bo'limlar uchun umumiy funksiya
+  window.askAI = async function (promptText) {
+    const keys = getKeys();
+    const mode = getActiveMode();
+
+    if (!keys.groq && !keys.gemini && !keys.cohere && !keys.openrouter) {
+      throw new Error("Sozlamalar bo‘limida kamida bitta AI (Groq, Gemini, Cohere yoki OpenRouter) kalitini kiriting.");
+    }
+
+    if (mode !== "all4") {
+      return await callSingleProvider(mode, keys[mode], promptText);
+    }
+
+    const targets = [
+      { id: "groq", label: "1. Groq AI (Tezkor)", key: keys.groq },
+      { id: "gemini", label: "2. Google Gemini AI", key: keys.gemini },
+      { id: "cohere", label: "3. Cohere Command AI", key: keys.cohere },
+      { id: "openrouter", label: "4. OpenRouter AI", key: keys.openrouter }
+    ];
+
+    const settled = await Promise.all(
+      targets.map(async (t) => {
+        if (!t.key) {
+          return { label: t.label, ok: false, text: "API kalit kiritilmagan." };
+        }
+        try {
+          const ans = await callSingleProvider(t.id, t.key, promptText);
+          return { label: t.label, ok: true, text: ans };
+        } catch (err) {
+          return { label: t.label, ok: false, text: err && err.message ? err.message : String(err) };
+        }
+      })
+    );
+
+    return formatAllResultsText(settled);
+  };
+
+  async function testAllAIs() {
+    const btn = document.getElementById("testAiBtn");
+    if (btn) btn.disabled = true;
+    showTestBox("⏳ 4 ta AI ulanishi tekshirilmoqda...", false);
+
+    try {
+      const res = await window.askAI("Assalomu alaykum! Qisqa qilib o‘zbek tilida javob ber: Ulanish muvaffaqiyatli.");
+      showTestBox(res, false);
+    } catch (err) {
+      showTestBox("❌ " + (err && err.message ? err.message : String(err)), true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function init() {
+    loadSettingsToUI();
+
+    const saveBtn = document.getElementById("saveKeysBtn");
+    if (saveBtn) saveBtn.addEventListener("click", saveSettingsFromUI);
+
+    const testBtn = document.getElementById("testAiBtn");
+    if (testBtn) testBtn.addEventListener("click", testAllAIs);
+
+    const sel = document.getElementById("activeAiSelect");
+    if (sel) sel.addEventListener("change", updateBadge);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
