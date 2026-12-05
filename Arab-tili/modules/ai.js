@@ -1,6 +1,5 @@
 (function () {
   var BADGE_LABELS = {
-    cloudflare: 'AI: Cloudflare Workers Ai',
     gemini: 'AI: Google Gemini Ai',
     cohere: 'AI: Cohere - Command Ai',
     openrouter: 'AI: OpenRouter Ai'
@@ -13,7 +12,7 @@
   function syncBadge(aiVal) {
     var badge = document.getElementById('aiStatusBadge');
     if (badge) {
-      badge.textContent = BADGE_LABELS[aiVal] || 'AI: Cloudflare Workers Ai';
+      badge.textContent = BADGE_LABELS[aiVal] || 'AI: Google Gemini Ai';
     }
   }
 
@@ -32,7 +31,6 @@
     }
   }
 
-  // Internet yoki bepul model sekin ishlasa belgilangan vaqtdan keyin to'xtatish
   async function fetchWithTimeout(url, options, ms) {
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, ms || 60000);
@@ -58,9 +56,7 @@
     return {
       gemini: valOf('geminiKey', 'arab_key_gemini'),
       cohere: valOf('cohereKey', 'arab_key_cohere'),
-      openrouter: valOf('openrouterKey', 'arab_key_openrouter'),
-      cfAccountId: valOf('cfAccountId', 'cf_account_id'),
-      cfToken: valOf('cfApiToken', 'cf_api_token')
+      openrouter: valOf('openrouterKey', 'arab_key_openrouter')
     };
   }
 
@@ -76,14 +72,16 @@
   function initSettingsUI() {
     var sel = document.getElementById('activeAiSelect');
 
-    bindInput('cfAccountId', 'cf_account_id');
-    bindInput('cfApiToken', 'cf_api_token');
     bindInput('geminiKey', 'arab_key_gemini');
     bindInput('cohereKey', 'arab_key_cohere');
     bindInput('openrouterKey', 'arab_key_openrouter');
 
     if (sel) {
-      var savedAi = localStorage.getItem('arab_active_ai') || sel.value || 'cloudflare';
+      var savedAi = localStorage.getItem('arab_active_ai');
+      if (!savedAi || savedAi === 'cloudflare') {
+        savedAi = 'gemini';
+        localStorage.setItem('arab_active_ai', 'gemini');
+      }
       if (sel.querySelector('option[value="' + savedAi + '"]')) {
         sel.value = savedAi;
       }
@@ -98,10 +96,8 @@
     if (saveBtn) {
       saveBtn.onclick = function () {
         var k = getSavedKeys();
-        var aiVal = sel ? sel.value : 'cloudflare';
+        var aiVal = sel ? sel.value : 'gemini';
         localStorage.setItem('arab_active_ai', aiVal);
-        localStorage.setItem('cf_account_id', k.cfAccountId);
-        localStorage.setItem('cf_api_token', k.cfToken);
         localStorage.setItem('arab_key_gemini', k.gemini);
         localStorage.setItem('arab_key_cohere', k.cohere);
         localStorage.setItem('arab_key_openrouter', k.openrouter);
@@ -130,22 +126,8 @@
     }
   }
 
-  async function callCloudflareProxy(payload) {
-    var r = await fetchWithTimeout('/api/cloudflare', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    var d = await r.json().catch(function () { return {}; });
-    if (!r.ok || d.error) {
-      var msg = (d.error && d.error.message) || (typeof d.error === 'string' ? d.error : '') || ('Cloudflare xatosi (HTTP ' + r.status + ')');
-      throw new Error(msg);
-    }
-    return d.text || d.reply || '';
-  }
-
   async function callGeminiParts(key, parts) {
-    var models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+    var models = ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-flash-latest'];
     var lastErr = 'Gemini xatosi';
     for (var i = 0; i < models.length; i++) {
       try {
@@ -156,7 +138,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ parts: parts }] })
           },
-          25000
+          60000
         );
         var d = await r.json().catch(function () { return {}; });
         var txt = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text;
@@ -173,24 +155,10 @@
 
   async function askAI(prompt, systemPrompt) {
     var sel = document.getElementById('activeAiSelect');
-    var ai = (sel && sel.value) || localStorage.getItem('arab_active_ai') || 'cloudflare';
+    var ai = (sel && sel.value) || localStorage.getItem('arab_active_ai') || 'gemini';
+    if (ai === 'cloudflare') ai = 'gemini';
     var keys = getSavedKeys();
     syncBadge(ai);
-
-    if (ai === 'cloudflare') {
-      if (!keys.cfAccountId || !keys.cfToken) {
-        throw new Error('Avval Cloudflare Account ID va API Token maydonlarini to‘ldiring');
-      }
-      var cfMsgs = [];
-      if (systemPrompt) cfMsgs.push({ role: 'system', content: systemPrompt });
-      cfMsgs.push({ role: 'user', content: prompt });
-      return await callCloudflareProxy({
-        accountId: keys.cfAccountId,
-        token: keys.cfToken,
-        mode: 'chat',
-        messages: cfMsgs
-      });
-    }
 
     if (ai === 'gemini') {
       if (!keys.gemini) throw new Error('Avval Gemini API kalit maydonini to‘ldiring');
@@ -215,7 +183,7 @@
               'Authorization': 'Bearer ' + keys.cohere
             },
             body: JSON.stringify({ model: cModels[i], messages: msgs, temperature: 0.3 })
-          }, 25000);
+          }, 60000);
           var d2 = await r2.json().catch(function () { return {}; });
           if (r2.ok && d2.choices && d2.choices[0] && d2.choices[0].message) {
             return d2.choices[0].message.content;
@@ -246,7 +214,7 @@
           method: 'POST',
           headers: orHeaders,
           body: JSON.stringify({ model: orModels[j], messages: msgs })
-        }, 25000);
+        }, 60000);
         var d3 = await r3.json().catch(function () { return {}; });
         if (r3.ok && d3.choices && d3.choices[0] && d3.choices[0].message) {
           var txt = (d3.choices[0].message.content || d3.choices[0].message.reasoning || '').trim();
