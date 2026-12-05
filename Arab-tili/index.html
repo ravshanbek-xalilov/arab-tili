@@ -433,6 +433,45 @@
       <select id="bookSelect" aria-label="Kitob tanlash"></select>
       <button type="button" class="manage-btn" id="manageBookBtn" title="Kitobni boshqarish">⋮</button>
     </div>
+  <script src="modules/ai.js?v=150"></script>
+  <script src="app.js?v=11"></script>
+  <script src="modules/student_auth.js?v=1"></script>
+  <script>
+  (function () {
+    function syncGroqKey() {
+      var el = document.getElementById("groqKey");
+      if (!el) return;
+      var saved = localStorage.getItem("arab_key_groq") || "";
+      if (saved && !el.value) el.value = saved;
+      var saveBtn = document.getElementById("saveKeysBtn");
+      if (saveBtn) {
+        saveBtn.addEventListener("click", function () {
+          var v = el.value.trim();
+          if (v) localStorage.setItem("arab_key_groq", v);
+          else localStorage.removeItem("arab_key_groq");
+        });
+      }
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", syncGroqKey);
+    } else {
+      syncGroqKey();
+    }
+  })();
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
+    });
+    if (window.caches) {
+      caches.keys().then(function(names) {
+        for (var j = 0; j < names.length; j++) { caches.delete(names[j]); }
+      });
+    }
+  }
+  </script>
+</body>
+</html>
 
     <div class="select-row">
       <select id="lessonSelect" aria-label="Dars tanlash"></select>
