@@ -106,13 +106,6 @@
     return v || cleanKey(localStorage.getItem(storageKey));
   }
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;");
-  }
-
   async function transcribeAudioOnlyGroq(blob, groqKey) {
     if (!groqKey) {
       throw new Error("Sozlamalar bo‘limida Groq API kalitini kiriting.");
@@ -453,152 +446,14 @@
       `;
     }
 
-    async function askSingleProvider(provider, key, promptText) {
-      if (!key) {
-        throw new Error("Kalit kiritilmagan");
+    async function evaluateWithSelectedAI() {
+      if (typeof window.askAI !== "function") {
+        aiEvaluation = "Xato: AI moduli ulanmagan.";
+        aiIsError = true;
+        render();
+        return;
       }
 
-      if (provider === "groq") {
-        const gModels = ["llama-3.3-70b-versatile", "qwen/qwen3-32b", "openai/gpt-oss-120b"];
-        let gErr = "Groq xatosi";
-        for (let g = 0; g < gModels.length; g++) {
-          try {
-            const rg = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + key
-              },
-              body: JSON.stringify({
-                model: gModels[g],
-                messages: [{ role: "user", content: promptText }],
-                temperature: 0.3
-              })
-            });
-            const dg = await rg.json().catch(() => ({}));
-            if (rg.ok && dg.choices && dg.choices[0] && dg.choices[0].message && dg.choices[0].message.content) {
-              return dg.choices[0].message.content.trim();
-            }
-            gErr = (dg.error && dg.error.message) || dg.message || ("HTTP " + rg.status);
-          } catch (e) {
-            gErr = (e && e.message) || "Tarmoq xatosi";
-          }
-        }
-        throw new Error(gErr);
-      }
-
-      if (provider === "gemini") {
-        const models = ["gemini-2.0-flash", "gemini-2.5-flash", "gemini-flash-latest"];
-        let lastErr = "Gemini xatosi";
-        for (let i = 0; i < models.length; i++) {
-          try {
-            const r = await fetch(
-              "https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent?key=" + encodeURIComponent(key),
-              {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
-              }
-            );
-            const d = await r.json().catch(() => ({}));
-            const txt = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text;
-            if (r.ok && txt) return txt.trim();
-            lastErr = (d.error && d.error.message) || ("HTTP " + r.status);
-          } catch (e) {
-            lastErr = (e && e.message) || "Tarmoq xatosi";
-          }
-        }
-        throw new Error(lastErr);
-      }
-
-      if (provider === "cohere") {
-        const cModels = ["command-a-03-2025", "command-r-plus-08-2024", "command-r-08-2024"];
-        let cErr = "Cohere xatosi";
-        for (let i = 0; i < cModels.length; i++) {
-          try {
-            const r2 = await fetch("https://api.cohere.com/compatibility/v1/chat/completions", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "Authorization": "Bearer " + key
-              },
-              body: JSON.stringify({
-                model: cModels[i],
-                messages: [{ role: "user", content: promptText }],
-                temperature: 0.3
-              })
-            });
-            const d2 = await r2.json().catch(() => ({}));
-            if (r2.ok && d2.choices && d2.choices[0] && d2.choices[0].message && d2.choices[0].message.content) {
-              return d2.choices[0].message.content.trim();
-            }
-            cErr = (d2.error && d2.error.message) || d2.message || ("HTTP " + r2.status);
-          } catch (e) {
-            cErr = (e && e.message) || "Tarmoq xatosi";
-          }
-        }
-        throw new Error(cErr);
-      }
-
-      const orModels = ["openrouter/free", "google/gemma-3-27b-it:free", "meta-llama/llama-3.3-70b-instruct:free"];
-      const orHeaders = {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + key,
-        "X-Title": "Arab Tili Ilova"
-      };
-      if (window.location && /^https?:\/\//i.test(window.location.origin)) {
-        orHeaders["HTTP-Referer"] = window.location.origin;
-      }
-
-      let orErr = "OpenRouter xatosi";
-      for (let j = 0; j < orModels.length; j++) {
-        try {
-          const r3 = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-            method: "POST",
-            headers: orHeaders,
-            body: JSON.stringify({
-              model: orModels[j],
-              messages: [{ role: "user", content: promptText }]
-            })
-          });
-          const d3 = await r3.json().catch(() => ({}));
-          if (r3.ok && d3.choices && d3.choices[0] && d3.choices[0].message) {
-            const txt = (d3.choices[0].message.content || d3.choices[0].message.reasoning || "").trim();
-            if (txt) return txt;
-          }
-          orErr = (d3.error && d3.error.message) || ("HTTP " + r3.status);
-        } catch (e) {
-          orErr = (e && e.message) || "Tarmoq xatosi";
-        }
-      }
-      throw new Error(orErr);
-    }
-
-    function buildMultiAiHtml(results) {
-      return `
-        <div style="display:flex;flex-direction:column;gap:12px;">
-          ${results.map(item => {
-            const borderColor = item.ok ? "#bbf7d0" : "#fecaca";
-            const bgColor = item.ok ? "#ffffff" : "#fef2f2";
-            const badgeBg = item.ok ? "#dcfce7" : "#fee2e2";
-            const badgeColor = item.ok ? "#15803d" : "#dc2626";
-            return `
-              <div style="border:1px solid ${borderColor};background:${bgColor};border-radius:10px;padding:12px;">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
-                  <strong style="font-size:14px;color:#0f172a;">${escapeHtml(item.label)}</strong>
-                  <span style="font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:12px;background:${badgeBg};color:${badgeColor};">
-                    ${item.ok ? "Tayyor" : "Xato / Kalit yo‘q"}
-                  </span>
-                </div>
-                <div style="white-space:pre-wrap;line-height:1.55;font-size:13.5px;color:${item.ok ? "#1e293b" : "#b91c1c"};">${escapeHtml(item.text)}</div>
-              </div>
-            `;
-          }).join("")}
-        </div>
-      `;
-    }
-
-    async function evaluateWithAllAIs() {
       const filledKeys = Object.keys(answers).filter(k => (answers[k] || "").trim().length > 0);
       if (!filledKeys.length) {
         aiEvaluation = "Avval kamida bitta savolga arab tilida javob yozing yoki ovoz orqali kiriting.";
@@ -607,21 +462,11 @@
         return;
       }
 
-      const groqKey = getKeyAnywhere("groqKey", "arab_key_groq");
-      const geminiKey = getKeyAnywhere("geminiKey", "arab_key_gemini");
-      const cohereKey = getKeyAnywhere("cohereKey", "arab_key_cohere");
-      const openrouterKey = getKeyAnywhere("openrouterKey", "arab_key_openrouter");
-
-      if (!groqKey && !geminiKey && !cohereKey && !openrouterKey) {
-        aiEvaluation = "Sozlamalar bo‘limida kamida bitta AI (Groq, Gemini, Cohere yoki OpenRouter) kalitini kiriting.";
-        aiIsError = true;
-        render();
-        return;
-      }
+      const activeName = (typeof window.getActiveAiLabel === "function") ? window.getActiveAiLabel() : "Tanlangan AI";
 
       isGrading = true;
       aiIsError = false;
-      aiEvaluation = `AI modellar javoblaringizni birgalikda tekshirmoqda...`;
+      aiEvaluation = `${activeName} (${strategyLabel}) javoblaringizni tahlil qilmoqda...`;
       render();
 
       const p1 = exam.part1 || {};
@@ -647,34 +492,18 @@
         `2. 4 ta mezon bo‘yicha alohida ball va izoh: (a) Ravonlik va bog‘liqlik, (b) Lug‘at boyligi, (c) Grammatik/E’rob aniqligi, (d) Mavzuni yoritish.`,
         `3. Talabaning arabcha gaplaridagi grammatik/uslubiy xatolar va ularning to‘liq harakatli (tashkil) to‘g‘ri shakli.`
       ];
-      const fullPrompt = promptLines.join("\n");
 
-      const targets = [
-        { id: "groq", label: "1. Groq AI (Tezkor)", key: groqKey },
-        { id: "gemini", label: "2. Google Gemini AI", key: geminiKey },
-        { id: "cohere", label: "3. Cohere Command AI", key: cohereKey },
-        { id: "openrouter", label: "4. OpenRouter AI", key: openrouterKey }
-      ];
-
-      const settled = await Promise.all(
-        targets.map(async (t) => {
-          if (!t.key) {
-            return { label: t.label, ok: false, text: "API kalit kiritilmagan (Sozlamalar bo‘limidan qo‘shishingiz mumkin)." };
-          }
-          try {
-            const ans = await askSingleProvider(t.id, t.key, fullPrompt);
-            return { label: t.label, ok: true, text: ans || "Bo‘sh javob qaytdi." };
-          } catch (err) {
-            return { label: t.label, ok: false, text: err && err.message ? err.message : String(err) };
-          }
-        })
-      );
-
-      aiEvaluation = buildMultiAiHtml(settled);
-      aiIsError = false;
-      isGrading = false;
-      persist();
-      render();
+      try {
+        aiEvaluation = await window.askAI(promptLines.join("\n"));
+        aiIsError = false;
+        persist();
+      } catch (err) {
+        aiEvaluation = "Xato: " + (err && err.message ? err.message : String(err));
+        aiIsError = true;
+      } finally {
+        isGrading = false;
+        render();
+      }
     }
 
     function countAnsweredInPart(partNum) {
@@ -735,7 +564,7 @@
           <div class="g-bottom-bar">
             <div class="g-submit-row">
               <button type="button" class="g-btn-grade" id="g-grade-btn" ${isGrading ? "disabled" : ""}>
-                ${isGrading ? "AI modellar tekshirmoqda..." : `🤖 AI Ekspert bilan baholash (${strategy.maxScore} ball)`}
+                ${isGrading ? "Tekshirilmoqda..." : `🤖 AI Ekspert bilan baholash (${strategy.maxScore} ball)`}
               </button>
               <button type="button" class="g-btn-reset" id="g-reset-btn">${CONFIG.labels.resetBtn}</button>
             </div>
@@ -789,7 +618,7 @@
         btn.onclick = () => { const k = btn.dataset.modelKey; openModels[k] = !openModels[k]; render(); };
       });
 
-      document.getElementById("g-grade-btn").onclick = evaluateWithAllAIs;
+      document.getElementById("g-grade-btn").onclick = evaluateWithSelectedAI;
 
       document.getElementById("g-reset-btn").onclick = () => {
         if (!confirm("Gapirish bo‘limidagi barcha javob va AI natijalarini o‘chirasizmi?")) return;
