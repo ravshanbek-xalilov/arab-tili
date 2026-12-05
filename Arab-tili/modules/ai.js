@@ -1,5 +1,6 @@
 (function () {
   var BADGE_LABELS = {
+    mistral: 'AI: Mistral AI (Voxtral)',
     gemini: 'AI: Google Gemini Ai',
     cohere: 'AI: Cohere - Command Ai',
     openrouter: 'AI: OpenRouter Ai'
@@ -12,7 +13,7 @@
   function syncBadge(aiVal) {
     var badge = document.getElementById('aiStatusBadge');
     if (badge) {
-      badge.textContent = BADGE_LABELS[aiVal] || 'AI: Google Gemini Ai';
+      badge.textContent = BADGE_LABELS[aiVal] || 'AI: Mistral AI (Voxtral)';
     }
   }
 
@@ -54,6 +55,7 @@
       return v || cleanKey(localStorage.getItem(storageKey));
     };
     return {
+      mistral: valOf('mistralKey', 'arab_key_mistral'),
       gemini: valOf('geminiKey', 'arab_key_gemini'),
       cohere: valOf('cohereKey', 'arab_key_cohere'),
       openrouter: valOf('openrouterKey', 'arab_key_openrouter')
@@ -72,6 +74,7 @@
   function initSettingsUI() {
     var sel = document.getElementById('activeAiSelect');
 
+    bindInput('mistralKey', 'arab_key_mistral');
     bindInput('geminiKey', 'arab_key_gemini');
     bindInput('cohereKey', 'arab_key_cohere');
     bindInput('openrouterKey', 'arab_key_openrouter');
@@ -79,8 +82,8 @@
     if (sel) {
       var savedAi = localStorage.getItem('arab_active_ai');
       if (!savedAi || savedAi === 'cloudflare') {
-        savedAi = 'gemini';
-        localStorage.setItem('arab_active_ai', 'gemini');
+        savedAi = 'mistral';
+        localStorage.setItem('arab_active_ai', 'mistral');
       }
       if (sel.querySelector('option[value="' + savedAi + '"]')) {
         sel.value = savedAi;
@@ -96,8 +99,9 @@
     if (saveBtn) {
       saveBtn.onclick = function () {
         var k = getSavedKeys();
-        var aiVal = sel ? sel.value : 'gemini';
+        var aiVal = sel ? sel.value : 'mistral';
         localStorage.setItem('arab_active_ai', aiVal);
+        localStorage.setItem('arab_key_mistral', k.mistral);
         localStorage.setItem('arab_key_gemini', k.gemini);
         localStorage.setItem('arab_key_cohere', k.cohere);
         localStorage.setItem('arab_key_openrouter', k.openrouter);
@@ -142,9 +146,7 @@
         );
         var d = await r.json().catch(function () { return {}; });
         var txt = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts && d.candidates[0].content.parts[0] && d.candidates[0].content.parts[0].text;
-        if (r.ok && txt) {
-          return txt;
-        }
+        if (r.ok && txt) return txt;
         lastErr = (d.error && d.error.message) || ('Gemini javob qaytarmadi (HTTP ' + r.status + ')');
       } catch (e) {
         lastErr = (e && e.message) || 'Tarmoq xatosi';
@@ -155,20 +157,46 @@
 
   async function askAI(prompt, systemPrompt) {
     var sel = document.getElementById('activeAiSelect');
-    var ai = (sel && sel.value) || localStorage.getItem('arab_active_ai') || 'gemini';
-    if (ai === 'cloudflare') ai = 'gemini';
+    var ai = (sel && sel.value) || localStorage.getItem('arab_active_ai') || 'mistral';
+    if (ai === 'cloudflare') ai = 'mistral';
     var keys = getSavedKeys();
     syncBadge(ai);
+
+    var msgs = [];
+    if (systemPrompt) msgs.push({ role: 'system', content: systemPrompt });
+    msgs.push({ role: 'user', content: prompt });
+
+    if (ai === 'mistral') {
+      if (!keys.mistral) throw new Error('Avval Mistral API kalit maydonini to‘ldiring');
+      var mModels = ['mistral-small-latest', 'open-mistral-nemo'];
+      var mErr = 'Mistral xatosi';
+      for (var m = 0; m < mModels.length; m++) {
+        try {
+          var rm = await fetchWithTimeout('https://api.mistral.ai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + keys.mistral
+            },
+            body: JSON.stringify({ model: mModels[m], messages: msgs, temperature: 0.3 })
+          }, 60000);
+          var dm = await rm.json().catch(function () { return {}; });
+          if (rm.ok && dm.choices && dm.choices[0] && dm.choices[0].message) {
+            return dm.choices[0].message.content;
+          }
+          mErr = (dm.error && dm.error.message) || dm.message || ('Mistral HTTP ' + rm.status);
+        } catch (e) {
+          mErr = (e && e.message) || 'Tarmoq xatosi';
+        }
+      }
+      throw new Error(mErr);
+    }
 
     if (ai === 'gemini') {
       if (!keys.gemini) throw new Error('Avval Gemini API kalit maydonini to‘ldiring');
       var full = systemPrompt ? systemPrompt + '\n\n' + prompt : prompt;
       return await callGeminiParts(keys.gemini, [{ text: full }]);
     }
-
-    var msgs = [];
-    if (systemPrompt) msgs.push({ role: 'system', content: systemPrompt });
-    msgs.push({ role: 'user', content: prompt });
 
     if (ai === 'cohere') {
       if (!keys.cohere) throw new Error('Avval Cohere API kalit maydonini to‘ldiring');
