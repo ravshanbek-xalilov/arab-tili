@@ -502,7 +502,7 @@
   <main>
     <div class="topbar">
       <h1 id="pageTitle">Sozlamalar (AI)</h1>
-      <span class="ai-badge" id="aiStatusBadge">AI: Mistral AI (Voxtral)</span>
+      <span class="ai-badge" id="aiStatusBadge">AI: Groq AI (Whisper + LLM)</span>
     </div>
 
     <div class="level-bar-card" id="darajaLevelBar">
@@ -548,14 +548,14 @@
         <h3 style="margin-top:0;">Bepul AI ulanishlari</h3>
         <label class="field-label" id="activeAiLabel" for="activeAiSelect">Faol AI tanlash:</label>
         <select id="activeAiSelect" class="field-input">
-          <option value="mistral" selected>Mistral AI (Voxtral - Bepul)</option>
+          <option value="groq" selected>Groq AI (Whisper + Tezkor Matn)</option>
           <option value="gemini">Google Gemini Ai</option>
           <option value="cohere">Cohere - Command Ai</option>
           <option value="openrouter">OpenRouter Ai</option>
         </select>
 
-        <label class="field-label" id="mistralKeyLabel" for="mistralKey">Mistral API kalit (Ovoz va Matn):</label>
-        <input type="password" id="mistralKey" class="field-input" placeholder="Mistral API key..." />
+        <label class="field-label" id="groqKeyLabel" for="groqKey">Groq API kalit (Ovoz va Matn):</label>
+        <input type="password" id="groqKey" class="field-input" placeholder="gsk_..." />
 
         <label class="field-label" id="geminiKeyLabel" for="geminiKey">Gemini API kalit:</label>
         <input type="password" id="geminiKey" class="field-input" placeholder="AIza..." />
@@ -595,9 +595,31 @@
     </div>
   </div>
 
-  <script src="modules/ai.js?v=140"></script>
+  <script src="modules/ai.js?v=141"></script>
   <script src="app.js?v=11"></script>
   <script>
+  (function () {
+    function syncGroqKey() {
+      var el = document.getElementById("groqKey");
+      if (!el) return;
+      var saved = localStorage.getItem("arab_key_groq") || "";
+      if (saved && !el.value) el.value = saved;
+      var saveBtn = document.getElementById("saveKeysBtn");
+      if (saveBtn) {
+        saveBtn.addEventListener("click", function () {
+          var v = el.value.trim();
+          if (v) localStorage.setItem("arab_key_groq", v);
+          else localStorage.removeItem("arab_key_groq");
+        });
+      }
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", syncGroqKey);
+    } else {
+      syncGroqKey();
+    }
+  })();
+
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then(function(regs) {
       for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
