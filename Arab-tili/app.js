@@ -393,7 +393,6 @@
       lesson: lessonSel.value
     };
     localStorage.setItem('arab_triple_sys_books_v2', JSON.stringify(allBooksStore));
-    window.CURRENT_EXAM_SYSTEM = (sys === 'attanal') ? 'Attanal' : (sys === 'darajaviy' ? 'Darajaviy' : 'Milliy CEFR');
     localStorage.setItem('arab_triple_sys_active_v2', JSON.stringify(activeSelection));
 
     var bLbl = document.getElementById('selectedBookLabel');
@@ -478,7 +477,8 @@
   function applySystemFilter(sys, isUserClick) {
     currentSys = sys;
     localStorage.setItem('arab_active_sys', sys);
-
+    window.CURRENT_EXAM_SYSTEM = (sys === 'attanal') ? 'Attanal' : (sys === 'darajaviy' ? 'Darajaviy' : 'Milliy CEFR');
+    
     document.querySelectorAll('.sys-btn').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-sys') === sys);
     });
