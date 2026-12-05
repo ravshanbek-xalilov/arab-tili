@@ -1,0 +1,251 @@
+(function () {
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbx8l0jVJoRKRAxJQyYR5xGeeCwLYymOeDOPeyaSyAlkAHPiJAMJglD8Lbq6gRvQgXSI/exec";
+
+  const SESSION_KEY = "arab_logged_student_v3";
+
+  function formatLoginNewAlphabet(str) {
+    let s = String(str || "").toLowerCase();
+    s = s.replace(/[‘’`ʻʼ']/g, "'");
+    s = s.replace(/g'/g, "ğ").replace(/o'/g, "ŏ");
+    s = s.replace(/sh/g, "ş").replace(/ch/g, "ç");
+    s = s.replace(/\s+/g, "_");
+    return s;
+  }
+
+  function getSession() {
+    try {
+      return JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function setSession(studentObj) {
+    if (studentObj) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(studentObj));
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+    }
+    renderTopStudentBar();
+  }
+
+  async function apiCall(payload) {
+    const resp = await fetch(SHEET_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    return await resp.json();
+  }
+
+  // Test yakunida ballni bazaga yuborish (oqish, tinglash, gapirish, yozish, grammatika)
+  window.submitStudentScore = async function (section, score, systemName) {
+    const st = getSession();
+    if (!st) return null;
+    try {
+      const res = await apiCall({
+        action: "save_score",
+        login: st.login,
+        password: st.password,
+        section: section,
+        score: Number(score) || 0,
+        system: systemName || "Milliy CEFR"
+      });
+      if (res && res.ok && res.student) {
+        res.student.password = st.password;
+        setSession(res.student);
+      } else if (res && !res.ok) {
+        setSession(null);
+        showLoginGate(res.error);
+      }
+      return res;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  function renderTopStudentBar() {
+    const topbar = document.querySelector(".topbar");
+    if (!topbar) return;
+    let pill = document.getElementById("studentAuthPill");
+    const st = getSession();
+
+    if (!st) {
+      if (pill) pill.remove();
+      return;
+    }
+
+    if (!pill) {
+      pill = document.createElement("button");
+      pill.type = "button";
+      pill.id = "studentAuthPill";
+      pill.style.cssText =
+        "background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;";
+      pill.onclick = showProfileCard;
+      topbar.appendChild(pill);
+    }
+    pill.textContent = `👤 ${st.login} • ${st.level} (${st.total} ball)`;
+  }
+
+  function showProfileCard() {
+    const st = getSession();
+    if (!st) return showLoginGate();
+
+    let modal = document.getElementById("stProfileModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "stProfileModal";
+      modal.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:300;";
+      document.body.appendChild(modal);
+    }
+    modal.style.display = "flex";
+    modal.innerHTML = `
+      <div style="background:#fff;border-radius:16px;max-width:400px;width:100%;padding:20px;box-shadow:0 15px 35px rgba(0,0,0,.25);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:17px;">🎓 O‘quvchi natijasi</h3>
+          <button type="button" id="closeProfBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;">✕</button>
+        </div>
+        <div style="font-size:14.5px;margin-bottom:8px;"><b>Login (ID):</b> <code>${st.login}</code></div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.75;margin-bottom:12px;">
+          📖 O‘qib tushunish: <b>${st.oqish}</b><br/>
+          🎧 Eshitib tushunish: <b>${st.tinglash}</b><br/>
+          🎙️ Gapirish mahorati: <b>${st.gapirish}</b><br/>
+          ✍️ Yozuv mahorati: <b>${st.yozish}</b><br/>
+          📐 Grammatika: <b>${st.grammatika || 0}</b>
+        </div>
+        <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px 12px;font-size:15px;color:#0f766e;margin-bottom:14px;">
+          🏆 Jami ball: <b>${st.total}</b> — Daraja: <b>${st.level}</b>
+        </div>
+        <button type="button" id="logoutStudentBtn"
+          style="width:100%;padding:9px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;cursor:pointer;">
+          Chiqish (Boshqa o‘quvchi kirishi)
+        </button>
+      </div>
+    `;
+
+    document.getElementById("closeProfBtn").onclick = () => { modal.style.display = "none"; };
+    document.getElementById("logoutStudentBtn").onclick = () => {
+      modal.style.display = "none";
+      setSession(null);
+      showLoginGate();
+    };
+  }
+
+  function showLoginGate(initialErr) {
+    let gate = document.getElementById("studentLoginGate");
+    if (!gate) {
+      gate = document.createElement("div");
+      gate.id = "studentLoginGate";
+      gate.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,.85);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9999;";
+      document.body.appendChild(gate);
+    }
+
+    gate.style.display = "flex";
+    gate.innerHTML = `
+      <div style="background:#fff;border-radius:18px;max-width:390px;width:100%;padding:24px;box-shadow:0 20px 45px rgba(0,0,0,.35);">
+        <div style="text-align:center;margin-bottom:16px;">
+          <div style="font-size:32px;">🔐</div>
+          <h2 style="margin:6px 0 4px;font-size:19px;color:#0f172a;">Arab Tili Imtihon Tizimi</h2>
+          <p style="margin:0;font-size:13px;color:#64748b;">Faqat ro‘yxatga kiritilgan o‘quvchilar kira oladi</p>
+        </div>
+
+        <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px;">
+          Login (familiya_ism):
+        </label>
+        <input type="text" id="loginUserField" placeholder="Masalan: xalilov_ravşanbek" autocomplete="off"
+          style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:12px;" />
+
+        <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px;">
+          Parol (KKOOYYYY):
+        </label>
+        <input type="password" id="loginPassField" placeholder="Masalan: 20071995" inputmode="numeric"
+          style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:14px;" />
+
+        <div id="loginGateError" style="display:${initialErr ? "block" : "none"};background:#fef2f2;color:#dc2626;border:1px solid #fecaca;padding:9px 11px;border-radius:8px;font-size:13px;margin-bottom:12px;">
+          ${initialErr || ""}
+        </div>
+
+        <button type="button" id="loginSubmitBtn"
+          style="width:100%;padding:11px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">
+          Test oynasiga kirish
+        </button>
+      </div>
+    `;
+
+    const loginInp = document.getElementById("loginUserField");
+    const passInp = document.getElementById("loginPassField");
+    const errBox = document.getElementById("loginGateError");
+    const btn = document.getElementById("loginSubmitBtn");
+
+    loginInp.addEventListener("input", () => {
+      const converted = formatLoginNewAlphabet(loginInp.value);
+      if (loginInp.value !== converted) {
+        loginInp.value = converted;
+      }
+    });
+
+    async function doLogin() {
+      const login = formatLoginNewAlphabet(loginInp.value).replace(/^_+|_+$/g, "");
+      loginInp.value = login;
+      const password = passInp.value.replace(/\D/g, "").trim();
+      errBox.style.display = "none";
+
+      if (!login || !password) {
+        errBox.textContent = "Login (familiya_ism) va 8 xonali parolni kiriting.";
+        errBox.style.display = "block";
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Tekshirilmoqda...";
+
+      try {
+        const res = await apiCall({ action: "login", login, password });
+        if (!res || !res.ok) {
+          errBox.textContent = (res && res.error) || "Kirish rad etildi.";
+          errBox.style.display = "block";
+          return;
+        }
+        res.student.password = password;
+        setSession(res.student);
+        gate.style.display = "none";
+      } catch (err) {
+        errBox.textContent = "Ulanish xatosi: " + err.message;
+        errBox.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Test oynasiga kirish";
+      }
+    }
+
+    btn.onclick = doLogin;
+    passInp.addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+  }
+
+  async function boot() {
+    const st = getSession();
+    if (st && st.login && st.password) {
+      renderTopStudentBar();
+      try {
+        const check = await apiCall({ action: "login", login: st.login, password: st.password });
+        if (!check || !check.ok) {
+          setSession(null);
+          showLoginGate((check && check.error) || "Kirish huquqingiz bekor qilingan.");
+        } else {
+          check.student.password = st.password;
+          setSession(check.student);
+        }
+      } catch (e) {}
+    } else {
+      showLoginGate();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
