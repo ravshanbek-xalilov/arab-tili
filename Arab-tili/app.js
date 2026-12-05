@@ -393,6 +393,7 @@
       lesson: lessonSel.value
     };
     localStorage.setItem('arab_triple_sys_books_v2', JSON.stringify(allBooksStore));
+    window.CURRENT_EXAM_SYSTEM = (sys === 'attanal') ? 'Attanal' : (sys === 'darajaviy' ? 'Darajaviy' : 'Milliy CEFR');
     localStorage.setItem('arab_triple_sys_active_v2', JSON.stringify(activeSelection));
 
     var bLbl = document.getElementById('selectedBookLabel');
