@@ -1,8 +1,8 @@
 (function () {
   const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
 
-  const SESSION_KEY = "arab_exam_session_v14";
-  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v14";
+  const SESSION_KEY = "arab_exam_session_v15";
+  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v15";
 
   // O'ZGARMAS RASMIY STANDARTLAR (Milliy CEFR va Attanal)
   const FIXED_EXAM_STANDARDS = {
@@ -206,7 +206,7 @@
     return await resp.json();
   }
 
-  // Barcha darajalar (A2, B1, B2, C1/C2) — markazlashgan belbog'li premium uslubda (kubiksiz)
+  // Uchala tizim (Milliy CEFR, Attanal, Darajaviy) uchun daraja nishonlari
   function buildSystemLevelRibbon(sysName, stObj) {
     const rawLevel = String((stObj && stObj.level) || "A1").toUpperCase();
     const m = rawLevel.match(/\b(C2|C1|B2|B1|A2|A1)\b/);
@@ -225,14 +225,14 @@
       `;
     }
 
-    // B2 — Oltin (tilla) rang + yaltiroq tilla belbog'
+    // B2 — Sof tilla (oltin) rang + yaltiroq oltin belbog' (qizg'ish tus olib tashlandi)
     if (code === "B2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
-          style="position:relative;width:100%;padding:9px 12px;border:2px solid #ca8a04;border-radius:12px;background:linear-gradient(135deg,#92400e,#b45309,#d97706);color:#ffffff;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;overflow:hidden;box-shadow:0 4px 12px rgba(217,119,6,0.32);">
-          <span style="position:absolute;left:0;right:0;top:50%;height:3px;background:linear-gradient(90deg,transparent,#fef08a,#facc15,#fef08a,transparent);transform:translateY(-50%);opacity:0.65;pointer-events:none;"></span>
-          <span style="position:relative;z-index:2;background:rgba(120,53,15,0.92);padding:2px 13px;border-radius:20px;border:1.5px solid #fde047;color:#fef08a;">
-            Daraja B2
+          style="position:relative;width:100%;padding:9px 12px;border:2px solid #eab308;border-radius:12px;background:linear-gradient(135deg,#fde047,#facc15,#eab308);color:#422006;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;overflow:hidden;box-shadow:0 4px 12px rgba(234,179,8,0.34);">
+          <span style="position:absolute;left:0;right:0;top:50%;height:3px;background:linear-gradient(90deg,transparent,#ffffff,#fef9c3,#ffffff,transparent);transform:translateY(-50%);opacity:0.85;pointer-events:none;"></span>
+          <span style="position:relative;z-index:2;background:linear-gradient(135deg,#fef9c3,#fde047);padding:2px 13px;border-radius:20px;border:1.5px solid #ca8a04;color:#422006;box-shadow:0 1px 4px rgba(161,98,7,0.2);">
+            🎗️ Daraja B2
           </span>
         </button>
       `;
@@ -251,7 +251,7 @@
       `;
     }
 
-    // A2 — Bronza rang + B1 dizaynida yaltiroq bronza belbog'
+    // A2 — Bronza rang + yaltiroq bronza belbog'
     if (code === "A2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
