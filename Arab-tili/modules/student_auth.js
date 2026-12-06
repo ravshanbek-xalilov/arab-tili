@@ -3,12 +3,17 @@
 
   const SESSION_KEY = "arab_logged_student_v3";
 
-  function formatLoginNewAlphabet(str) {
-    let s = String(str || "").toLowerCase();
-    s = s.replace(/[‘’`ʻʼ']/g, "'");
-    s = s.replace(/g'/g, "ğ").replace(/o'/g, "ŏ");
+  // Katta-kichik harf, eski va yangi alifbo (o', g', sh, ch, ŏ, ğ, ş, ç) ni bir xil standartga keltirish
+  function normalizeNameNewAlphabet(str) {
+    let s = String(str || "").trim().toLowerCase();
+    // Barcha turdagi tutuq belgilarini (’, ‘, `, ʻ, ʼ, ´, ′) bir xil ' ga keltirish
+    s = s.replace(/[‘’`ʻʼ´′']/g, "'");
+    // O' va G' (eski va yangi ko'rinishlari) -> ŏ va ğ
+    s = s.replace(/o'/g, "ŏ").replace(/g'/g, "ğ");
+    // Sh va Ch -> ş va ç
     s = s.replace(/sh/g, "ş").replace(/ch/g, "ç");
-    s = s.replace(/\s+/g, "_");
+    // Bo'sh joylarni _ ga almashtirish (agar faqat ism yozilsa, o'zgarishsiz qoladi)
+    s = s.replace(/\s+/g, "_").replace(/^_+|_+$/g, "");
     return s;
   }
 
@@ -82,7 +87,6 @@
       if (!sectionKey) return;
 
       const text = activeSec.innerText || "";
-      // Masalan: "(3 / 75 ball" yoki "68 / 100 ball" yoki "Ball: 65"
       const m =
         text.match(/\((\d+(?:\.\d+)?)\s*\/\s*\d+\s*ball/i) ||
         text.match(/(\d+(?:\.\d+)?)\s*\/\s*\d+\s*ball/i) ||
@@ -145,7 +149,7 @@
           <h3 style="margin:0;font-size:17px;">🎓 O‘quvchi natijasi</h3>
           <button type="button" id="closeProfBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;">✕</button>
         </div>
-        <div style="font-size:14.5px;margin-bottom:8px;"><b>Login (ID):</b> <code>${st.login}</code></div>
+        <div style="font-size:14.5px;margin-bottom:8px;"><b>Login:</b> <code>${st.login}</code></div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.75;margin-bottom:12px;">
           📖 O‘qib tushunish: <b>${st.oqish}</b><br/>
           🎧 Eshitib tushunish: <b>${st.tinglash}</b><br/>
@@ -186,20 +190,20 @@
       <div style="background:#fff;border-radius:18px;max-width:390px;width:100%;padding:24px;box-shadow:0 20px 45px rgba(0,0,0,.35);">
         <div style="text-align:center;margin-bottom:16px;">
           <div style="font-size:32px;">🔐</div>
-          <h2 style="margin:6px 0 4px;font-size:19px;color:#0f172a;">Arab Tili Imtihon Tizimi</h2>
+          <h2 style="margin:6px 0 4px;font-size:20px;font-weight:800;color:#0f172a;letter-spacing:0.5px;">CEFR IMTIXONI</h2>
           <p style="margin:0;font-size:13px;color:#64748b;">Faqat ro‘yxatga kiritilgan o‘quvchilar kira oladi</p>
         </div>
 
         <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px;">
-          Login (familiya_ism):
+          Login:
         </label>
-        <input type="text" id="loginUserField" placeholder="Masalan: xalilov_ravşanbek" autocomplete="off"
+        <input type="text" id="loginUserField" placeholder="Ismingizni kiriting" autocomplete="off"
           style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:12px;" />
 
         <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px;">
-          Parol (KKOOYYYY):
+          Parol:
         </label>
-        <input type="password" id="loginPassField" placeholder="Masalan: 20071995" inputmode="numeric"
+        <input type="password" id="loginPassField" placeholder="Tug'ilgan yilingizni kiriting" inputmode="numeric"
           style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:14px;" />
 
         <div id="loginGateError" style="display:${initialErr ? "block" : "none"};background:#fef2f2;color:#dc2626;border:1px solid #fecaca;padding:9px 11px;border-radius:8px;font-size:13px;margin-bottom:12px;">
@@ -218,21 +222,13 @@
     const errBox = document.getElementById("loginGateError");
     const btn = document.getElementById("loginSubmitBtn");
 
-    loginInp.addEventListener("input", () => {
-      const converted = formatLoginNewAlphabet(loginInp.value);
-      if (loginInp.value !== converted) {
-        loginInp.value = converted;
-      }
-    });
-
     async function doLogin() {
-      const login = formatLoginNewAlphabet(loginInp.value).replace(/^_+|_+$/g, "");
-      loginInp.value = login;
+      const login = normalizeNameNewAlphabet(loginInp.value);
       const password = passInp.value.replace(/\D/g, "").trim();
       errBox.style.display = "none";
 
       if (!login || !password) {
-        errBox.textContent = "Login (familiya_ism) va 8 xonali parolni kiriting.";
+        errBox.textContent = "Ismingiz va tug'ilgan yilingizni kiriting.";
         errBox.style.display = "block";
         return;
       }
