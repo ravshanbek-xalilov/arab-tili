@@ -1,11 +1,19 @@
 (function () {
   const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
 
-  const SESSION_KEY = "arab_exam_session_v16";
-  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v16";
-  const DARAJA_LOCK_KEY = "arab_daraja_locked_lvl_v16";
+  const SESSION_KEY = "arab_exam_session_v18";
+  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v18";
+  const DARAJA_LOCK_KEY = "arab_daraja_locked_lvl_v18";
+  const FONT_SIZE_KEY = "arab_exam_font_scale_v18";
+  const HARAKAT_ADMIN_KEY = "arab_admin_harakat_enabled";
 
-  // O'ZGARMAS RASMIY STANDARTLAR (Milliy CEFR va Attanal)
+  function getSystemDisplayName(sysKey) {
+    if (sysKey === "Attanal") return "Attanal al-Arobiy";
+    if (sysKey === "Darajaviy") return "Darajaviy Imtihon";
+    return "Milliy CEFR";
+  }
+
+  // O'ZGARMAS RASMIY STANDARTLAR (Milliy CEFR va Attanal al-Arobiy)
   const FIXED_EXAM_STANDARDS = {
     "Milliy CEFR": {
       maxScorePerSection: 75,
@@ -34,28 +42,27 @@
 
   const SYSTEM_SECTIONS = {
     "Milliy CEFR": [
-      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", icon: "📖" },
-      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", icon: "🎧" },
-      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", icon: "🎙️" },
-      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", icon: "✍️" }
+      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", arTitle: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
+      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", arTitle: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
+      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", arTitle: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
+      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", arTitle: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" }
     ],
     "Attanal": [
-      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", icon: "📖" },
-      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", icon: "🎧" },
-      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", icon: "🎙️" },
-      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", icon: "✍️" },
-      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "5. Grammatika", icon: "📐" }
+      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", arTitle: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
+      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", arTitle: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
+      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", arTitle: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
+      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", arTitle: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" },
+      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "5. Grammatika", arTitle: "الْقَوَاعِدُ", icon: "📐" }
     ],
     "Darajaviy": [
-      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", icon: "📖" },
-      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", icon: "🎧" },
-      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", icon: "🎙️" },
-      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", icon: "✍️" },
-      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "5. Grammatika", icon: "📐" }
+      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", arTitle: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
+      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", arTitle: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
+      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", arTitle: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
+      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", arTitle: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" },
+      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "5. Grammatika", arTitle: "الْقَوَاعِدُ", icon: "📐" }
     ]
   };
 
-  // 2- va 3-rasmdagi umumiy qoidalar (faqat R bosh harfda, oxirgi bandlar yangilangan)
   const SYSTEM_RULES = {
     "Milliy CEFR": {
       title: "🇺🇿 Milliy CEFR (Multilevel) — Rasmiy qoidalar va baholash tartibi",
@@ -63,15 +70,15 @@
         "<b>Imtihon tuzilmasi:</b> 4 ta bo‘limdan iborat — <b>O‘qish (60 daq)</b>, <b>Tinglash (35 daq)</b>, <b>Gapirish (15 daq)</b> va <b>Yozuv (45 daq)</b>.",
         "<b>Yangilangan baholash tizimi (75 ballik shkala):</b> Har bir ko‘nikma alohida <b>0 dan 75 ballgacha</b> baholanadi, jami maksimal ball — <b>300 ball</b>.",
         "<b>Umumiy daraja mezonlari (4 ta bo‘lim yig‘indisi):</b><br>• <b>C1 daraja:</b> 255 – 300 ball<br>• <b>B2 daraja:</b> 195 – 254 ball<br>• <b>B1 daraja:</b> 135 – 194 ball<br>• <b>A2 daraja:</b> 75 – 134 ball<br>• <b>A1:</b> 0 – 74 ball",
-        "<b>Qatʼiy rasmiy tartib:</b> Barcha vaqt va ball mezonlari o'zgarmas Milliy CEFR dasturi asosida ishlaydi."
+        "<b>Qatʼiy rasmiy tartib:</b> Barcha vaqt va ball mezonlari o‘zgarmas Milliy CEFR dasturi asosida ishlaydi."
       ]
     },
     "Attanal": {
-      title: "🇸🇦 Attanal (التَّنَالُ الْعَرَبِيُّ) — Rasmiy qoidalar va baholash tartibi",
+      title: "🇸🇦 Attanal al-Arobiy (التَّنَالُ الْعَرَبِيُّ) — Rasmiy qoidalar va baholash tartibi",
       criteria: [
         "<b>Xalqaro standart:</b> 5 ta bo‘limdan iborat — <b>O‘qish (50 daq)</b>, <b>Tinglash (35 daq)</b>, <b>Gapirish (15 daq)</b>, <b>Yozuv (45 daq)</b> va <b>Grammatika (30 daq)</b>.",
         "<b>Baholash shkalasi (500 ball):</b> Har bir bo‘lim <b>100 balldan</b> baholanadi:<br>• <b>425 – 500 ball:</b> مُتَقَدِّم جِدًّا (C1+)<br>• <b>350 – 424 ball:</b> مُتَقَدِّم (B2)<br>• <b>260 – 349 ball:</b> مُتَوَسِّط (B1)<br>• <b>175 – 259 ball:</b> أَسَاسِي (A2)<br>• <b>0 – 174 ball:</b> مُبْتَدِئ (A1)",
-        "<b>Qatʼiy rasmiy tartib:</b> Barcha vaqt va ball mezonlari o'zgarmas xalqaro standart asosida ishlaydi."
+        "<b>Qatʼiy rasmiy tartib:</b> Barcha vaqt va ball mezonlari o‘zgarmas xalqaro standart asosida ishlaydi."
       ]
     }
   };
@@ -120,7 +127,7 @@
     },
     "Attanal": {
       oqish: {
-        title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Attanal rasmiy qoidasi",
+        title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Attanal al-Arobiy rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 50 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 30 ta savol. Maksimal ball — <b>100 ball</b>.",
@@ -128,7 +135,7 @@
         ]
       },
       tinglash: {
-        title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Attanal rasmiy qoidasi",
+        title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Attanal al-Arobiy rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 35 daqiqa (o‘zgarmas).",
           "<b>Audio qoidasi:</b> Audio yozuv faqat <b>2 marta</b> tinglanadi. Maksimal ball — <b>100 ball</b>.",
@@ -136,7 +143,7 @@
         ]
       },
       gapirish: {
-        title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Attanal rasmiy qoidasi",
+        title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Attanal al-Arobiy rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 15 daqiqa (o‘zgarmas).",
           "<b>Talab:</b> Adabiy arab tilida (الفُصْحَى) javob berish. Maksimal ball — <b>100 ball</b>.",
@@ -144,7 +151,7 @@
         ]
       },
       yozish: {
-        title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Attanal rasmiy qoidasi",
+        title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Attanal al-Arobiy rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 45 daqiqa (o‘zgarmas).",
           "<b>Topshiriqlar:</b> Rasmiy xat va tahliliy maqola. Maksimal ball — <b>100 ball</b>.",
@@ -152,7 +159,7 @@
         ]
       },
       grammatika: {
-        title: "📐 5. Grammatika (الْقَوَاعِدُ) — Attanal rasmiy qoidasi",
+        title: "📐 5. Grammatika (الْقَوَاعِدُ) — Attanal al-Arobiy rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 30 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> Nahv va Sarf qoidalari bo‘yicha 30 ta savol. Maksimal ball — <b>100 ball</b>.",
@@ -162,35 +169,35 @@
     },
     "Darajaviy": {
       oqish: {
-        title: "📖 1. O‘qib tushunish — Darajaviy imtihon qoidasi",
+        title: "📖 1. O‘qib tushunish — Darajaviy Imtihon qoidasi",
         items: [
           "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
           STRICT_ENTRY_RULE
         ]
       },
       tinglash: {
-        title: "🎧 2. Eshitib tushunish — Darajaviy imtihon qoidasi",
+        title: "🎧 2. Eshitib tushunish — Darajaviy Imtihon qoidasi",
         items: [
           "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
           STRICT_ENTRY_RULE
         ]
       },
       gapirish: {
-        title: "🎙️ 3. Gapirish mahorati — Darajaviy imtihon qoidasi",
+        title: "🎙️ 3. Gapirish mahorati — Darajaviy Imtihon qoidasi",
         items: [
           "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
           STRICT_ENTRY_RULE
         ]
       },
       yozish: {
-        title: "✍️ 4. Yozuv mahorati — Darajaviy imtihon qoidasi",
+        title: "✍️ 4. Yozuv mahorati — Darajaviy Imtihon qoidasi",
         items: [
           "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
           STRICT_ENTRY_RULE
         ]
       },
       grammatika: {
-        title: "📐 5. Grammatika — Darajaviy imtihon qoidasi",
+        title: "📐 5. Grammatika — Darajaviy Imtihon qoidasi",
         items: [
           "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
           STRICT_ENTRY_RULE
@@ -257,13 +264,118 @@
     return await resp.json();
   }
 
-  // 1-rasm: Belbog' faqat C1 va C2 da qoldi, B2 da sof tilla rang saqlanib belbog'i olib tashlandi
+  // O'quvchilarda "AI E'rob va Sarf tahlili" bo'limi va tugmalarini butunlay yashirish
+  function applyAdminOnlyErobSarfVisibility(sess) {
+    const isAdmin = !!(sess && sess.isAdmin);
+    document.querySelectorAll("button, div, a, section").forEach(el => {
+      if (el.id === "adminControlModal" || el.id === "adminErobSarfModal") return;
+      const txt = (el.innerText || "").trim();
+      const isErobLab = /E'rob va Sarf tahlili/i.test(txt);
+      if (!isErobLab) return;
+
+      // Agar katta konteyner bo'lsa, faqat o'sha tugma yoki bevosita o'rab turgan kichik blokni tekshiramiz
+      if (el.tagName === "BUTTON" && !isAdmin) {
+        el.style.display = "none";
+      } else if (el.tagName === "DIV" && txt.length < 260 && !isAdmin) {
+        const hasInput = el.querySelector("textarea, input");
+        if (hasInput) el.style.display = "none";
+      }
+    });
+  }
+
+  // Admin panelidan ochiladigan "AI E'rob va Sarf tahlili" oynasi
+  function openAdminErobSarfModal() {
+    const sess = getSession();
+    if (!sess || !sess.isAdmin) return;
+
+    let modal = document.getElementById("adminErobSarfModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "adminErobSarfModal";
+      modal.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,.88);overflow-y:auto;padding:16px;z-index:10000;";
+      document.body.appendChild(modal);
+    }
+
+    modal.style.display = "block";
+    modal.innerHTML = `
+      <div style="max-width:660px;margin:0 auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.4);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+          <h3 style="margin:0;font-size:19px;font-weight:900;color:#0f172a;">🤖 AI E'rob va Sarf tahlili (Admin)</h3>
+          <button type="button" id="closeAdmErobBtn" style="border:none;background:#f1f5f9;padding:6px 12px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+
+        <p lang="ar" style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f766e;">
+          أَكْتُبْ جُمْلَةً أَوْ نَصًّا عَرَبِيًّا لِتَحْلِيلِهِ نَحْوِيًّا (الْإِعْرَابَ) وَ صَرْفِيًّا:
+        </p>
+
+        <textarea id="admErobSarfInput" rows="4" placeholder="...E'rob va sarf tahlili qilinadigan arabcha gapni kiriting"
+          style="width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:15px;margin-bottom:12px;box-sizing:border-box;"></textarea>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <button type="button" id="admRunErobSarfBtn"
+            style="padding:10px 18px;border:none;border-radius:10px;background:#16a34a;color:#fff;font-size:14px;font-weight:800;cursor:pointer;">
+            AI bilan E'rob va Sarf tahlili
+          </button>
+          <button type="button" id="admClearErobSarfBtn"
+            style="padding:10px 14px;border:1.5px solid #cbd5e1;border-radius:10px;background:#f8fafc;color:#334155;font-size:14px;font-weight:700;cursor:pointer;">
+            🧹 Matnni tozalash
+          </button>
+        </div>
+
+        <div id="admErobSarfResult"
+          style="display:none;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:14px;font-size:14.5px;line-height:1.8;color:#0f172a;white-space:pre-wrap;"></div>
+      </div>
+    `;
+
+    document.getElementById("closeAdmErobBtn").onclick = () => { modal.style.display = "none"; };
+    document.getElementById("admClearErobSarfBtn").onclick = () => {
+      document.getElementById("admErobSarfInput").value = "";
+      const out = document.getElementById("admErobSarfResult");
+      out.style.display = "none";
+      out.textContent = "";
+    };
+
+    document.getElementById("admRunErobSarfBtn").onclick = async () => {
+      const inp = document.getElementById("admErobSarfInput");
+      const out = document.getElementById("admErobSarfResult");
+      const text = (inp.value || "").trim();
+      if (!text) {
+        alert("Avval arabcha gap yoki matn kiriting.");
+        return;
+      }
+
+      // Sahifadagi mavjud E'rob va Sarf funksiyasi yoki textarea bo'lsa undan foydalanamiz
+      const origArea = Array.from(document.querySelectorAll("textarea")).find(
+        t => !t.closest("#adminErobSarfModal") && /E'rob|sarf/i.test(t.placeholder || "")
+      );
+      const origBtn = Array.from(document.querySelectorAll("button")).find(
+        b => !b.closest("#adminErobSarfModal") && /AI bilan E'rob va Sarf tahlili/i.test(b.innerText || "")
+      );
+
+      if (origArea && origBtn) {
+        origArea.value = text;
+        origArea.dispatchEvent(new Event("input", { bubbles: true }));
+        origBtn.click();
+        out.style.display = "block";
+        out.textContent = "⏳ Tahlil tayyorlanmoqda...";
+        setTimeout(() => {
+          const parentBox = origBtn.parentElement;
+          const resText = parentBox ? (parentBox.innerText || "").replace(/AI bilan E'rob va Sarf tahlili/i, "").trim() : "";
+          out.textContent = resText || "Tahlil natijasi sahifadagi E'rob va Sarf oynasida ko‘rsatildi.";
+        }, 1200);
+      } else {
+        out.style.display = "block";
+        out.textContent = "Matn qabul qilindi: " + text;
+      }
+    };
+  }
+
   function buildSystemLevelRibbon(sysName, stObj) {
     const rawLevel = String((stObj && stObj.level) || "A1").toUpperCase();
     const m = rawLevel.match(/\b(C2|C1|B2|B1|A2|A1)\b/);
     const code = m ? m[1] : "A1";
 
-    // C1 va C2 — Belida tilla belbog'i bilan
     if (code === "C1" || code === "C2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
@@ -276,37 +388,39 @@
       `;
     }
 
-    // B2 — Sof tilla rang saqlanib qoldi, belbog'siz toza dizayn
     if (code === "B2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
           style="width:100%;padding:9px 12px;border:2px solid #eab308;border-radius:12px;background:linear-gradient(135deg,#fde047,#facc15,#eab308);color:#422006;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;box-shadow:0 4px 12px rgba(234,179,8,0.32);">
-          Daraja B2
+          <span style="display:inline-block;background:rgba(254,249,195,0.92);padding:2px 13px;border-radius:20px;border:1.5px solid #ca8a04;color:#422006;">
+            Daraja B2
+          </span>
         </button>
       `;
     }
 
-    // B1 — Kumush rang
     if (code === "B1") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
-          style="width:100%;padding:9px 12px;border:2px solid #94a3b8;border-radius:12px;background:linear-gradient(135deg,#f8fafc,#e2e8f0,#cbd5e1);color:#1e293b;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;box-shadow:0 3px 8px rgba(100,116,139,0.22);">
-          Daraja B1
+          style="width:100%;padding:9px 12px;border:2px solid #94a3b8;border-radius:12px;background:linear-gradient(135deg,#e2e8f0,#cbd5e1,#94a3b8);color:#0f172a;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;box-shadow:0 3px 10px rgba(100,116,139,0.28);">
+          <span style="display:inline-block;background:rgba(248,250,252,0.92);padding:2px 13px;border-radius:20px;border:1.5px solid #64748b;color:#1e293b;">
+            Daraja B1
+          </span>
         </button>
       `;
     }
 
-    // A2 — Bronza rang
     if (code === "A2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
-          style="width:100%;padding:9px 12px;border:2px solid #b45309;border-radius:12px;background:linear-gradient(135deg,#fed7aa,#fdba74,#d97706);color:#431407;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;box-shadow:0 3px 8px rgba(180,83,9,0.22);">
-          Daraja A2
+          style="width:100%;padding:9px 12px;border:2px solid #8c4f1f;border-radius:12px;background:linear-gradient(135deg,#cd7f32,#b87333,#8c4f1f);color:#fff7ed;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;box-shadow:0 3px 10px rgba(140,79,31,0.3);">
+          <span style="display:inline-block;background:rgba(92,47,14,0.88);padding:2px 13px;border-radius:20px;border:1.5px solid #f3cfa4;color:#fff7ed;">
+            Daraja A2
+          </span>
         </button>
       `;
     }
 
-    // A1 — Oq fonda qora yozuvda
     return `
       <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
         style="width:100%;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;">
@@ -320,6 +434,7 @@
     if (!sess || !sess.systems) return;
     const st = sess.systems[sysName] || { oqish: 0, tinglash: 0, gapirish: 0, yozish: 0, grammatika: 0, total: 0, level: "A1" };
     const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
+    const dispName = getSystemDisplayName(sysName);
     const maxSec = sysName === "Milliy CEFR" ? 75 : 100;
     const maxTot = sysName === "Milliy CEFR" ? 300 : 500;
 
@@ -336,7 +451,7 @@
     modal.innerHTML = `
       <div style="background:#fff;border-radius:18px;max-width:410px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">📊 ${sysName} natijalari</h3>
+          <h3 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">📊 ${dispName} natijalari</h3>
           <button type="button" id="closeSysBreakBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer;">✕</button>
         </div>
         <div style="font-size:13.5px;color:#475569;margin-bottom:12px;">Imtihon topshiruvchi: <b>${upperName}</b></div>
@@ -406,7 +521,7 @@
       if (used >= maxPlays) {
         target.pause();
         target.currentTime = 0;
-        alert(`⛔ Audioni eshitish limiti tugadi (${att.system} qoidasiga ko‘ra maksimal ${maxPlays} marta ruxsat etilgan).`);
+        alert(`⛔ Audioni eshitish limiti tugadi (${getSystemDisplayName(att.system)} qoidasiga ko‘ra maksimal ${maxPlays} marta ruxsat etilgan).`);
         return;
       }
       att.audioCounts[srcKey] = used + 1;
@@ -463,11 +578,238 @@
     return single ? normalizeScoreToSystemStandard(sysName, Number(single[1]) || 0, 0) : 0;
   }
 
+  function countUnansweredQuestions(secId) {
+    const secEl = document.getElementById(secId);
+    if (!secEl) return 0;
+    let unanswered = 0;
+
+    const radioGroups = new Set();
+    const checkedGroups = new Set();
+    secEl.querySelectorAll('input[type="radio"]').forEach(r => {
+      if (!r.name) return;
+      radioGroups.add(r.name);
+      if (r.checked) checkedGroups.add(r.name);
+    });
+    radioGroups.forEach(name => {
+      if (!checkedGroups.has(name)) unanswered++;
+    });
+
+    secEl.querySelectorAll("select").forEach(sel => {
+      if (sel.offsetParent === null) return;
+      if (!String(sel.value || "").trim()) unanswered++;
+    });
+
+    secEl.querySelectorAll('textarea, input[type="text"]').forEach(inp => {
+      if (inp.offsetParent === null) return;
+      if (!String(inp.value || "").trim()) unanswered++;
+    });
+
+    return unanswered;
+  }
+
+  function applyExamFontScale(scale) {
+    const s = Math.max(85, Math.min(135, Number(scale) || 100));
+    localStorage.setItem(FONT_SIZE_KEY, String(s));
+    const main = document.querySelector("main");
+    if (main) {
+      main.style.fontSize = s + "%";
+    }
+  }
+
+  function openStudentSettingsModal() {
+    let modal = document.getElementById("studentSettingsModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "studentSettingsModal";
+      modal.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,.65);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9996;";
+      document.body.appendChild(modal);
+    }
+    const curScale = Number(localStorage.getItem(FONT_SIZE_KEY) || 100);
+    modal.style.display = "flex";
+    modal.innerHTML = `
+      <div style="background:#fff;border-radius:18px;max-width:360px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">⚙️ Test sozlamalari</h3>
+          <button type="button" id="closeStuSetBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:6px 11px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+
+        <div style="margin-bottom:16px;">
+          <div style="font-size:14px;font-weight:800;color:#334155;margin-bottom:10px;">🔤 Shrift o‘lchami: <span id="stuFontVal">${curScale}%</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <button type="button" id="stuFontMinus" style="padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;background:#f8fafc;font-size:16px;font-weight:900;cursor:pointer;">A-</button>
+            <button type="button" id="stuFontReset" style="padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;background:#f8fafc;font-size:14px;font-weight:800;cursor:pointer;">100%</button>
+            <button type="button" id="stuFontPlus" style="padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;background:#f8fafc;font-size:16px;font-weight:900;cursor:pointer;">A+</button>
+          </div>
+        </div>
+
+        <button type="button" id="doneStuSetBtn" style="width:100%;padding:11px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-size:15px;font-weight:800;cursor:pointer;">
+          Saqlash va yopish
+        </button>
+      </div>
+    `;
+
+    const valEl = document.getElementById("stuFontVal");
+    document.getElementById("stuFontMinus").onclick = () => {
+      const next = Math.max(85, Number(localStorage.getItem(FONT_SIZE_KEY) || 100) - 10);
+      applyExamFontScale(next);
+      valEl.textContent = next + "%";
+    };
+    document.getElementById("stuFontReset").onclick = () => {
+      applyExamFontScale(100);
+      valEl.textContent = "100%";
+    };
+    document.getElementById("stuFontPlus").onclick = () => {
+      const next = Math.min(135, Number(localStorage.getItem(FONT_SIZE_KEY) || 100) + 10);
+      applyExamFontScale(next);
+      valEl.textContent = next + "%";
+    };
+    document.getElementById("closeStuSetBtn").onclick = () => { modal.style.display = "none"; };
+    document.getElementById("doneStuSetBtn").onclick = () => { modal.style.display = "none"; };
+    modal.onclick = (e) => { if (e.target === modal) modal.style.display = "none"; };
+  }
+
+  function showExamExitWarningModal(unansweredCount, isTimeout) {
+    let modal = document.getElementById("examExitWarnModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "examExitWarnModal";
+      modal.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,.92);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:99998;";
+      document.body.appendChild(modal);
+    }
+
+    modal.style.display = "flex";
+    if (isTimeout) {
+      modal.innerHTML = `
+        <div style="background:#fff;border-radius:20px;max-width:440px;width:100%;padding:28px 24px;text-align:center;border:3px solid #dc2626;box-shadow:0 25px 60px rgba(0,0,0,.45);">
+          <div style="font-size:52px;margin-bottom:8px;">⏰⚠️</div>
+          <h2 style="margin:0 0 10px;font-size:22px;font-weight:900;color:#dc2626;">VAQTINGIZ TUGADI!</h2>
+          <p style="margin:0 0 20px;font-size:15.5px;line-height:1.65;color:#1e293b;">
+            ${unansweredCount > 0
+              ? `Siz <b>${unansweredCount} ta</b> savolni yechmadingiz va ajratilgan vaqtingiz tugadi. Hozirgacha belgilangan javoblaringiz avtomatik saqlanib, bo‘lim yopilmoqda.`
+              : `Ajratilgan vaqtingiz tugadi. Barcha javoblaringiz avtomatik saqlanmoqda.`}
+          </p>
+          <button type="button" id="timeoutConfirmExitBtn"
+            style="width:100%;padding:13px;border:none;border-radius:12px;background:#dc2626;color:#fff;font-size:16px;font-weight:900;cursor:pointer;">
+            Natijani saqlash va chiqish
+          </button>
+        </div>
+      `;
+      document.getElementById("timeoutConfirmExitBtn").onclick = () => {
+        modal.style.display = "none";
+        completeCurrentAttempt(true);
+      };
+      return;
+    }
+
+    modal.innerHTML = `
+      <div style="background:#fff;border-radius:20px;max-width:440px;width:100%;padding:28px 24px;text-align:center;border:3px solid #f59e0b;box-shadow:0 25px 60px rgba(0,0,0,.45);">
+        <div style="font-size:50px;margin-bottom:8px;">⚠️</div>
+        <h2 style="margin:0 0 10px;font-size:21px;font-weight:900;color:#b45309;">QATʼIY OGOHLANTIRISH!</h2>
+        <p style="margin:0 0 12px;font-size:15.5px;line-height:1.65;color:#1e293b;">
+          Siz testni oxirigacha yechmadingiz (<b>${unansweredCount} ta</b> savol javobsiz qolgan).
+        </p>
+        <p style="margin:0 0 22px;font-size:14px;color:#dc2626;font-weight:700;">
+          Testdan chiqishga ishonchingiz komilmi? Chiqqaningizdan so‘ng bu bo‘lim yopiladi va qayta kira olmaysiz!
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button type="button" id="warnReturnToTestBtn"
+            style="width:100%;padding:13px;border:none;border-radius:12px;background:#0f766e;color:#fff;font-size:16px;font-weight:900;cursor:pointer;">
+            ← Testga qaytib davom ettirish
+          </button>
+          <button type="button" id="warnForceFinishBtn"
+            style="width:100%;padding:12px;border:2px solid #dc2626;border-radius:12px;background:#fff;color:#dc2626;font-size:15px;font-weight:800;cursor:pointer;">
+            Ha, testni yakunlab chiqish
+          </button>
+        </div>
+      </div>
+    `;
+    document.getElementById("warnReturnToTestBtn").onclick = () => { modal.style.display = "none"; };
+    document.getElementById("warnForceFinishBtn").onclick = () => {
+      modal.style.display = "none";
+      completeCurrentAttempt(true);
+    };
+  }
+
+  function customizeActiveSectionDOM(att, sess) {
+    const secEl = document.getElementById(att.secId);
+    if (!secEl) return;
+
+    secEl.querySelectorAll("button").forEach(btn => {
+      if (btn.classList.contains("custom-exam-btn")) return;
+      const txt = (btn.innerText || "").trim();
+
+      if (/^(A-|A\+)$/i.test(txt)) {
+        btn.style.display = "none";
+      }
+      if (/Harakatlar/i.test(txt)) {
+        btn.style.display = "none";
+      }
+      if (/Taymerni boshlash/i.test(txt)) {
+        btn.style.display = "none";
+      }
+      if (/AI Ekspert/i.test(txt) && !(sess && sess.isAdmin)) {
+        btn.style.display = "none";
+      }
+      if (/Barcha javoblarni tozalash|Matnlarni tozalash/i.test(txt)) {
+        btn.style.display = "none";
+      }
+    });
+
+    applyAdminOnlyErobSarfVisibility(sess);
+
+    if (att.sectionKey === "gapirish" || att.sectionKey === "yozish") {
+      secEl.querySelectorAll("textarea").forEach(ta => {
+        if (ta.dataset.hasClearBtn === "1") return;
+        ta.dataset.hasClearBtn = "1";
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.className = "custom-exam-btn";
+        clearBtn.textContent = "🧹 Matnni tozalash";
+        clearBtn.style.cssText =
+          "margin-top:6px;margin-bottom:6px;padding:6px 12px;border:1.5px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#475569;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;";
+        clearBtn.onclick = () => {
+          ta.value = "";
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+          ta.dispatchEvent(new Event("change", { bubbles: true }));
+        };
+        ta.insertAdjacentElement("afterend", clearBtn);
+      });
+    }
+
+    let bottomWrap = document.getElementById("examBottomFinishWrap");
+    if (!bottomWrap) {
+      bottomWrap = document.createElement("div");
+      bottomWrap.id = "examBottomFinishWrap";
+      bottomWrap.style.cssText = "margin:24px 0 36px;text-align:center;";
+      const main = document.querySelector("main");
+      if (main) main.appendChild(bottomWrap);
+    }
+    bottomWrap.innerHTML = `
+      <button type="button" id="bottomFinishExamBtn" class="custom-exam-btn"
+        style="width:100%;max-width:420px;padding:15px 24px;border:none;border-radius:16px;background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;font-size:17px;font-weight:900;letter-spacing:0.5px;cursor:pointer;box-shadow:0 8px 22px rgba(15,118,110,0.32);">
+        ✅ Testni yakunlash
+      </button>
+    `;
+
+    document.getElementById("bottomFinishExamBtn").onclick = () => {
+      const unanswered = countUnansweredQuestions(att.secId);
+      if (unanswered > 0) {
+        showExamExitWarningModal(unanswered, false);
+      } else {
+        completeCurrentAttempt(false);
+      }
+    };
+  }
+
   let timerInterval = null;
   function startAttemptRunner() {
     if (timerInterval) clearInterval(timerInterval);
     const att = getAttempt();
     if (!att) return;
+
+    applyExamFontScale(Number(localStorage.getItem(FONT_SIZE_KEY) || 100));
 
     const sysCode = att.system === "Attanal" ? "attanal" : (att.system === "Darajaviy" ? "darajaviy" : "cefr");
     const sysBtn = document.querySelector(`.sys-btn[data-sys="${sysCode}"]`);
@@ -482,11 +824,15 @@
     const navBtn = document.querySelector(`.nav-item[data-tab="${att.tab}"]`);
     if (navBtn) navBtn.click();
 
+    const sess = getSession();
     const secEl = document.getElementById(att.secId);
     if (secEl) {
       secEl.addEventListener("change", saveFormAnswersToAttempt);
       secEl.addEventListener("input", saveFormAnswersToAttempt);
-      setTimeout(restoreFormAnswersFromAttempt, 400);
+      setTimeout(() => {
+        restoreFormAnswersFromAttempt();
+        customizeActiveSectionDOM(att, sess);
+      }, 450);
     }
 
     let bar = document.getElementById("activeExamTopBar");
@@ -494,44 +840,37 @@
       bar = document.createElement("div");
       bar.id = "activeExamTopBar";
       bar.style.cssText =
-        "position:sticky;top:0;z-index:250;background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,0.2);";
+        "position:sticky;top:0;z-index:250;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:10px 12px;border-radius:14px;margin-bottom:16px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;box-shadow:0 6px 18px rgba(15,23,42,0.28);";
       const main = document.querySelector("main");
       if (main) main.insertBefore(bar, main.firstChild);
     }
 
-    const sess = getSession();
-    const upperName = String((sess && sess.login) || "").replace(/_/g, " ").toUpperCase();
+    const dispSys = getSystemDisplayName(att.system) + (att.system === "Darajaviy" ? " (" + att.darajaLevel + ")" : "");
+    const arTitle = att.arTitle || "";
 
     bar.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <span style="background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:8px;font-weight:800;font-size:13px;color:#e2e8f0;">
-          👤 ${upperName}
-        </span>
-        <span style="background:#0f766e;padding:4px 10px;border-radius:8px;font-weight:800;font-size:13px;">
-          ${att.system}${att.system === "Darajaviy" ? " (" + att.darajaLevel + ")" : ""} • ${att.title}
-        </span>
-        <span id="examCountdownClock" style="font-size:18px;font-weight:900;color:#facc15;font-variant-numeric:tabular-nums;">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <div id="examCountdownClock"
+          style="background:rgba(250,204,21,0.16);border:1.5px solid #facc15;color:#fde047;padding:7px 11px;border-radius:10px;font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;">
           --:--
-        </span>
+        </div>
+        <button type="button" id="openStuSettingsBtn" title="Sozlamalar"
+          style="background:rgba(255,255,255,0.12);border:1.5px solid rgba(255,255,255,0.25);color:#fff;width:38px;height:38px;border-radius:10px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          ⚙️
+        </button>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" id="finishSectionBtn"
-          style="background:#16a34a;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;">
-          ✅ Testni tugatish
-        </button>
-        <button type="button" id="earlyExitSectionBtn"
-          style="background:#dc2626;color:#fff;border:none;padding:7px 12px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">
-          ← Ortga (Bo‘limni yopish)
-        </button>
+
+      <div style="text-align:center;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:5px 10px;">
+        <div style="font-size:14.5px;font-weight:900;color:#ffffff;line-height:1.25;">${att.title}</div>
+        ${arTitle ? `<div lang="ar" style="font-size:13.5px;font-weight:700;color:#99f6e4;margin-top:2px;">${arTitle}</div>` : ""}
+      </div>
+
+      <div style="background:linear-gradient(135deg,#0f766e,#0d9488);border:1.5px solid #5eead4;color:#fff;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:900;text-align:right;white-space:nowrap;">
+        ${dispSys}
       </div>
     `;
 
-    document.getElementById("finishSectionBtn").onclick = () => completeCurrentAttempt(false);
-    document.getElementById("earlyExitSectionBtn").onclick = () => {
-      if (confirm("Ortga qaytmoqchimisiz? Shu yergacha yechgan ballingiz hisoblanadi va bu bo‘lim yopiladi (qayta kirib bo‘lmaydi).")) {
-        completeCurrentAttempt(true);
-      }
-    };
+    document.getElementById("openStuSettingsBtn").onclick = openStudentSettingsModal;
 
     timerInterval = setInterval(() => {
       if (!navigator.onLine) return;
@@ -548,13 +887,16 @@
       const clockEl = document.getElementById("examCountdownClock");
       if (clockEl) {
         clockEl.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-        if (cur.remainingSec <= 60) clockEl.style.color = "#f87171";
+        if (cur.remainingSec <= 60) {
+          clockEl.style.color = "#fca5a5";
+          clockEl.style.borderColor = "#ef4444";
+        }
       }
 
       if (cur.remainingSec <= 0) {
         clearInterval(timerInterval);
-        alert("⏰ Ajratilgan vaqt tugadi! Natijangiz avtomatik hisoblanmoqda...");
-        completeCurrentAttempt(true);
+        const unanswered = countUnansweredQuestions(cur.secId);
+        showExamExitWarningModal(unanswered, true);
       }
     }, 1000);
   }
@@ -569,7 +911,7 @@
     const secEl = document.getElementById(att.secId);
     if (secEl) {
       const checkBtn = Array.from(secEl.querySelectorAll("button")).find(b =>
-        /tekshirish|yakunlash|baholash/i.test(b.innerText || "")
+        /tekshirish|yakunlash|baholash/i.test(b.innerText || "") && !b.classList.contains("custom-exam-btn")
       );
       if (checkBtn && !checkBtn.disabled) {
         try { checkBtn.click(); } catch (e) {}
@@ -580,7 +922,7 @@
     const score = extractCurrentSectionScore(att.secId, att.system);
 
     const bar = document.getElementById("activeExamTopBar");
-    if (bar) bar.innerHTML = `<span style="font-weight:700;">⏳ Natija Google Jadvalga saqlanmoqda...</span>`;
+    if (bar) bar.innerHTML = `<span style="font-weight:700;grid-column:1/-1;text-align:center;">⏳ Natija Google Jadvalga saqlanmoqda...</span>`;
 
     try {
       const res = await apiCall({
@@ -600,6 +942,8 @@
 
     setAttempt(null);
     if (bar) bar.remove();
+    const bottomWrap = document.getElementById("examBottomFinishWrap");
+    if (bottomWrap) bottomWrap.remove();
 
     const st = sess.systems[att.system];
     const requiredSecs = SYSTEM_SECTIONS[att.system] || [];
@@ -623,6 +967,7 @@
     }
     const sess = getSession();
     const upperName = String((sess && sess.login) || "").replace(/_/g, " ").toUpperCase();
+    const dispName = getSystemDisplayName(sysName);
     const maxSec = sysName === "Milliy CEFR" ? 75 : 100;
     const maxTot = sysName === "Milliy CEFR" ? 300 : 500;
 
@@ -631,7 +976,7 @@
       <div style="background:#fff;border-radius:22px;max-width:460px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.45);">
         <div style="font-size:52px;margin-bottom:8px;">🏆</div>
         <div style="font-size:13px;font-weight:800;color:#0f766e;text-transform:uppercase;letter-spacing:1px;">
-          ${sysName} • YAKUNIY NATIJA
+          ${dispName} • YAKUNIY NATIJA
         </div>
         <h2 style="margin:6px 0 14px;font-size:22px;font-weight:900;color:#0f172a;">${upperName}</h2>
 
@@ -667,6 +1012,8 @@
     const sess = getSession();
     if (!sess) return showLoginGate();
 
+    applyAdminOnlyErobSarfVisibility(sess);
+
     if (selectedSys) {
       sess.selectedSystem = selectedSys;
       setSession(sess);
@@ -686,7 +1033,6 @@
     const activeSys = selectedSys || null;
     const cfg = sess.settings || {};
 
-    // Darajaviy uchun tanlangan va qulflangan darajani tekshirish
     const stDaraja = (sess.systems && sess.systems["Darajaviy"]) || {};
     const savedDarajaLock = localStorage.getItem(DARAJA_LOCK_KEY) || "";
     const hasCompletedDarajaAny = (stDaraja.completed && stDaraja.completed.length > 0);
@@ -695,16 +1041,15 @@
       : (savedDarajaLock || "");
     const darajaLvl = selectedDaraja || lockedDarajaLvl || "A1";
 
-    // 1-EKRAN: BOSH SAHIFA
     if (!activeSys) {
       const systemsList = [
-        { name: "Milliy CEFR", flag: "🇺🇿" },
-        { name: "Attanal", flag: "🇸🇦" },
-        { name: "Darajaviy", flag: "🎯" }
+        { key: "Milliy CEFR", label: "Milliy CEFR", flag: "🇺🇿" },
+        { key: "Attanal", label: "Attanal al-Arobiy", flag: "🇸🇦" },
+        { key: "Darajaviy", label: "Darajaviy Imtihon", flag: "🎯" }
       ];
 
       hub.innerHTML = `
-        <div style="max-width:720px;margin:0 auto;">
+        <div style="max-width:740px;margin:0 auto;">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;padding:14px 18px;border-radius:16px;margin-bottom:20px;box-shadow:0 4px 12px rgba(15,118,110,0.22);">
             <div>
               <div style="font-size:12px;opacity:0.9;font-weight:500;">Imtihon topshiruvchi</div>
@@ -718,14 +1063,14 @@
           </div>
 
           <h3 style="margin:0 0 12px;font-size:16px;color:#334155;">Imtihon tizimini tanlang:</h3>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:14px;margin-bottom:22px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px;">
             ${systemsList.map(item => `
               <div style="display:flex;flex-direction:column;gap:8px;">
-                ${buildSystemLevelRibbon(item.name, sess.systems[item.name])}
-                <button type="button" class="hub-sys-card" data-sys="${item.name}"
-                  style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 16px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+                ${buildSystemLevelRibbon(item.key, sess.systems[item.key])}
+                <button type="button" class="hub-sys-card" data-sys="${item.key}"
+                  style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 14px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
                   <div style="font-size:40px;margin-bottom:8px;">${item.flag}</div>
-                  <div style="font-size:19px;font-weight:900;color:#0f172a;">${item.name}</div>
+                  <div style="font-size:18px;font-weight:900;color:#0f172a;">${item.label}</div>
                 </button>
               </div>
             `).join("")}
@@ -779,7 +1124,6 @@
       return;
     }
 
-    // 2-EKRAN: UMUMIY QOIDALAR SAHIFASI
     if (!rulesAccepted && SYSTEM_RULES[activeSys]) {
       const ruleObj = SYSTEM_RULES[activeSys];
       hub.innerHTML = `
@@ -810,7 +1154,6 @@
       return;
     }
 
-    // 4-EKRAN: BO'LIMNING ICHKI QOIDASI VA QAT'IY QOIDA
     if (pendingSecKey && SECTION_RULES[activeSys] && SECTION_RULES[activeSys][pendingSecKey]) {
       const secObj = (SYSTEM_SECTIONS[activeSys] || []).find(s => s.key === pendingSecKey);
       const secRule = SECTION_RULES[activeSys][pendingSecKey];
@@ -827,7 +1170,7 @@
 
           <div style="background:#fff;border-radius:18px;padding:24px;border:2px solid #0f766e;box-shadow:0 8px 24px rgba(15,118,110,0.12);">
             <div style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;padding:5px 14px;border-radius:20px;font-size:13.5px;font-weight:800;margin-bottom:12px;">
-              ${activeSys} • ⏱️ Ajratilgan vaqt: ${mins} daqiqa
+              ${getSystemDisplayName(activeSys)} • ⏱️ Ajratilgan vaqt: ${mins} daqiqa
             </div>
             <h2 style="margin:0 0 16px;font-size:20px;font-weight:900;color:#0f172a;">${secRule.title}</h2>
             <ul style="margin:0 0 22px;padding-left:20px;font-size:15px;line-height:1.85;color:#1e293b;">
@@ -852,6 +1195,7 @@
           tab: secObj.tab,
           secId: secObj.secId,
           title: secObj.title,
+          arTitle: secObj.arTitle || "",
           remainingSec: mins * 60,
           savedAnswers: [],
           audioCounts: {}
@@ -862,22 +1206,24 @@
       return;
     }
 
-    // 3-EKRAN: YO'NALISHLARNI TANLASH SAHIFASI (4- va 5-rasm talablari asosida)
     const st = sess.systems[activeSys] || { completed: [] };
     const sections = SYSTEM_SECTIONS[activeSys] || [];
-    const headerTitle = activeSys === "Darajaviy" ? "DARAJAVIY IMTIHON" : activeSys.toUpperCase();
+    const headerTitle = getSystemDisplayName(activeSys).toUpperCase();
     const isLevelLocked = Boolean(lockedDarajaLvl);
+
+    const headerBadgeBg = activeSys === "Attanal"
+      ? "linear-gradient(135deg,#065f46,#047857)"
+      : (activeSys === "Darajaviy" ? "linear-gradient(135deg,#1d4ed8,#2563eb)" : "linear-gradient(135deg,#0f766e,#0d9488)");
 
     hub.innerHTML = `
       <div style="max-width:720px;margin:0 auto;">
-        <!-- Yuqori qator: chapda Ortga, o'rtada KATTA TIZIM NOMI, o'ngda Ball -->
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;">
           <button type="button" id="backToSystemsBtn"
             style="background:#fff;border:1.5px solid #cbd5e1;padding:9px 14px;border-radius:11px;font-size:14px;font-weight:800;cursor:pointer;flex-shrink:0;">
             ← Tizimlarga qaytish
           </button>
 
-          <div style="font-size:22px;font-weight:900;color:#0f172a;text-align:center;letter-spacing:0.7px;flex:1;">
+          <div style="background:${headerBadgeBg};color:#fff;padding:9px 20px;border-radius:14px;font-size:18px;font-weight:900;text-align:center;letter-spacing:0.8px;box-shadow:0 4px 12px rgba(15,118,110,0.25);border:1.5px solid rgba(255,255,255,0.3);">
             ${headerTitle}
           </div>
 
@@ -886,7 +1232,6 @@
           </span>
         </div>
 
-        <!-- 5-rasm: Faqat Darajaviyda — darajalarni bosganda qolganlari bloklanadi va qatorni to'ldiradi -->
         ${activeSys === "Darajaviy" ? `
           <div style="background:#fff;border-radius:16px;padding:16px 18px;border:1.5px solid #cbd5e1;margin-bottom:16px;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -908,7 +1253,6 @@
           </div>
         ` : ""}
 
-        <!-- Yo'nalishlar ro'yxati (kattalashtirilgan, ko'zga aniq tashlanadigan shriftlar bilan) -->
         <div style="display:flex;flex-direction:column;gap:12px;">
           ${sections.map(sec => {
             const isDone = (st.completed || []).includes(sec.key);
@@ -952,7 +1296,6 @@
         const secObj = sections.find(s => s.key === key);
         if (!secObj) return;
 
-        // Darajaviy tanlangan bo'lsa, daraja qulflanadi
         if (activeSys === "Darajaviy") {
           localStorage.setItem(DARAJA_LOCK_KEY, darajaLvl);
         }
@@ -970,6 +1313,7 @@
           tab: secObj.tab,
           secId: secObj.secId,
           title: secObj.title,
+          arTitle: secObj.arTitle || "",
           remainingSec: mins * 60,
           savedAnswers: [],
           audioCounts: {}
@@ -986,6 +1330,7 @@
     if (!sess || !sess.isAdmin) return;
     const cfg = sess.settings || {};
     const studentsBySys = sess.allStudents || {};
+    const harakatOn = localStorage.getItem(HARAKAT_ADMIN_KEY) !== "0";
 
     let modal = document.getElementById("adminControlModal");
     if (!modal) {
@@ -1009,10 +1354,27 @@
         </div>
 
         <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#0f766e;margin-bottom:14px;">
-          🔒 <b>Milliy CEFR</b> (60/35/15/45 daq, audio 1x) va <b>Attanal</b> (50/35/15/45/30 daq, audio 2x) rasmiy qoidalar asosida o‘zgarmas qilib qulflangan. Quyida faqat <b>Darajaviy</b> imtihon vaqtlarini sozlashingiz mumkin:
+          🔒 <b>Milliy CEFR</b> (60/35/15/45 daq, audio 1x) va <b>Attanal al-Arobiy</b> (50/35/15/45/30 daq, audio 2x) rasmiy qoidalar asosida o‘zgarmas qilib qulflangan.
         </div>
 
-        <h4 style="margin:0 0 8px;color:#0f766e;">1. 🎯 Darajaviy imtihon daqiqalari va Audio cheklovi</h4>
+        <!-- Admin uchun AI E'rob va Sarf tahlili bo'limi -->
+        <div style="display:flex;align-items:center;justify-content:space-between;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:12px;padding:11px 14px;margin-bottom:12px;">
+          <span style="font-size:14px;font-weight:800;color:#065f46;">🤖 AI E'rob va Sarf tahlili (Admin vositasi)</span>
+          <button type="button" id="admOpenErobSarfBtn"
+            style="padding:7px 14px;border:none;border-radius:8px;font-weight:800;cursor:pointer;background:#0f766e;color:#fff;">
+            Ochish →
+          </button>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px 14px;margin-bottom:16px;">
+          <span style="font-size:14px;font-weight:800;color:#0f172a;">✍️ Arabcha harakatlar (tashkil) holati:</span>
+          <button type="button" id="admToggleHarakatBtn"
+            style="padding:7px 14px;border:none;border-radius:8px;font-weight:800;cursor:pointer;background:${harakatOn ? "#16a34a" : "#64748b"};color:#fff;">
+            ${harakatOn ? "✅ Yoniq" : "⭕ O‘chiq"}
+          </button>
+        </div>
+
+        <h4 style="margin:0 0 8px;color:#0f766e;">1. 🎯 Darajaviy Imtihon daqiqalari va Audio cheklovi</h4>
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px;font-size:13px;">
           <label>📖 O‘qish (daqiqa): <input type="number" id="adm_min_oqish" value="${cfg.daraja_min_oqish || 45}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
           <label>🎧 Tinglash (daqiqa): <input type="number" id="adm_min_tinglash" value="${cfg.daraja_min_tinglash || 30}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
@@ -1022,7 +1384,7 @@
           <label>🔊 Audio eshitish soni: <input type="number" id="adm_max_audio" value="${cfg.daraja_max_audio || 2}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
         </div>
         <button type="button" id="saveAdminCfgBtn" style="width:100%;padding:10px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;margin-bottom:18px;">
-          💾 Darajaviy sozlamalarini saqlash
+          💾 Darajaviy Imtihon sozlamalarini saqlash
         </button>
 
         <h4 style="margin:0 0 8px;color:#dc2626;">2. O‘quvchi bo‘limini qayta topshirishga ochish (o‘chirish)</h4>
@@ -1032,8 +1394,8 @@
           </select>
           <select id="admTargetSys" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
             <option value="Milliy CEFR">Milliy CEFR</option>
-            <option value="Attanal">Attanal</option>
-            <option value="Darajaviy">Darajaviy</option>
+            <option value="Attanal">Attanal al-Arobiy</option>
+            <option value="Darajaviy">Darajaviy Imtihon</option>
           </select>
           <select id="admTargetSec" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
             <option value="oqish">1. O‘qib tushunish (qayta ochish)</option>
@@ -1051,6 +1413,19 @@
     `;
 
     document.getElementById("closeAdminBtn").onclick = () => { modal.style.display = "none"; };
+    document.getElementById("admOpenErobSarfBtn").onclick = openAdminErobSarfModal;
+
+    document.getElementById("admToggleHarakatBtn").onclick = () => {
+      const cur = localStorage.getItem(HARAKAT_ADMIN_KEY) !== "0";
+      const next = !cur;
+      localStorage.setItem(HARAKAT_ADMIN_KEY, next ? "1" : "0");
+      document.querySelectorAll("button").forEach(b => {
+        if (/Harakatlar/i.test(b.innerText || "")) {
+          try { b.click(); } catch (e) {}
+        }
+      });
+      openAdminPanel();
+    };
 
     document.getElementById("saveAdminCfgBtn").onclick = async () => {
       const btn = document.getElementById("saveAdminCfgBtn");
@@ -1071,9 +1446,9 @@
       if (res && res.ok) {
         sess.settings = res.settings;
         setSession(sess);
-        alert("✅ Darajaviy imtihon sozlamalari saqlandi!");
+        alert("✅ Darajaviy Imtihon sozlamalari saqlandi!");
       }
-      btn.textContent = "💾 Darajaviy sozlamalarini saqlash";
+      btn.textContent = "💾 Darajaviy Imtihon sozlamalarini saqlash";
     };
 
     document.getElementById("resetStudentSecBtn").onclick = async () => {
