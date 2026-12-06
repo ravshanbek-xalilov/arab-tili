@@ -1,10 +1,10 @@
 (function () {
   const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
 
-  const SESSION_KEY = "arab_exam_session_v18";
-  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v18";
-  const DARAJA_LOCK_KEY = "arab_daraja_locked_lvl_v18";
-  const FONT_SIZE_KEY = "arab_exam_font_scale_v18";
+  const SESSION_KEY = "arab_exam_session_v19";
+  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v19";
+  const DARAJA_LOCK_KEY = "arab_daraja_locked_lvl_v19";
+  const FONT_SIZE_KEY = "arab_exam_font_scale_v19";
   const HARAKAT_ADMIN_KEY = "arab_admin_harakat_enabled";
 
   function getSystemDisplayName(sysKey) {
@@ -264,7 +264,6 @@
     return await resp.json();
   }
 
-  // O'quvchilarda "AI E'rob va Sarf tahlili" bo'limi va tugmalarini butunlay yashirish
   function applyAdminOnlyErobSarfVisibility(sess) {
     const isAdmin = !!(sess && sess.isAdmin);
     document.querySelectorAll("button, div, a, section").forEach(el => {
@@ -273,7 +272,6 @@
       const isErobLab = /E'rob va Sarf tahlili/i.test(txt);
       if (!isErobLab) return;
 
-      // Agar katta konteyner bo'lsa, faqat o'sha tugma yoki bevosita o'rab turgan kichik blokni tekshiramiz
       if (el.tagName === "BUTTON" && !isAdmin) {
         el.style.display = "none";
       } else if (el.tagName === "DIV" && txt.length < 260 && !isAdmin) {
@@ -283,7 +281,6 @@
     });
   }
 
-  // Admin panelidan ochiladigan "AI E'rob va Sarf tahlili" oynasi
   function openAdminErobSarfModal() {
     const sess = getSession();
     if (!sess || !sess.isAdmin) return;
@@ -345,7 +342,6 @@
         return;
       }
 
-      // Sahifadagi mavjud E'rob va Sarf funksiyasi yoki textarea bo'lsa undan foydalanamiz
       const origArea = Array.from(document.querySelectorAll("textarea")).find(
         t => !t.closest("#adminErobSarfModal") && /E'rob|sarf/i.test(t.placeholder || "")
       );
@@ -840,7 +836,7 @@
       bar = document.createElement("div");
       bar.id = "activeExamTopBar";
       bar.style.cssText =
-        "position:sticky;top:0;z-index:250;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:10px 12px;border-radius:14px;margin-bottom:16px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;box-shadow:0 6px 18px rgba(15,23,42,0.28);";
+        "position:sticky;top:0;z-index:250;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:12px 14px;border-radius:14px;margin-bottom:16px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;box-shadow:0 6px 18px rgba(15,23,42,0.28);";
       const main = document.querySelector("main");
       if (main) main.insertBefore(bar, main.firstChild);
     }
@@ -848,25 +844,26 @@
     const dispSys = getSystemDisplayName(att.system) + (att.system === "Darajaviy" ? " (" + att.darajaLevel + ")" : "");
     const arTitle = att.arTitle || "";
 
+    // Chapda: Tizim nomi | O'rtada: Ramkasiz yirik shriftda O'zbekcha + Arabcha bo'lim nomi | O'ngda: Vaqt + ⚙️ Sozlamalar
     bar.innerHTML = `
-      <div style="display:flex;align-items:center;gap:6px;">
+      <div style="background:linear-gradient(135deg,#0f766e,#0d9488);border:1.5px solid #5eead4;color:#fff;padding:8px 12px;border-radius:10px;font-size:13.5px;font-weight:900;text-align:left;white-space:nowrap;">
+        ${dispSys}
+      </div>
+
+      <div style="text-align:center;padding:2px 6px;">
+        <div style="font-size:18.5px;font-weight:900;color:#ffffff;line-height:1.25;letter-spacing:0.3px;">${att.title}</div>
+        ${arTitle ? `<div lang="ar" style="font-size:17.5px;font-weight:800;color:#fde047;margin-top:3px;line-height:1.35;">${arTitle}</div>` : ""}
+      </div>
+
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
         <div id="examCountdownClock"
-          style="background:rgba(250,204,21,0.16);border:1.5px solid #facc15;color:#fde047;padding:7px 11px;border-radius:10px;font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;">
+          style="background:rgba(250,204,21,0.16);border:1.5px solid #facc15;color:#fde047;padding:7px 11px;border-radius:10px;font-size:17.5px;font-weight:900;font-variant-numeric:tabular-nums;">
           --:--
         </div>
         <button type="button" id="openStuSettingsBtn" title="Sozlamalar"
-          style="background:rgba(255,255,255,0.12);border:1.5px solid rgba(255,255,255,0.25);color:#fff;width:38px;height:38px;border-radius:10px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          style="background:rgba(255,255,255,0.14);border:1.5px solid rgba(255,255,255,0.28);color:#fff;width:38px;height:38px;border-radius:10px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
           ⚙️
         </button>
-      </div>
-
-      <div style="text-align:center;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:5px 10px;">
-        <div style="font-size:14.5px;font-weight:900;color:#ffffff;line-height:1.25;">${att.title}</div>
-        ${arTitle ? `<div lang="ar" style="font-size:13.5px;font-weight:700;color:#99f6e4;margin-top:2px;">${arTitle}</div>` : ""}
-      </div>
-
-      <div style="background:linear-gradient(135deg,#0f766e,#0d9488);border:1.5px solid #5eead4;color:#fff;padding:7px 12px;border-radius:10px;font-size:13px;font-weight:900;text-align:right;white-space:nowrap;">
-        ${dispSys}
       </div>
     `;
 
@@ -1357,7 +1354,6 @@
           🔒 <b>Milliy CEFR</b> (60/35/15/45 daq, audio 1x) va <b>Attanal al-Arobiy</b> (50/35/15/45/30 daq, audio 2x) rasmiy qoidalar asosida o‘zgarmas qilib qulflangan.
         </div>
 
-        <!-- Admin uchun AI E'rob va Sarf tahlili bo'limi -->
         <div style="display:flex;align-items:center;justify-content:space-between;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:12px;padding:11px 14px;margin-bottom:12px;">
           <span style="font-size:14px;font-weight:800;color:#065f46;">🤖 AI E'rob va Sarf tahlili (Admin vositasi)</span>
           <button type="button" id="admOpenErobSarfBtn"
