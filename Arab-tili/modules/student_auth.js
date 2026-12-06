@@ -1,20 +1,23 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbx8l0jVJoRKRAxJQyYR5xGeeCwLYymOeDOPeyaSyAlkAHPiJAMJglD8Lbq6gRvQgXSI/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbxCR_-cuCVZ-M6aOqgNBhIjxeYi-cPX1S82uV2Use6Z5d1I-fTHliNA1RIASf6SY3DD/exec";
 
-  const SESSION_KEY = "arab_logged_student_v3";
+  const SESSION_KEY = "arab_logged_student_v4";
 
-  // Katta-kichik harf, eski va yangi alifbo (o', g', sh, ch, ŏ, ğ, ş, ç) ni bir xil standartga keltirish
   function normalizeNameNewAlphabet(str) {
     let s = String(str || "").trim().toLowerCase();
-    // Barcha turdagi tutuq belgilarini (’, ‘, `, ʻ, ʼ, ´, ′) bir xil ' ga keltirish
     s = s.replace(/[‘’`ʻʼ´′']/g, "'");
-    // O' va G' (eski va yangi ko'rinishlari) -> ŏ va ğ
     s = s.replace(/o'/g, "ŏ").replace(/g'/g, "ğ");
-    // Sh va Ch -> ş va ç
     s = s.replace(/sh/g, "ş").replace(/ch/g, "ç");
-    // Bo'sh joylarni _ ga almashtirish (agar faqat ism yozilsa, o'zgarishsiz qoladi)
     s = s.replace(/\s+/g, "_").replace(/^_+|_+$/g, "");
     return s;
+  }
+
+  function getActiveSystem() {
+    return window.CURRENT_EXAM_SYSTEM || "Milliy CEFR";
+  }
+
+  function getActiveDarajaLevel() {
+    return localStorage.getItem("arab_daraja_lvl") || "A1";
   }
 
   function getSession() {
@@ -25,9 +28,9 @@
     }
   }
 
-  function setSession(studentObj) {
-    if (studentObj) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify(studentObj));
+  function setSession(dataObj) {
+    if (dataObj) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(dataObj));
     } else {
       localStorage.removeItem(SESSION_KEY);
     }
@@ -45,20 +48,27 @@
 
   // Test yakunida ballni bazaga yuborish
   window.submitStudentScore = async function (section, score, systemName) {
-    const st = getSession();
-    if (!st) return null;
+    const sess = getSession();
+    if (!sess) return null;
+    const sys = systemName || getActiveSystem();
+    const lvl = getActiveDarajaLevel();
+
     try {
       const res = await apiCall({
         action: "save_score",
-        login: st.login,
-        password: st.password,
+        login: sess.login,
+        password: sess.password,
         section: section,
         score: Number(score) || 0,
-        system: systemName || window.CURRENT_EXAM_SYSTEM || "Milliy CEFR"
+        system: sys,
+        level: lvl
       });
-      if (res && res.ok && res.student) {
-        res.student.password = st.password;
-        setSession(res.student);
+      if (res && res.ok && res.systems) {
+        setSession({
+          login: sess.login,
+          password: sess.password,
+          systems: res.systems
+        });
       } else if (res && !res.ok) {
         setSession(null);
         showLoginGate(res.error);
@@ -69,7 +79,6 @@
     }
   };
 
-  // Barcha 5 ta bo'limdan chiqqan natija ballini ekrandan avtomatik ushlab bazaga yuborish
   let lastSentSignature = "";
   function startAutoScoreWatcher() {
     const TAB_TO_SECTION = {
@@ -96,8 +105,9 @@
       const score = Number(m[1]);
       if (isNaN(score)) return;
 
-      const sys = window.CURRENT_EXAM_SYSTEM || "Milliy CEFR";
-      const sig = `${sectionKey}|${score}|${sys}`;
+      const sys = getActiveSystem();
+      const lvl = getActiveDarajaLevel();
+      const sig = `${sectionKey}|${score}|${sys}|${lvl}`;
       if (sig === lastSentSignature) return;
       lastSentSignature = sig;
 
@@ -111,12 +121,15 @@
     const topbar = document.querySelector(".topbar");
     if (!topbar) return;
     let pill = document.getElementById("studentAuthPill");
-    const st = getSession();
+    const sess = getSession();
 
-    if (!st) {
+    if (!sess || !sess.systems) {
       if (pill) pill.remove();
       return;
     }
+
+    const sys = getActiveSystem();
+    const st = sess.systems[sys] || sess.systems["Milliy CEFR"];
 
     if (!pill) {
       pill = document.createElement("button");
@@ -127,12 +140,21 @@
       pill.onclick = showProfileCard;
       topbar.appendChild(pill);
     }
-    pill.textContent = `👤 ${st.login} • ${st.level} (${st.total} ball)`;
+    pill.textContent = `👤 ${sess.login} • [${sys}] ${st.level} (${st.total} ball)`;
   }
 
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.closest(".sys-btn")) {
+      setTimeout(renderTopStudentBar, 30);
+    }
+  });
+
   function showProfileCard() {
-    const st = getSession();
-    if (!st) return showLoginGate();
+    const sess = getSession();
+    if (!sess || !sess.systems) return showLoginGate();
+
+    const sys = getActiveSystem();
+    const st = sess.systems[sys] || sess.systems["Milliy CEFR"];
 
     let modal = document.getElementById("stProfileModal");
     if (!modal) {
@@ -144,21 +166,21 @@
     }
     modal.style.display = "flex";
     modal.innerHTML = `
-      <div style="background:#fff;border-radius:16px;max-width:400px;width:100%;padding:20px;box-shadow:0 15px 35px rgba(0,0,0,.25);">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="margin:0;font-size:17px;">🎓 O‘quvchi natijasi</h3>
+      <div style="background:#fff;border-radius:16px;max-width:410px;width:100%;padding:20px;box-shadow:0 15px 35px rgba(0,0,0,.25);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:17px;">🎓 ${sys} natijasi</h3>
           <button type="button" id="closeProfBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;">✕</button>
         </div>
-        <div style="font-size:14.5px;margin-bottom:8px;"><b>Login:</b> <code>${st.login}</code></div>
-        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.75;margin-bottom:12px;">
+        <div style="font-size:14px;margin-bottom:8px;"><b>Login:</b> <code>${sess.login}</code></div>
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.75;margin-bottom:10px;">
           📖 O‘qib tushunish: <b>${st.oqish}</b><br/>
           🎧 Eshitib tushunish: <b>${st.tinglash}</b><br/>
           🎙️ Gapirish mahorati: <b>${st.gapirish}</b><br/>
-          ✍️ Yozuv mahorati: <b>${st.yozish}</b><br/>
-          📐 Grammatika: <b>${st.grammatika || 0}</b>
+          ✍️ Yozuv mahorati: <b>${st.yozish}</b>
+          ${sys === "Attanal" ? `<br/>📐 Grammatika: <b>${st.grammatika || 0}</b>` : ""}
         </div>
-        <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px 12px;font-size:15px;color:#0f766e;margin-bottom:14px;">
-          🏆 Jami ball: <b>${st.total}</b> — Daraja: <b>${st.level}</b>
+        <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px 12px;font-size:14.5px;color:#0f766e;margin-bottom:12px;">
+          🏆 Jami ball: <b>${st.total}</b> — Baho: <b>${st.level}</b>
         </div>
         <button type="button" id="logoutStudentBtn"
           style="width:100%;padding:9px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-weight:700;cursor:pointer;">
@@ -237,14 +259,23 @@
       btn.textContent = "Tekshirilmoqda...";
 
       try {
-        const res = await apiCall({ action: "login", login, password });
+        const res = await apiCall({
+          action: "login",
+          login,
+          password,
+          system: getActiveSystem(),
+          level: getActiveDarajaLevel()
+        });
         if (!res || !res.ok) {
           errBox.textContent = (res && res.error) || "Kirish rad etildi.";
           errBox.style.display = "block";
           return;
         }
-        res.student.password = password;
-        setSession(res.student);
+        setSession({
+          login,
+          password,
+          systems: res.systems
+        });
         gate.style.display = "none";
       } catch (err) {
         errBox.textContent = "Ulanish xatosi: " + err.message;
@@ -261,17 +292,26 @@
 
   async function boot() {
     startAutoScoreWatcher();
-    const st = getSession();
-    if (st && st.login && st.password) {
+    const sess = getSession();
+    if (sess && sess.login && sess.password) {
       renderTopStudentBar();
       try {
-        const check = await apiCall({ action: "login", login: st.login, password: st.password });
+        const check = await apiCall({
+          action: "login",
+          login: sess.login,
+          password: sess.password,
+          system: getActiveSystem(),
+          level: getActiveDarajaLevel()
+        });
         if (!check || !check.ok) {
           setSession(null);
           showLoginGate((check && check.error) || "Kirish huquqingiz bekor qilingan.");
         } else {
-          check.student.password = st.password;
-          setSession(check.student);
+          setSession({
+            login: sess.login,
+            password: sess.password,
+            systems: check.systems
+          });
         }
       } catch (e) {}
     } else {
