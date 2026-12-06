@@ -1,10 +1,10 @@
 (function () {
   const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
 
-  const SESSION_KEY = "arab_exam_session_v19";
-  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v19";
-  const DARAJA_LOCK_KEY = "arab_daraja_locked_lvl_v19";
-  const FONT_SIZE_KEY = "arab_exam_font_scale_v19";
+  const SESSION_KEY = "arab_exam_session_v20";
+  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
+  const DARAJA_LOCK_KEY = "arab_daraja_locked_lvl_v20";
+  const FONT_SIZE_KEY = "arab_exam_font_scale_v20";
   const HARAKAT_ADMIN_KEY = "arab_admin_harakat_enabled";
 
   function getSystemDisplayName(sysKey) {
@@ -40,26 +40,27 @@
     }
   };
 
+  // Barcha tizimlarda bo'lim nomlari raqamsiz
   const SYSTEM_SECTIONS = {
     "Milliy CEFR": [
-      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", arTitle: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
-      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", arTitle: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
-      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", arTitle: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
-      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", arTitle: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" }
+      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "O‘qib tushunish", arTitle: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
+      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "Eshitib tushunish", arTitle: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
+      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "Gapirish mahorati", arTitle: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
+      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "Yozuv mahorati", arTitle: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" }
     ],
     "Attanal": [
-      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", arTitle: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
-      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", arTitle: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
-      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", arTitle: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
-      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", arTitle: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" },
-      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "5. Grammatika", arTitle: "الْقَوَاعِدُ", icon: "📐" }
+      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "O‘qib tushunish", arTitle: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
+      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "Eshitib tushunish", arTitle: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
+      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "Gapirish mahorati", arTitle: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
+      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "Yozuv mahorati", arTitle: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" },
+      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "Grammatika", arTitle: "الْقَوَاعِدُ", icon: "📐" }
     ],
     "Darajaviy": [
-      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", arTitle: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
-      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", arTitle: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
-      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", arTitle: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
-      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", arTitle: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" },
-      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "5. Grammatika", arTitle: "الْقَوَاعِدُ", icon: "📐" }
+      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "O‘qib tushunish", arTitle: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
+      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "Eshitib tushunish", arTitle: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
+      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "Gapirish mahorati", arTitle: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
+      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "Yozuv mahorati", arTitle: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" },
+      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "Grammatika", arTitle: "الْقَوَاعِدُ", icon: "📐" }
     ]
   };
 
@@ -89,7 +90,7 @@
   const SECTION_RULES = {
     "Milliy CEFR": {
       oqish: {
-        title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Rasmiy qoida",
+        title: "📖 O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Rasmiy qoida",
         items: [
           "<b>Ajratilgan vaqt:</b> 60 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 5 ta qismdan iborat, jami <b>35 ta test savoli</b> (bo‘shliqlarni to‘ldirish, moslashtirish, sarlavha tanlash, ko‘p tanlovli va To‘g‘ri/Noto‘g‘ri savollar).",
@@ -98,7 +99,7 @@
         ]
       },
       tinglash: {
-        title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Rasmiy qoida",
+        title: "🎧 Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Rasmiy qoida",
         items: [
           "<b>Ajratilgan vaqt:</b> 35 daqiqa (o‘zgarmas).",
           "<b>Audio qoidasi:</b> Har bir audio yozuv rasmiy imtihon tartibiga ko‘ra faqat <b>1 marta</b> eshittiriladi — diqqat bilan tinglang.",
@@ -107,7 +108,7 @@
         ]
       },
       gapirish: {
-        title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Rasmiy qoida",
+        title: "🎙️ Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Rasmiy qoida",
         items: [
           "<b>Ajratilgan vaqt:</b> 15 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 3 bosqichli suhbat va monolog (qisqa savol-javob, rasm/vaziyat tasviri, muammoli mavzu muhokamasi).",
@@ -116,7 +117,7 @@
         ]
       },
       yozish: {
-        title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Rasmiy qoida",
+        title: "✍️ Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Rasmiy qoida",
         items: [
           "<b>Ajratilgan vaqt:</b> 45 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 2 ta topshiriq — 1-topshiriq: Xat/murojaat (80–100 so‘z); 2-topshiriq: Tahliliy insho/esse (150–200 so‘z).",
@@ -127,7 +128,7 @@
     },
     "Attanal": {
       oqish: {
-        title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Attanal al-Arobiy rasmiy qoidasi",
+        title: "📖 O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Attanal al-Arobiy rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 50 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 30 ta savol. Maksimal ball — <b>100 ball</b>.",
@@ -135,7 +136,7 @@
         ]
       },
       tinglash: {
-        title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Attanal al-Arobiy rasmiy qoidasi",
+        title: "🎧 Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Attanal al-Arobiy rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 35 daqiqa (o‘zgarmas).",
           "<b>Audio qoidasi:</b> Audio yozuv faqat <b>2 marta</b> tinglanadi. Maksimal ball — <b>100 ball</b>.",
@@ -143,7 +144,7 @@
         ]
       },
       gapirish: {
-        title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Attanal al-Arobiy rasmiy qoidasi",
+        title: "🎙️ Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Attanal al-Arobiy rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 15 daqiqa (o‘zgarmas).",
           "<b>Talab:</b> Adabiy arab tilida (الفُصْحَى) javob berish. Maksimal ball — <b>100 ball</b>.",
@@ -151,7 +152,7 @@
         ]
       },
       yozish: {
-        title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Attanal al-Arobiy rasmiy qoidasi",
+        title: "✍️ Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Attanal al-Arobiy rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 45 daqiqa (o‘zgarmas).",
           "<b>Topshiriqlar:</b> Rasmiy xat va tahliliy maqola. Maksimal ball — <b>100 ball</b>.",
@@ -159,7 +160,7 @@
         ]
       },
       grammatika: {
-        title: "📐 5. Grammatika (الْقَوَاعِدُ) — Attanal al-Arobiy rasmiy qoidasi",
+        title: "📐 Grammatika (الْقَوَاعِدُ) — Attanal al-Arobiy rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 30 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> Nahv va Sarf qoidalari bo‘yicha 30 ta savol. Maksimal ball — <b>100 ball</b>.",
@@ -169,35 +170,35 @@
     },
     "Darajaviy": {
       oqish: {
-        title: "📖 1. O‘qib tushunish — Darajaviy Imtihon qoidasi",
+        title: "📖 O‘qib tushunish — Darajaviy Imtihon qoidasi",
         items: [
           "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
           STRICT_ENTRY_RULE
         ]
       },
       tinglash: {
-        title: "🎧 2. Eshitib tushunish — Darajaviy Imtihon qoidasi",
+        title: "🎧 Eshitib tushunish — Darajaviy Imtihon qoidasi",
         items: [
           "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
           STRICT_ENTRY_RULE
         ]
       },
       gapirish: {
-        title: "🎙️ 3. Gapirish mahorati — Darajaviy Imtihon qoidasi",
+        title: "🎙️ Gapirish mahorati — Darajaviy Imtihon qoidasi",
         items: [
           "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
           STRICT_ENTRY_RULE
         ]
       },
       yozish: {
-        title: "✍️ 4. Yozuv mahorati — Darajaviy Imtihon qoidasi",
+        title: "✍️ Yozuv mahorati — Darajaviy Imtihon qoidasi",
         items: [
           "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
           STRICT_ENTRY_RULE
         ]
       },
       grammatika: {
-        title: "📐 5. Grammatika — Darajaviy Imtihon qoidasi",
+        title: "📐 Grammatika — Darajaviy Imtihon qoidasi",
         items: [
           "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
           STRICT_ENTRY_RULE
@@ -264,19 +265,42 @@
     return await resp.json();
   }
 
-  function applyAdminOnlyErobSarfVisibility(sess) {
+  // Test topshiruvchida AI Ekspert, AI tahlil natijalari, Namuna javob/insho va Tayyor iboralarni yashirish
+  function applyStudentRestrictedUI(sess) {
     const isAdmin = !!(sess && sess.isAdmin);
-    document.querySelectorAll("button, div, a, section").forEach(el => {
-      if (el.id === "adminControlModal" || el.id === "adminErobSarfModal") return;
-      const txt = (el.innerText || "").trim();
-      const isErobLab = /E'rob va Sarf tahlili/i.test(txt);
-      if (!isErobLab) return;
+    if (isAdmin) return;
 
-      if (el.tagName === "BUTTON" && !isAdmin) {
+    document.querySelectorAll("button, a").forEach(el => {
+      const txt = (el.innerText || "").trim();
+      if (/AI\s*Ekspert|E'rob va Sarf tahlili|Namuna javob|Namuna insho|Tayyor kirish-xulosa/i.test(txt)) {
         el.style.display = "none";
-      } else if (el.tagName === "DIV" && txt.length < 260 && !isAdmin) {
-        const hasInput = el.querySelector("textarea, input");
-        if (hasInput) el.style.display = "none";
+      }
+    });
+
+    // AI Ekspert baholash natija bloklarini (1. Umumiy baho, 4 ta mezon jadvali va h.k.) o'quvchidan yashirish
+    document.querySelectorAll("div, section, article").forEach(el => {
+      if (
+        el.id === "examHubOverlay" ||
+        el.id === "activeExamTopBar" ||
+        el.id === "examBottomFinishWrap" ||
+        el.id === "examExitWarnModal" ||
+        el.id === "studentSettingsModal" ||
+        el.id === "grandFinalResultModal" ||
+        el.id === "sysBreakdownModal"
+      ) return;
+      if (el.closest && el.closest("#examHubOverlay")) return;
+
+      const txt = (el.innerText || "").trim();
+      if (!txt) return;
+      const isAiOutputBlock =
+        /AI\s*Ekspert bilan baholash/i.test(txt) ||
+        (/\*\*1\.\s*Umumiy baho\*\*/i.test(txt) && /Mezon\s*\|\s*Maksimal ball/i.test(txt));
+
+      if (isAiOutputBlock && txt.length < 4000) {
+        const hasQuestions = el.querySelectorAll("textarea, input, select").length > 2;
+        if (!hasQuestions) {
+          el.style.display = "none";
+        }
       }
     });
   }
@@ -732,6 +756,8 @@
     const secEl = document.getElementById(att.secId);
     if (!secEl) return;
 
+    const isAdmin = !!(sess && sess.isAdmin);
+
     secEl.querySelectorAll("button").forEach(btn => {
       if (btn.classList.contains("custom-exam-btn")) return;
       const txt = (btn.innerText || "").trim();
@@ -745,7 +771,7 @@
       if (/Taymerni boshlash/i.test(txt)) {
         btn.style.display = "none";
       }
-      if (/AI Ekspert/i.test(txt) && !(sess && sess.isAdmin)) {
+      if (!isAdmin && /AI\s*Ekspert|E'rob va Sarf tahlili|Namuna javob|Namuna insho|Tayyor kirish-xulosa/i.test(txt)) {
         btn.style.display = "none";
       }
       if (/Barcha javoblarni tozalash|Matnlarni tozalash/i.test(txt)) {
@@ -753,7 +779,7 @@
       }
     });
 
-    applyAdminOnlyErobSarfVisibility(sess);
+    applyStudentRestrictedUI(sess);
 
     if (att.sectionKey === "gapirish" || att.sectionKey === "yozish") {
       secEl.querySelectorAll("textarea").forEach(ta => {
@@ -844,7 +870,6 @@
     const dispSys = getSystemDisplayName(att.system) + (att.system === "Darajaviy" ? " (" + att.darajaLevel + ")" : "");
     const arTitle = att.arTitle || "";
 
-    // Chapda: Tizim nomi | O'rtada: Ramkasiz yirik shriftda O'zbekcha + Arabcha bo'lim nomi | O'ngda: Vaqt + ⚙️ Sozlamalar
     bar.innerHTML = `
       <div style="background:linear-gradient(135deg,#0f766e,#0d9488);border:1.5px solid #5eead4;color:#fff;padding:8px 12px;border-radius:10px;font-size:13.5px;font-weight:900;text-align:left;white-space:nowrap;">
         ${dispSys}
@@ -1009,7 +1034,7 @@
     const sess = getSession();
     if (!sess) return showLoginGate();
 
-    applyAdminOnlyErobSarfVisibility(sess);
+    applyStudentRestrictedUI(sess);
 
     if (selectedSys) {
       sess.selectedSystem = selectedSys;
@@ -1394,11 +1419,11 @@
             <option value="Darajaviy">Darajaviy Imtihon</option>
           </select>
           <select id="admTargetSec" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
-            <option value="oqish">1. O‘qib tushunish (qayta ochish)</option>
-            <option value="tinglash">2. Eshitib tushunish (qayta ochish)</option>
-            <option value="gapirish">3. Gapirish mahorati (qayta ochish)</option>
-            <option value="yozish">4. Yozuv mahorati (qayta ochish)</option>
-            <option value="grammatika">5. Grammatika (qayta ochish)</option>
+            <option value="oqish">O‘qib tushunish (qayta ochish)</option>
+            <option value="tinglash">Eshitib tushunish (qayta ochish)</option>
+            <option value="gapirish">Gapirish mahorati (qayta ochish)</option>
+            <option value="yozish">Yozuv mahorati (qayta ochish)</option>
+            <option value="grammatika">Grammatika (qayta ochish)</option>
             <option value="all">⚠️ Barcha bo‘limlarini noldan ochish</option>
           </select>
           <button type="button" id="resetStudentSecBtn" style="padding:10px;border:none;border-radius:10px;background:#dc2626;color:#fff;font-weight:800;cursor:pointer;">
