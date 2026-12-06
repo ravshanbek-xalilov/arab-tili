@@ -1,8 +1,8 @@
 (function () {
   const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyFIsfIFoPC_sbRN07zUkIBG94TsyHVUagXXD_3kb3qUYpdsLHB17IDAAdLhUMHKAs8/exec";
 
-  const SESSION_KEY = "arab_exam_session_v5";
-  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v5";
+  const SESSION_KEY = "arab_exam_session_v8";
+  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v8";
 
   const SYSTEM_SECTIONS = {
     "Milliy CEFR": [
@@ -42,7 +42,6 @@
   function setSession(obj) {
     if (obj) localStorage.setItem(SESSION_KEY, JSON.stringify(obj));
     else localStorage.removeItem(SESSION_KEY);
-    renderBrandHeader();
   }
 
   function getAttempt() {
@@ -60,35 +59,6 @@
       body: JSON.stringify(payload)
     });
     return await resp.json();
-  }
-
-  function renderBrandHeader() {
-    const brandEl = document.querySelector("aside .brand");
-    if (!brandEl) return;
-    const sess = getSession();
-    if (!sess || !sess.systems) {
-      brandEl.innerHTML = "📚 Arab Tili";
-      brandEl.style.cssText = "";
-      return;
-    }
-    const sys = sess.selectedSystem || "Milliy CEFR";
-    const st = sess.systems[sys] || sess.systems["Milliy CEFR"];
-    const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
-
-    brandEl.style.cssText =
-      "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 11px;border-radius:12px;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;cursor:pointer;box-shadow:0 3px 10px rgba(15,118,110,0.28);";
-    brandEl.onclick = () => {
-      if (getAttempt()) return;
-      openExamHub();
-    };
-    brandEl.innerHTML = `
-      <span style="font-size:15px;font-weight:900;letter-spacing:0.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-        👤 ${upperName}
-      </span>
-      <span style="background:#facc15;color:#0f172a;padding:3px 9px;border-radius:9px;font-size:13px;font-weight:900;white-space:nowrap;flex-shrink:0;">
-        ${st.level} (${st.total} ball)
-      </span>
-    `;
   }
 
   function setupNetworkGuard() {
@@ -212,9 +182,6 @@
     const navBtn = document.querySelector(`.nav-item[data-tab="${att.tab}"]`);
     if (navBtn) navBtn.click();
 
-    const aside = document.querySelector("aside");
-    if (aside) aside.style.pointerEvents = "none";
-
     const secEl = document.getElementById(att.secId);
     if (secEl) {
       secEl.addEventListener("change", saveFormAnswersToAttempt);
@@ -227,13 +194,19 @@
       bar = document.createElement("div");
       bar.id = "activeExamTopBar";
       bar.style.cssText =
-        "position:sticky;top:0;z-index:250;background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,0.2);";
+        "position:sticky;top:0;z-index:250;background:#0f172a;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 14px rgba(0,0,0,0.2);";
       const main = document.querySelector("main");
       if (main) main.insertBefore(bar, main.firstChild);
     }
 
+    const sess = getSession();
+    const upperName = String((sess && sess.login) || "").replace(/_/g, " ").toUpperCase();
+
     bar.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span style="background:#1e293b;border:1px solid #334155;padding:4px 10px;border-radius:8px;font-weight:800;font-size:13px;color:#e2e8f0;">
+          👤 ${upperName}
+        </span>
         <span style="background:#0f766e;padding:4px 10px;border-radius:8px;font-weight:800;font-size:13px;">
           ${att.system}${att.system === "Darajaviy" ? " (" + att.darajaLevel + ")" : ""} • ${att.title}
         </span>
@@ -248,14 +221,14 @@
         </button>
         <button type="button" id="earlyExitSectionBtn"
           style="background:#dc2626;color:#fff;border:none;padding:7px 12px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;">
-          🚪 Testdan chiqish
+          ← Ortga (Bo‘limni yopish)
         </button>
       </div>
     `;
 
     document.getElementById("finishSectionBtn").onclick = () => completeCurrentAttempt(false);
     document.getElementById("earlyExitSectionBtn").onclick = () => {
-      if (confirm("Testdan muddatidan oldin chiqmoqchimisiz? Shu yergacha yechgan ballingiz hisoblanadi va bu bo‘lim yopiladi.")) {
+      if (confirm("Ortga qaytmoqchimisiz? Shu yergacha yechgan ballingiz hisoblanadi va bu bo‘lim yopiladi (qayta kirib bo‘lmaydi).")) {
         completeCurrentAttempt(true);
       }
     };
@@ -327,8 +300,6 @@
 
     setAttempt(null);
     if (bar) bar.remove();
-    const aside = document.querySelector("aside");
-    if (aside) aside.style.pointerEvents = "auto";
 
     const st = sess.systems[att.system];
     const requiredSecs = SYSTEM_SECTIONS[att.system] || [];
@@ -416,13 +387,14 @@
     if (!activeSys) {
       hub.innerHTML = `
         <div style="max-width:680px;margin:0 auto;">
-          <div style="display:flex;justify-content:space-between;align-items:center;background:#0f766e;color:#fff;padding:14px 18px;border-radius:16px;margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#0f766e;color:#fff;padding:14px 18px;border-radius:16px;margin-bottom:18px;">
             <div>
               <div style="font-size:12px;opacity:0.85;">CEFR IMTIXONI</div>
-              <div style="font-size:18px;font-weight:900;">👤 ${upperName}</div>
+              <div style="font-size:19px;font-weight:900;">👤 ${upperName}</div>
             </div>
-            <div style="display:flex;gap:8px;">
-              ${sess.isAdmin ? `<button type="button" id="openAdminPanelBtn" style="background:#facc15;color:#0f172a;border:none;padding:8px 14px;border-radius:10px;font-weight:800;cursor:pointer;">⚙️ Admin</button>` : ""}
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              ${sess.isAdmin ? `<button type="button" id="openAdminPanelBtn" style="background:#facc15;color:#0f172a;border:none;padding:8px 13px;border-radius:10px;font-weight:800;cursor:pointer;">⚙️ Admin</button>` : ""}
+              ${sess.isAdmin ? `<button type="button" id="openAiSettingsBtn" style="background:#fff;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer;">🤖 AI</button>` : ""}
               <button type="button" id="hubLogoutBtn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer;">Chiqish</button>
             </div>
           </div>
@@ -487,6 +459,12 @@
       };
       const admBtn = document.getElementById("openAdminPanelBtn");
       if (admBtn) admBtn.onclick = openAdminPanel;
+      const aiBtn = document.getElementById("openAiSettingsBtn");
+      if (aiBtn) aiBtn.onclick = () => {
+        hub.style.display = "none";
+        const setNav = document.querySelector('.nav-item[data-tab="sozlamalar"]');
+        if (setNav) setNav.click();
+      };
       return;
     }
 
@@ -509,7 +487,7 @@
         <div style="background:#fff;border-radius:16px;padding:18px;border:1px solid #e2e8f0;margin-bottom:16px;">
           <h2 style="margin:0 0 6px;font-size:20px;color:#0f172a;">${activeSys}</h2>
           <p style="margin:0;font-size:13.5px;color:#64748b;">
-            Yo‘nalishni tanlang. Kirganingizdan so‘ng testni yakunlamaguncha boshqa yo‘nalishga o‘tib bo‘lmaydi.
+            Yo‘nalishni tanlang. Kirib chiqqaningizdan so‘ng bu yo‘nalish yopiladi va keyingisiga o‘tishingiz mumkin bo‘ladi.
           </p>
 
           ${activeSys === "Darajaviy" ? `
@@ -789,11 +767,16 @@
     setupNetworkGuard();
     setupAudioLimiter();
 
+    const backVocab = document.getElementById("backFromVocabBtn");
+    if (backVocab) backVocab.onclick = () => openExamHub();
+
+    const backAi = document.getElementById("backFromAiSettingsBtn");
+    if (backAi) backAi.onclick = () => openExamHub();
+
     const sess = getSession();
     const activeAttempt = getAttempt();
 
     if (sess && sess.login && sess.password) {
-      renderBrandHeader();
       if (activeAttempt) {
         startAttemptRunner();
         return;
