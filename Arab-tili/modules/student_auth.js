@@ -1,8 +1,8 @@
 (function () {
   const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyFIsfIFoPC_sbRN07zUkIBG94TsyHVUagXXD_3kb3qUYpdsLHB17IDAAdLhUMHKAs8/exec";
 
-  const SESSION_KEY = "arab_exam_session_v10";
-  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v10";
+  const SESSION_KEY = "arab_exam_session_v11";
+  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v11";
 
   const SYSTEM_SECTIONS = {
     "Milliy CEFR": [
@@ -27,34 +27,104 @@
     ]
   };
 
+  // 1-BOSQICH: Tizim tanlanganda chiqadigan UMUMIY QOIDALAR
   const SYSTEM_RULES = {
     "Milliy CEFR": {
-      title: "🇺🇿 Milliy CEFR — Baholash mezonlari va Qoidalar",
+      title: "🇺🇿 Milliy CEFR (Multilevel) — Umumiy Qoidalar va Baholash Tartibi",
       criteria: [
-        "Imtihon 4 ta ko‘nikmadan iborat: <b>O‘qib tushunish (75 ball)</b>, <b>Eshitib tushunish (75 ball)</b>, <b>Gapirish (75 ball)</b> va <b>Yozuv (75 ball)</b> — jami <b>300 ball</b>.",
-        "Daraja shkalasi: <b>255+ ball = C1</b> | <b>195–254 = B2</b> | <b>135–194 = B1</b> | <b>75–134 = A2</b> | <b>0–74 = A1</b>.",
-        "Har bir bo‘lim uchun qat'iy vaqt (taymer) belgilangan. Vaqt tugashi bilan javoblar avtomatik yopiladi.",
-        "Eshitib tushunish bo‘limida audio fayl faqat belgilangan limit miqdorida qo‘yiladi.",
-        "Bo‘limga kirib chiqqaningizdan so‘ng uni qayta topshirish imkoni bo‘lmaydi."
+        "<b>Imtihon tuzilmasi:</b> Test 4 ta ko‘nikmadan iborat — <b>O‘qib tushunish</b>, <b>Eshitib tushunish</b>, <b>Gapirish</b> va <b>Yozish</b>.",
+        "<b>Yangilangan baholash tizimi (75 ballik shkala):</b> Har bir ko‘nikma alohida <b>0 dan 75 ballgacha</b> baholanadi (Rasch/konvertatsiya modeli asosida), jami maksimal ball — <b>300 ball</b>.",
+        "<b>Umumiy daraja mezonlari (4 ta bo‘lim yig‘indisi):</b><br>• <b>C1 daraja:</b> 255 – 300 ball<br>• <b>B2 daraja:</b> 195 – 254 ball<br>• <b>B1 daraja:</b> 135 – 194 ball<br>• <b>A2 daraja:</b> 75 – 134 ball<br>• <b>A1 / Aniqlanmagan:</b> 0 – 74 ball",
+        "<b>Qat'iy tartib:</b> Har bir bo‘lim belgilangan vaqt ichida topshiriladi. Bo‘limga kirib chiqqaningizdan so‘ng uni qayta topshirish imkoni bo‘lmaydi."
       ]
     },
     "Attanal": {
-      title: "🇸🇦 Attanal — Baholash mezonlari va Qoidalar",
+      title: "🇸🇦 Attanal (التَّنَالُ الْعَرَبِيُّ) — Umumiy Qoidalar",
       criteria: [
-        "Imtihon 5 ta bo‘limdan iborat: <b>O‘qish (100)</b>, <b>Tinglash (100)</b>, <b>Gapirish (100)</b>, <b>Yozuv (100)</b> va <b>Grammatika (100)</b> — jami <b>500 ball</b>.",
-        "Daraja shkalasi: <b>425+ = C1+</b> | <b>350–424 = B2</b> | <b>260–349 = B1</b> | <b>175–259 = A2</b> | <b>0–174 = A1</b>.",
-        "Barcha ko‘rsatmalar va savollar xalqaro arab tili imtihon standartiga asoslangan.",
-        "Har bir bo‘lim yakunlangach ball avtomatik qayd etiladi va bo‘lim yopiladi."
+        "<b>Xalqaro standart:</b> Attanal arab tilini bilish darajasini baholash tizimi <b>5 ta bo‘limdan</b> iborat: O‘qish, Tinglash, Gapirish, Yozuv va Grammatika (Til tuzilmalari).",
+        "<b>Baholash shkalasi (500 ball):</b> Har bir bo‘lim <b>100 balldan</b> baholanadi:<br>• <b>425 – 500 ball:</b> مُتَقَدِّم جِدًّا (C1+)<br>• <b>350 – 424 ball:</b> مُتَقَدِّم (B2)<br>• <b>260 – 349 ball:</b> مُتَوَسِّط (B1)<br>• <b>175 – 259 ball:</b> أَسَاسِي (A2)<br>• <b>0 – 174 ball:</b> مُبْتَدِئ (A1)",
+        "<b>Imtihon intizomi:</b> Test jarayonida taymer ishlaydi, vaqt tugashi bilan javoblar avtomatik yopiladi."
       ]
+    }
+  };
+
+  // 2-BOSQICH: Har bir bo'limga kirishdan oldin chiqadigan ICHKI QOIDALAR
+  const SECTION_RULES = {
+    "Milliy CEFR": {
+      oqish: {
+        title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Bo‘lim qoidalari",
+        items: [
+          "<b>Tuzilmasi:</b> Bo‘lim 5 ta qismdan iborat bo‘lib, jami <b>35 ta test savoli</b> beriladi (matndagi bo‘shliqlarni to‘ldirish, moslashtirish, sarlavha tanlash, ko‘p tanlovli va To‘g‘ri/Noto‘g‘ri savollar).",
+          "<b>Baholash:</b> Barcha to‘g‘ri javoblar natijasi <b>75 ballik</b> shkalaga o‘tkaziladi.",
+          "<b>Tavsiya:</b> Avval matnning umumiy mazmunini o‘qib chiqing, har bir savolga ajratilgan vaqtdan oqilona foydalaning."
+        ]
+      },
+      tinglash: {
+        title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Bo‘lim qoidalari",
+        items: [
+          "<b>Tuzilmasi:</b> Bo‘lim 5–6 ta qismdan iborat bo‘lib, jami <b>35 ta savol</b> (qisqa dialoglar, e’lonlar, suhbatlar va ma’ruzalar) taqdim etiladi.",
+          "<b>Audio qoidasi:</b> Har bir audio yozuv faqat belgilangan <b>cheklangan miqdorda (1 yoki 2 marta)</b> eshittiriladi — diqqat bilan tinglang.",
+          "<b>Baholash:</b> Maksimal natija — <b>75 ball</b>."
+        ]
+      },
+      gapirish: {
+        title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Bo‘lim qoidalari",
+        items: [
+          "<b>Tuzilmasi:</b> 3 ta bosqichdan iborat:<br>• <b>1-qism:</b> Qisqa tanishtiruv va kundalik savollarga javob;<br>• <b>2-qism:</b> Rasm yoki vaziyat yuzasidan 1 daqiqa tayyorgarlik bilan 2 daqiqa nutq;<br>• <b>3-qism:</b> Muammoli mavzu bo‘yicha fikr bildirish va asoslash.",
+          "<b>Baholash mezonlari (75 ball):</b> Ravonlik va izchillik, lug‘at boyligi, grammatik aniqlik hamda talaffuz.",
+          "<b>Eslatma:</b> Ovoz yozish tugmasini bosib, aniq va baland ovozda gapiring."
+        ]
+      },
+      yozish: {
+        title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Bo‘lim qoidalari",
+        items: [
+          "<b>Tuzilmasi:</b> 2 ta yozma topshiriqdan iborat:<br>• <b>1-topshiriq (Xat / Murojaat):</b> Berilgan vaziyat bo‘yicha rasmiy yoki norasmiy xat yozish (kamida 80–100 ta so‘z);<br>• <b>2-topshiriq (Insho / Esse):</b> Berilgan mavzu yuzasidan dalillar bilan fikr yozish (kamida 150–200 ta so‘z).",
+          "<b>Baholash mezonlari (75 ball):</b> Mavzuning to‘liq yoritilishi, mantiqiy bog‘liqlik, so‘z boyligi va imlo-grammatika.",
+          "<b>Eslatma:</b> Belgilangan so‘z sonidan kam yozilgan ishlar ballini pasaytiradi."
+        ]
+      }
     },
-    "Darajaviy": {
-      title: "🎯 Darajaviy Imtihon — Baholash mezonlari va Qoidalar",
-      criteria: [
-        "O‘quvchi o‘z bilimiga mos <b>A1, A2, B1, B2, C1 yoki C2</b> bosqichlaridan birini tanlaydi.",
-        "Tanlangan daraja bo‘yicha <b>5 ta yo‘nalish</b> (O‘qish, Tinglash, Gapirish, Yozuv, Grammatika) topshiriladi.",
-        "O‘tish mezonlari: <b>240+ ball = A'lo (O‘tdi ✅)</b> | <b>180+ ball = Yaxshi (O‘tdi ✅)</b> | <b>120+ ball = Qoniqarli (O‘tdi ✅)</b>.",
-        "Test jarayonida internet uzilsa vaqt to‘xtab turadi, sahifa yangilansa belgilangan javoblar saqlanib qoladi."
-      ]
+    "Attanal": {
+      oqish: {
+        title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Attanal qoidalari",
+        items: [
+          "<b>Tuzilmasi:</b> Qisqa e’lonlardan tortib ilmiy-publisistik matnlargacha bo‘lgan matnlar asosida <b>30 ta savol</b> beriladi.",
+          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
+          "<b>Diqqat:</b> Matn ichidagi yashirin ma’no va asosiy g‘oyani aniqlashga e’tibor bering."
+        ]
+      },
+      tinglash: {
+        title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Attanal qoidalari",
+        items: [
+          "<b>Tuzilmasi:</b> Fusha (adabiy arab tili)dagi dialoglar, xabarlar va ma’ruzalar asosida <b>30 ta savol</b>.",
+          "<b>Audio cheklovi:</b> Audio faylni faqat ruxsat etilgan martagacha tinglash mumkin.",
+          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>."
+        ]
+      },
+      gapirish: {
+        title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Attanal qoidalari",
+        items: [
+          "<b>Talab:</b> Javoblar <b>adabiy arab tilida (الفُصْحَى)</b> ravon va tushunarli bayon etilishi shart.",
+          "<b>Topshiriqlar:</b> Shaxsiy savollar, vaziyatni tasvirlash va ijtimoiy mavzuda mulohaza yuritish.",
+          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>."
+        ]
+      },
+      yozish: {
+        title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Attanal qoidalari",
+        items: [
+          "<b>Topshiriqlar:</b> Berilgan mavzu bo‘yicha xat/xulosa hamda tahliliy maqola (esse) yozish.",
+          "<b>Mezonlar:</b> Uslub tozaligi, jumla tuzilishi, imlo qoidalari va fikr izchilligi.",
+          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>."
+        ]
+      },
+      grammatika: {
+        title: "📐 5. Grammatika va Til tuzilmalari (الْقَوَاعِدُ) — Attanal qoidalari",
+        items: [
+          "<b>Tuzilmasi:</b> Nahv (sintaksis), Sarf (morfologiya), fe’l boblari, e’rob va gap tarkibiga oid <b>30 ta savol</b>.",
+          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
+          "<b>Tavsiya:</b> Har bir gapning e’robi va zamon shakliga diqqat qiling."
+        ]
+      }
     }
   };
 
@@ -92,13 +162,12 @@
     return await resp.json();
   }
 
-  // Har bir tizimning o'z darajasini chiroyli rang va C1/C2 da belidagi belbog'i bilan chiqarish
+  // Har bir tizimning o'z daraja nishoni (A1 qora, A2 bronza, B1 kumush, B2 oltin, C1/C2 belbog'li)
   function buildSystemLevelRibbon(sysName, stObj) {
     const rawLevel = String((stObj && stObj.level) || "A1").toUpperCase();
     const m = rawLevel.match(/\b(C2|C1|B2|B1|A2|A1)\b/);
     const code = m ? m[1] : "A1";
 
-    // C1 va C2 — juda chiroyli qirollik/zumrad rangida va belida tilla belbog'i bilan!
     if (code === "C1" || code === "C2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
@@ -111,7 +180,6 @@
       `;
     }
 
-    // B2 — Oltin rangda (faqat "Daraja B2" yozuvi)
     if (code === "B2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
@@ -121,7 +189,6 @@
       `;
     }
 
-    // B1 — Kumush rangda (faqat "Daraja B1" yozuvi)
     if (code === "B1") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
@@ -131,7 +198,6 @@
       `;
     }
 
-    // A2 — Bronza rangda (faqat "Daraja A2" yozuvi)
     if (code === "A2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
@@ -141,7 +207,6 @@
       `;
     }
 
-    // A1 — Oq/och fonda qora yozuvda ("Daraja A1")
     return `
       <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
         style="width:100%;padding:8px 12px;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;">
@@ -150,7 +215,6 @@
     `;
   }
 
-  // Daraja ustiga bosilganda shu bo'limning har bir yo'nalish ballarini ko'rsatish oynasi
   function showSystemScoreBreakdown(sysName) {
     const sess = getSession();
     if (!sess || !sess.systems) return;
@@ -441,7 +505,7 @@
     if (allCompleted) {
       showGrandFinalModal(att.system, st);
     } else {
-      openExamHub(att.system, att.darajaLevel, true);
+      openExamHub(att.system, att.darajaLevel, true, null);
     }
   }
 
@@ -494,7 +558,12 @@
     };
   }
 
-  function openExamHub(selectedSys, selectedDaraja, rulesAccepted) {
+  // ASOSIY HUB:
+  // 1) Bosh ekran (Tizimlar)
+  // 2) Tizimning Umumiy Qoidalari (Milliy CEFR va Attanal uchun) -> "O'qib chiqdim"
+  // 3) Bo'limlar ro'yxati
+  // 4) Tanlangan Bo'limning o'z Qoidasi (pendingSecKey) -> "O'qib chiqdim — Testni boshlash"
+  function openExamHub(selectedSys, selectedDaraja, rulesAccepted, pendingSecKey) {
     const sess = getSession();
     if (!sess) return showLoginGate();
 
@@ -516,6 +585,7 @@
     const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
     const activeSys = selectedSys || null;
     const darajaLvl = selectedDaraja || localStorage.getItem("arab_daraja_lvl") || "A1";
+    const cfg = sess.settings || {};
 
     // 1-EKRAN: BOSH SAHIFA
     if (!activeSys) {
@@ -527,7 +597,6 @@
 
       hub.innerHTML = `
         <div style="max-width:720px;margin:0 auto;">
-          <!-- Yuqori sarlavha paneli (faqat Imtihon topshiruvchi + KATTA HARFLARDA ISM) -->
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;padding:14px 18px;border-radius:16px;margin-bottom:20px;box-shadow:0 4px 12px rgba(15,118,110,0.22);">
             <div>
               <div style="font-size:12px;opacity:0.9;font-weight:500;">Imtihon topshiruvchi</div>
@@ -544,10 +613,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:14px;margin-bottom:22px;">
             ${systemsList.map(item => `
               <div style="display:flex;flex-direction:column;gap:8px;">
-                <!-- Har bir bo'lim ustida o'zining daraja tugmasi -->
                 ${buildSystemLevelRibbon(item.name, sess.systems[item.name])}
-
-                <!-- Bo'limning o'zi (Faqat Belgi va Nomi) -->
                 <button type="button" class="hub-sys-card" data-sys="${item.name}"
                   style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 16px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
                   <div style="font-size:40px;margin-bottom:8px;">${item.flag}</div>
@@ -569,7 +635,6 @@
         </div>
       `;
 
-      // Daraja nishonini bosganda — ballar tafsiloti oynasini ochish
       hub.querySelectorAll(".sys-rank-pill").forEach(pill => {
         pill.onclick = (e) => {
           e.stopPropagation();
@@ -577,9 +642,13 @@
         };
       });
 
-      // Bo'lim kartasini bosganda — Qoidalar sahifasini ochish
       hub.querySelectorAll(".hub-sys-card").forEach(btn => {
-        btn.onclick = () => openExamHub(btn.getAttribute("data-sys"), null, false);
+        btn.onclick = () => {
+          const sys = btn.getAttribute("data-sys");
+          // Darajaviy uchun hozircha qoida oynasi yo'q — to'g'ridan-to'g'ri bo'limlarga o'tadi
+          const skipRules = (sys === "Darajaviy");
+          openExamHub(sys, null, skipRules, null);
+        };
       });
 
       document.getElementById("openVocabStandaloneBtn").onclick = () => {
@@ -603,9 +672,9 @@
       return;
     }
 
-    // 2-EKRAN: BAHOLASH MEZONLARI VA QOIDALAR SAHIFASI ("O'qib chiqdim" tugmasi bilan)
-    if (!rulesAccepted) {
-      const ruleObj = SYSTEM_RULES[activeSys] || SYSTEM_RULES["Milliy CEFR"];
+    // 2-EKRAN: TIZIMNING UMUMIY QOIDASI (Milliy CEFR va Attanal uchun)
+    if (!rulesAccepted && SYSTEM_RULES[activeSys]) {
+      const ruleObj = SYSTEM_RULES[activeSys];
       hub.innerHTML = `
         <div style="max-width:660px;margin:0 auto;">
           <div style="margin-bottom:14px;">
@@ -618,7 +687,7 @@
           <div style="background:#fff;border-radius:18px;padding:22px;border:1.5px solid #cbd5e1;box-shadow:0 6px 20px rgba(0,0,0,0.06);">
             <h2 style="margin:0 0 14px;font-size:20px;font-weight:900;color:#0f766e;">${ruleObj.title}</h2>
             <ul style="margin:0 0 20px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
-              ${ruleObj.criteria.map(line => `<li style="margin-bottom:8px;">${line}</li>`).join("")}
+              ${ruleObj.criteria.map(line => `<li style="margin-bottom:10px;">${line}</li>`).join("")}
             </ul>
 
             <button type="button" id="acceptRulesBtn"
@@ -630,14 +699,65 @@
       `;
 
       document.getElementById("backFromRulesBtn").onclick = () => openExamHub(null);
-      document.getElementById("acceptRulesBtn").onclick = () => openExamHub(activeSys, darajaLvl, true);
+      document.getElementById("acceptRulesBtn").onclick = () => openExamHub(activeSys, darajaLvl, true, null);
+      return;
+    }
+
+    // 4-EKRAN: TANLANGAN BO'LIMNING O'Z QOIDASI (Testga kirishdan oldin)
+    if (pendingSecKey && SECTION_RULES[activeSys] && SECTION_RULES[activeSys][pendingSecKey]) {
+      const secObj = (SYSTEM_SECTIONS[activeSys] || []).find(s => s.key === pendingSecKey);
+      const secRule = SECTION_RULES[activeSys][pendingSecKey];
+      const mins = Number(cfg["min_" + pendingSecKey] || 30);
+
+      hub.innerHTML = `
+        <div style="max-width:660px;margin:0 auto;">
+          <div style="margin-bottom:14px;">
+            <button type="button" id="backFromSecRuleBtn"
+              style="background:#fff;border:1.5px solid #cbd5e1;padding:8px 14px;border-radius:10px;font-weight:700;cursor:pointer;">
+              ← Bo‘limlarga qaytish
+            </button>
+          </div>
+
+          <div style="background:#fff;border-radius:18px;padding:22px;border:2px solid #0f766e;box-shadow:0 8px 24px rgba(15,118,110,0.12);">
+            <div style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:800;margin-bottom:10px;">
+              ${activeSys} • ⏱️ Ajratilgan vaqt: ${mins} daqiqa
+            </div>
+            <h2 style="margin:0 0 14px;font-size:19.5px;font-weight:900;color:#0f172a;">${secRule.title}</h2>
+            <ul style="margin:0 0 20px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
+              ${secRule.items.map(line => `<li style="margin-bottom:10px;">${line}</li>`).join("")}
+            </ul>
+
+            <button type="button" id="acceptSecRuleAndStartBtn"
+              style="width:100%;padding:14px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.3);">
+              ✅ O‘qib chiqdim — Testni boshlash
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("backFromSecRuleBtn").onclick = () => openExamHub(activeSys, darajaLvl, true, null);
+      document.getElementById("acceptSecRuleAndStartBtn").onclick = () => {
+        if (!secObj) return;
+        setAttempt({
+          system: activeSys,
+          darajaLevel: darajaLvl,
+          sectionKey: secObj.key,
+          tab: secObj.tab,
+          secId: secObj.secId,
+          title: secObj.title,
+          remainingSec: mins * 60,
+          savedAnswers: [],
+          audioCounts: {}
+        });
+        hub.style.display = "none";
+        startAttemptRunner();
+      };
       return;
     }
 
     // 3-EKRAN: BO'LIMLARNI TANLASH SAHIFASI
     const st = sess.systems[activeSys] || { completed: [] };
     const sections = SYSTEM_SECTIONS[activeSys] || [];
-    const cfg = sess.settings || {};
 
     hub.innerHTML = `
       <div style="max-width:680px;margin:0 auto;">
@@ -703,7 +823,7 @@
       b.onclick = () => {
         const chosen = b.getAttribute("data-lvl");
         localStorage.setItem("arab_daraja_lvl", chosen);
-        openExamHub("Darajaviy", chosen, true);
+        openExamHub("Darajaviy", chosen, true, null);
       };
     });
 
@@ -712,8 +832,15 @@
         const key = b.getAttribute("data-key");
         const secObj = sections.find(s => s.key === key);
         if (!secObj) return;
-        const mins = Number(cfg["min_" + key] || 30);
 
+        // Agar bu tizim va bo'lim uchun ichki qoida bo'lsa (Milliy CEFR va Attanal) — avval o'sha sahifani ochamiz
+        if (SECTION_RULES[activeSys] && SECTION_RULES[activeSys][key]) {
+          openExamHub(activeSys, darajaLvl, true, key);
+          return;
+        }
+
+        // Darajaviy uchun to'g'ridan-to'g'ri test boshlanadi
+        const mins = Number(cfg["min_" + key] || 30);
         setAttempt({
           system: activeSys,
           darajaLevel: darajaLvl,
