@@ -1,8 +1,35 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyFIsfIFoPC_sbRN07zUkIBG94TsyHVUagXXD_3kb3qUYpdsLHB17IDAAdLhUMHKAs8/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
 
-  const SESSION_KEY = "arab_exam_session_v11";
-  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v11";
+  const SESSION_KEY = "arab_exam_session_v13";
+  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v13";
+
+  // O'ZGARMAS RASMIY STANDARTLAR (Milliy CEFR va Attanal)
+  const FIXED_EXAM_STANDARDS = {
+    "Milliy CEFR": {
+      maxScorePerSection: 75,
+      maxTotalScore: 300,
+      maxAudioPlays: 1,
+      minutes: {
+        oqish: 60,
+        tinglash: 35,
+        gapirish: 15,
+        yozish: 45
+      }
+    },
+    "Attanal": {
+      maxScorePerSection: 100,
+      maxTotalScore: 500,
+      maxAudioPlays: 2,
+      minutes: {
+        oqish: 50,
+        tinglash: 35,
+        gapirish: 15,
+        yozish: 45,
+        grammatika: 30
+      }
+    }
+  };
 
   const SYSTEM_SECTIONS = {
     "Milliy CEFR": [
@@ -27,106 +54,123 @@
     ]
   };
 
-  // 1-BOSQICH: Tizim tanlanganda chiqadigan UMUMIY QOIDALAR
   const SYSTEM_RULES = {
     "Milliy CEFR": {
-      title: "🇺🇿 Milliy CEFR (Multilevel) — Umumiy Qoidalar va Baholash Tartibi",
+      title: "🇺🇿 Milliy CEFR (Multilevel) — Rasmiy Qoidalar va Baholash Tartibi",
       criteria: [
-        "<b>Imtihon tuzilmasi:</b> Test 4 ta ko‘nikmadan iborat — <b>O‘qib tushunish</b>, <b>Eshitib tushunish</b>, <b>Gapirish</b> va <b>Yozish</b>.",
-        "<b>Yangilangan baholash tizimi (75 ballik shkala):</b> Har bir ko‘nikma alohida <b>0 dan 75 ballgacha</b> baholanadi (Rasch/konvertatsiya modeli asosida), jami maksimal ball — <b>300 ball</b>.",
-        "<b>Umumiy daraja mezonlari (4 ta bo‘lim yig‘indisi):</b><br>• <b>C1 daraja:</b> 255 – 300 ball<br>• <b>B2 daraja:</b> 195 – 254 ball<br>• <b>B1 daraja:</b> 135 – 194 ball<br>• <b>A2 daraja:</b> 75 – 134 ball<br>• <b>A1 / Aniqlanmagan:</b> 0 – 74 ball",
-        "<b>Qat'iy tartib:</b> Har bir bo‘lim belgilangan vaqt ichida topshiriladi. Bo‘limga kirib chiqqaningizdan so‘ng uni qayta topshirish imkoni bo‘lmaydi."
+        "<b>Imtihon tuzilmasi:</b> 4 ta bo‘limdan iborat — <b>O‘qish (60 daq)</b>, <b>Tinglash (35 daq)</b>, <b>Gapirish (15 daq)</b> va <b>Yozuv (45 daq)</b>.",
+        "<b>Yangilangan baholash tizimi (75 ballik shkala):</b> Har bir ko‘nikma alohida <b>0 dan 75 ballgacha</b> baholanadi, jami maksimal ball — <b>300 ball</b>.",
+        "<b>Umumiy daraja mezonlari (4 ta bo‘lim yig‘indisi):</b><br>• <b>C1 daraja:</b> 255 – 300 ball<br>• <b>B2 daraja:</b> 195 – 254 ball<br>• <b>B1 daraja:</b> 135 – 194 ball<br>• <b>A2 daraja:</b> 75 – 134 ball<br>• <b>A1:</b> 0 – 74 ball",
+        "<b>Qat'iy rasmiy tartib:</b> Belgilangan vaqt o‘zgarmasdir. Bo‘limga kirib chiqqaningizdan so‘ng uni qayta topshirish imkoni bo‘lmaydi."
       ]
     },
     "Attanal": {
-      title: "🇸🇦 Attanal (التَّنَالُ الْعَرَبِيُّ) — Umumiy Qoidalar",
+      title: "🇸🇦 Attanal (التَّنَالُ الْعَرَبِيُّ) — Rasmiy Qoidalar va Baholash Tartibi",
       criteria: [
-        "<b>Xalqaro standart:</b> Attanal arab tilini bilish darajasini baholash tizimi <b>5 ta bo‘limdan</b> iborat: O‘qish, Tinglash, Gapirish, Yozuv va Grammatika (Til tuzilmalari).",
+        "<b>Xalqaro standart:</b> 5 ta bo‘limdan iborat — <b>O‘qish (50 daq)</b>, <b>Tinglash (35 daq)</b>, <b>Gapirish (15 daq)</b>, <b>Yozuv (45 daq)</b> va <b>Grammatika (30 daq)</b>.",
         "<b>Baholash shkalasi (500 ball):</b> Har bir bo‘lim <b>100 balldan</b> baholanadi:<br>• <b>425 – 500 ball:</b> مُتَقَدِّم جِدًّا (C1+)<br>• <b>350 – 424 ball:</b> مُتَقَدِّم (B2)<br>• <b>260 – 349 ball:</b> مُتَوَسِّط (B1)<br>• <b>175 – 259 ball:</b> أَسَاسِي (A2)<br>• <b>0 – 174 ball:</b> مُبْتَدِئ (A1)",
-        "<b>Imtihon intizomi:</b> Test jarayonida taymer ishlaydi, vaqt tugashi bilan javoblar avtomatik yopiladi."
+        "<b>Imtihon intizomi:</b> Barcha vaqt va ball mezonlari o‘zgarmas xalqaro standart asosida ishlaydi."
       ]
     }
   };
 
-  // 2-BOSQICH: Har bir bo'limga kirishdan oldin chiqadigan ICHKI QOIDALAR
   const SECTION_RULES = {
     "Milliy CEFR": {
       oqish: {
-        title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Bo‘lim qoidalari",
+        title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Rasmiy qoida",
         items: [
-          "<b>Tuzilmasi:</b> Bo‘lim 5 ta qismdan iborat bo‘lib, jami <b>35 ta test savoli</b> beriladi (matndagi bo‘shliqlarni to‘ldirish, moslashtirish, sarlavha tanlash, ko‘p tanlovli va To‘g‘ri/Noto‘g‘ri savollar).",
-          "<b>Baholash:</b> Barcha to‘g‘ri javoblar natijasi <b>75 ballik</b> shkalaga o‘tkaziladi.",
-          "<b>Tavsiya:</b> Avval matnning umumiy mazmunini o‘qib chiqing, har bir savolga ajratilgan vaqtdan oqilona foydalaning."
+          "<b>Ajratilgan vaqt:</b> 60 daqiqa (o‘zgarmas).",
+          "<b>Tuzilmasi:</b> 5 ta qismdan iborat, jami <b>35 ta test savoli</b> (bo‘shliqlarni to‘ldirish, moslashtirish, sarlavha tanlash, ko‘p tanlovli va To‘g‘ri/Noto‘g‘ri savollar).",
+          "<b>Baholash:</b> Maksimal ball — <b>75 ball</b>."
         ]
       },
       tinglash: {
-        title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Bo‘lim qoidalari",
+        title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Rasmiy qoida",
         items: [
-          "<b>Tuzilmasi:</b> Bo‘lim 5–6 ta qismdan iborat bo‘lib, jami <b>35 ta savol</b> (qisqa dialoglar, e’lonlar, suhbatlar va ma’ruzalar) taqdim etiladi.",
-          "<b>Audio qoidasi:</b> Har bir audio yozuv faqat belgilangan <b>cheklangan miqdorda (1 yoki 2 marta)</b> eshittiriladi — diqqat bilan tinglang.",
-          "<b>Baholash:</b> Maksimal natija — <b>75 ball</b>."
+          "<b>Ajratilgan vaqt:</b> 35 daqiqa (o‘zgarmas).",
+          "<b>Audio qoidasi:</b> Har bir audio yozuv rasmiy imtihon tartibiga ko‘ra faqat <b>1 marta</b> eshittiriladi — diqqat bilan tinglang.",
+          "<b>Baholash:</b> 35 ta savol natijasi <b>75 ballik</b> shkalada baholanadi."
         ]
       },
       gapirish: {
-        title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Bo‘lim qoidalari",
+        title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Rasmiy qoida",
         items: [
-          "<b>Tuzilmasi:</b> 3 ta bosqichdan iborat:<br>• <b>1-qism:</b> Qisqa tanishtiruv va kundalik savollarga javob;<br>• <b>2-qism:</b> Rasm yoki vaziyat yuzasidan 1 daqiqa tayyorgarlik bilan 2 daqiqa nutq;<br>• <b>3-qism:</b> Muammoli mavzu bo‘yicha fikr bildirish va asoslash.",
-          "<b>Baholash mezonlari (75 ball):</b> Ravonlik va izchillik, lug‘at boyligi, grammatik aniqlik hamda talaffuz.",
-          "<b>Eslatma:</b> Ovoz yozish tugmasini bosib, aniq va baland ovozda gapiring."
+          "<b>Ajratilgan vaqt:</b> 15 daqiqa (o‘zgarmas).",
+          "<b>Tuzilmasi:</b> 3 bosqichli suhbat va monolog (qisqa savol-javob, rasm/vaziyat tasviri, muammoli mavzu muhokamasi).",
+          "<b>Baholash:</b> Maksimal ball — <b>75 ball</b>."
         ]
       },
       yozish: {
-        title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Bo‘lim qoidalari",
+        title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Rasmiy qoida",
         items: [
-          "<b>Tuzilmasi:</b> 2 ta yozma topshiriqdan iborat:<br>• <b>1-topshiriq (Xat / Murojaat):</b> Berilgan vaziyat bo‘yicha rasmiy yoki norasmiy xat yozish (kamida 80–100 ta so‘z);<br>• <b>2-topshiriq (Insho / Esse):</b> Berilgan mavzu yuzasidan dalillar bilan fikr yozish (kamida 150–200 ta so‘z).",
-          "<b>Baholash mezonlari (75 ball):</b> Mavzuning to‘liq yoritilishi, mantiqiy bog‘liqlik, so‘z boyligi va imlo-grammatika.",
-          "<b>Eslatma:</b> Belgilangan so‘z sonidan kam yozilgan ishlar ballini pasaytiradi."
+          "<b>Ajratilgan vaqt:</b> 45 daqiqa (o‘zgarmas).",
+          "<b>Tuzilmasi:</b> 2 ta topshiriq — 1-topshiriq: Xat/murojaat (80–100 so‘z); 2-topshiriq: Tahliliy insho/esse (150–200 so‘z).",
+          "<b>Baholash:</b> Maksimal ball — <b>75 ball</b>."
         ]
       }
     },
     "Attanal": {
       oqish: {
-        title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Attanal qoidalari",
+        title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Attanal rasmiy qoidasi",
         items: [
-          "<b>Tuzilmasi:</b> Qisqa e’lonlardan tortib ilmiy-publisistik matnlargacha bo‘lgan matnlar asosida <b>30 ta savol</b> beriladi.",
-          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
-          "<b>Diqqat:</b> Matn ichidagi yashirin ma’no va asosiy g‘oyani aniqlashga e’tibor bering."
+          "<b>Ajratilgan vaqt:</b> 50 daqiqa (o‘zgarmas).",
+          "<b>Tuzilmasi:</b> 30 ta savol. Maksimal ball — <b>100 ball</b>."
         ]
       },
       tinglash: {
-        title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Attanal qoidalari",
+        title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Attanal rasmiy qoidasi",
         items: [
-          "<b>Tuzilmasi:</b> Fusha (adabiy arab tili)dagi dialoglar, xabarlar va ma’ruzalar asosida <b>30 ta savol</b>.",
-          "<b>Audio cheklovi:</b> Audio faylni faqat ruxsat etilgan martagacha tinglash mumkin.",
-          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>."
+          "<b>Ajratilgan vaqt:</b> 35 daqiqa (o‘zgarmas).",
+          "<b>Audio qoidasi:</b> Audio yozuv faqat <b>2 marta</b> tinglanadi. Maksimal ball — <b>100 ball</b>."
         ]
       },
       gapirish: {
-        title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Attanal qoidalari",
+        title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Attanal rasmiy qoidasi",
         items: [
-          "<b>Talab:</b> Javoblar <b>adabiy arab tilida (الفُصْحَى)</b> ravon va tushunarli bayon etilishi shart.",
-          "<b>Topshiriqlar:</b> Shaxsiy savollar, vaziyatni tasvirlash va ijtimoiy mavzuda mulohaza yuritish.",
-          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>."
+          "<b>Ajratilgan vaqt:</b> 15 daqiqa (o‘zgarmas).",
+          "<b>Talab:</b> Adabiy arab tilida (الفُصْحَى) javob berish. Maksimal ball — <b>100 ball</b>."
         ]
       },
       yozish: {
-        title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Attanal qoidalari",
+        title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Attanal rasmiy qoidasi",
         items: [
-          "<b>Topshiriqlar:</b> Berilgan mavzu bo‘yicha xat/xulosa hamda tahliliy maqola (esse) yozish.",
-          "<b>Mezonlar:</b> Uslub tozaligi, jumla tuzilishi, imlo qoidalari va fikr izchilligi.",
-          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>."
+          "<b>Ajratilgan vaqt:</b> 45 daqiqa (o‘zgarmas).",
+          "<b>Topshiriqlar:</b> Rasmiy xat va tahliliy maqola. Maksimal ball — <b>100 ball</b>."
         ]
       },
       grammatika: {
-        title: "📐 5. Grammatika va Til tuzilmalari (الْقَوَاعِدُ) — Attanal qoidalari",
+        title: "📐 5. Grammatika (الْقَوَاعِدُ) — Attanal rasmiy qoidasi",
         items: [
-          "<b>Tuzilmasi:</b> Nahv (sintaksis), Sarf (morfologiya), fe’l boblari, e’rob va gap tarkibiga oid <b>30 ta savol</b>.",
-          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
-          "<b>Tavsiya:</b> Har bir gapning e’robi va zamon shakliga diqqat qiling."
+          "<b>Ajratilgan vaqt:</b> 30 daqiqa (o‘zgarmas).",
+          "<b>Tuzilmasi:</b> Nahv va Sarf qoidalari bo‘yicha 30 ta savol. Maksimal ball — <b>100 ball</b>."
         ]
       }
     }
   };
+
+  function getSectionMinutes(sysName, secKey, adminCfg) {
+    if (FIXED_EXAM_STANDARDS[sysName]) {
+      return Number(FIXED_EXAM_STANDARDS[sysName].minutes[secKey] || 30);
+    }
+    const cfg = adminCfg || {};
+    return Number(cfg["daraja_min_" + secKey] || 30);
+  }
+
+  function getAudioPlayLimit(sysName, adminCfg) {
+    if (FIXED_EXAM_STANDARDS[sysName]) {
+      return Number(FIXED_EXAM_STANDARDS[sysName].maxAudioPlays);
+    }
+    const cfg = adminCfg || {};
+    return Number(cfg.daraja_max_audio || 2);
+  }
+
+  function normalizeScoreToSystemStandard(sysName, rawScore, rawMax) {
+    const stdMax = FIXED_EXAM_STANDARDS[sysName] ? FIXED_EXAM_STANDARDS[sysName].maxScorePerSection : 100;
+    if (rawMax > 0 && rawMax !== stdMax) {
+      return Math.round((rawScore / rawMax) * stdMax * 10) / 10;
+    }
+    return Math.min(stdMax, Math.max(0, rawScore));
+  }
 
   function normalizeName(str) {
     let s = String(str || "").trim().toLowerCase();
@@ -162,42 +206,55 @@
     return await resp.json();
   }
 
-  // Har bir tizimning o'z daraja nishoni (A1 qora, A2 bronza, B1 kumush, B2 oltin, C1/C2 belbog'li)
+  // C1 dizayni B1 (kumush belbog') va B2 (tilla belbog') ga o'tkazildi, C1 da esa OLTIN KUBIK + belbog'!
   function buildSystemLevelRibbon(sysName, stObj) {
     const rawLevel = String((stObj && stObj.level) || "A1").toUpperCase();
     const m = rawLevel.match(/\b(C2|C1|B2|B1|A2|A1)\b/);
     const code = m ? m[1] : "A1";
 
+    // C1 va C2 — Qirollik zumrad rang + tilla belbog' + 3D OLTIN KUBIK!
     if (code === "C1" || code === "C2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
-          style="position:relative;width:100%;padding:9px 12px;border:2px solid #facc15;border-radius:12px;background:linear-gradient(135deg,#064e3b,#047857,#0f766e);color:#ffffff;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;overflow:hidden;box-shadow:0 4px 12px rgba(4,120,87,0.32);">
-          <span style="position:absolute;left:0;right:0;top:50%;height:3px;background:linear-gradient(90deg,transparent,#fde047,#f59e0b,#fde047,transparent);transform:translateY(-50%);opacity:0.55;pointer-events:none;"></span>
-          <span style="position:relative;z-index:2;background:rgba(6,78,59,0.92);padding:2px 12px;border-radius:20px;border:1.5px solid #fde047;color:#fef08a;">
-            🎗️ Daraja ${code}
+          style="position:relative;width:100%;padding:8px 12px;border:2px solid #facc15;border-radius:12px;background:linear-gradient(135deg,#064e3b,#047857,#0f766e);color:#ffffff;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;overflow:hidden;box-shadow:0 4px 12px rgba(4,120,87,0.34);display:flex;align-items:center;justify-content:center;gap:8px;">
+          <span style="position:absolute;left:0;right:0;top:50%;height:3px;background:linear-gradient(90deg,transparent,#fde047,#f59e0b,#fde047,transparent);transform:translateY(-50%);opacity:0.6;pointer-events:none;"></span>
+          <span style="position:relative;z-index:2;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#fde047,#eab308);border-radius:6px;border-top:2px solid #fef9c3;border-right:2px solid #a16207;border-bottom:2px solid #a16207;box-shadow:0 2px 5px rgba(0,0,0,0.4);transform:rotate(-6deg);color:#422006;font-size:11px;font-weight:900;">
+            ${code}
+          </span>
+          <span style="position:relative;z-index:2;background:rgba(6,78,59,0.92);padding:2px 11px;border-radius:20px;border:1.5px solid #fde047;color:#fef08a;">
+            Daraja ${code}
           </span>
         </button>
       `;
     }
 
+    // B2 — C1 dizaynida: Tilla rang va belida yorqin tilla belbog'i bilan!
     if (code === "B2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
-          style="width:100%;padding:8px 12px;border:1.5px solid #ca8a04;border-radius:12px;background:linear-gradient(135deg,#fef08a,#facc15,#eab308);color:#422006;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;box-shadow:0 3px 8px rgba(234,179,8,0.28);">
-          Daraja B2
+          style="position:relative;width:100%;padding:9px 12px;border:2px solid #ca8a04;border-radius:12px;background:linear-gradient(135deg,#92400e,#b45309,#d97706);color:#ffffff;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;overflow:hidden;box-shadow:0 4px 12px rgba(217,119,6,0.32);">
+          <span style="position:absolute;left:0;right:0;top:50%;height:3px;background:linear-gradient(90deg,transparent,#fef08a,#facc15,#fef08a,transparent);transform:translateY(-50%);opacity:0.65;pointer-events:none;"></span>
+          <span style="position:relative;z-index:2;background:rgba(120,53,15,0.92);padding:2px 13px;border-radius:20px;border:1.5px solid #fde047;color:#fef08a;">
+            Daraja B2
+          </span>
         </button>
       `;
     }
 
+    // B1 — C1 dizaynida: Kumush rang va belida yaltiroq kumush belbog'i bilan!
     if (code === "B1") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
-          style="width:100%;padding:8px 12px;border:1.5px solid #94a3b8;border-radius:12px;background:linear-gradient(135deg,#f8fafc,#e2e8f0,#cbd5e1);color:#1e293b;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;box-shadow:0 2px 6px rgba(100,116,139,0.2);">
-          Daraja B1
+          style="position:relative;width:100%;padding:9px 12px;border:2px solid #cbd5e1;border-radius:12px;background:linear-gradient(135deg,#334155,#475569,#64748b);color:#ffffff;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;overflow:hidden;box-shadow:0 4px 12px rgba(71,85,105,0.3);">
+          <span style="position:absolute;left:0;right:0;top:50%;height:3px;background:linear-gradient(90deg,transparent,#ffffff,#cbd5e1,#ffffff,transparent);transform:translateY(-50%);opacity:0.65;pointer-events:none;"></span>
+          <span style="position:relative;z-index:2;background:rgba(30,41,59,0.92);padding:2px 13px;border-radius:20px;border:1.5px solid #e2e8f0;color:#f8fafc;">
+            Daraja B1
+          </span>
         </button>
       `;
     }
 
+    // A2 — Bronza rangda
     if (code === "A2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
@@ -207,6 +264,7 @@
       `;
     }
 
+    // A1 — Qora yozuvda
     return `
       <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
         style="width:100%;padding:8px 12px;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;">
@@ -220,6 +278,8 @@
     if (!sess || !sess.systems) return;
     const st = sess.systems[sysName] || { oqish: 0, tinglash: 0, gapirish: 0, yozish: 0, grammatika: 0, total: 0, level: "A1" };
     const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
+    const maxSec = sysName === "Milliy CEFR" ? 75 : 100;
+    const maxTot = sysName === "Milliy CEFR" ? 300 : 500;
 
     let modal = document.getElementById("sysBreakdownModal");
     if (!modal) {
@@ -232,7 +292,7 @@
 
     modal.style.display = "flex";
     modal.innerHTML = `
-      <div style="background:#fff;border-radius:18px;max-width:400px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);">
+      <div style="background:#fff;border-radius:18px;max-width:410px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <h3 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">📊 ${sysName} natijalari</h3>
           <button type="button" id="closeSysBreakBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer;">✕</button>
@@ -240,15 +300,15 @@
         <div style="font-size:13.5px;color:#475569;margin-bottom:12px;">Imtihon topshiruvchi: <b>${upperName}</b></div>
 
         <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.9;margin-bottom:14px;">
-          📖 O‘qib tushunish: <b>${st.oqish} ball</b><br/>
-          🎧 Eshitib tushunish: <b>${st.tinglash} ball</b><br/>
-          🎙️ Gapirish mahorati: <b>${st.gapirish} ball</b><br/>
-          ✍️ Yozuv mahorati: <b>${st.yozish} ball</b>
-          ${sysName !== "Milliy CEFR" ? `<br/>📐 Grammatika: <b>${st.grammatika || 0} ball</b>` : ""}
+          📖 O‘qib tushunish: <b>${st.oqish} / ${maxSec} ball</b><br/>
+          🎧 Eshitib tushunish: <b>${st.tinglash} / ${maxSec} ball</b><br/>
+          🎙️ Gapirish mahorati: <b>${st.gapirish} / ${maxSec} ball</b><br/>
+          ✍️ Yozuv mahorati: <b>${st.yozish} / ${maxSec} ball</b>
+          ${sysName !== "Milliy CEFR" ? `<br/>📐 Grammatika: <b>${st.grammatika || 0} / ${maxSec} ball</b>` : ""}
         </div>
 
         <div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#0f766e;font-weight:900;">
-          <span>Umumiy ball: ${st.total}</span>
+          <span>Umumiy: ${st.total} / ${maxTot}</span>
           <span>${st.level}</span>
         </div>
       </div>
@@ -296,7 +356,7 @@
       const sess = getSession();
       if (!att || !sess) return;
 
-      const maxPlays = Number((sess.settings && sess.settings.max_audio_plays) || 2);
+      const maxPlays = getAudioPlayLimit(att.system, sess.settings);
       const srcKey = target.currentSrc || "audio_main";
       att.audioCounts = att.audioCounts || {};
       const used = Number(att.audioCounts[srcKey] || 0);
@@ -304,7 +364,7 @@
       if (used >= maxPlays) {
         target.pause();
         target.currentTime = 0;
-        alert(`⛔ Audioni eshitish limiti tugadi (maksimal ${maxPlays} marta ruxsat etilgan).`);
+        alert(`⛔ Audioni eshitish limiti tugadi (${att.system} qoidasiga ko‘ra maksimal ${maxPlays} marta ruxsat etilgan).`);
         return;
       }
       att.audioCounts[srcKey] = used + 1;
@@ -349,15 +409,16 @@
     });
   }
 
-  function extractCurrentSectionScore(secId) {
+  function extractCurrentSectionScore(secId, sysName) {
     const secEl = document.getElementById(secId);
     if (!secEl) return 0;
     const text = secEl.innerText || "";
-    const m =
-      text.match(/\((\d+(?:\.\d+)?)\s*\/\s*\d+\s*ball/i) ||
-      text.match(/(\d+(?:\.\d+)?)\s*\/\s*\d+\s*ball/i) ||
-      text.match(/(?:Jami\s*ball|Umumiy\s*ball|Natija\s*ball|Ball)\s*[:\-]\s*(\d+(?:\.\d+)?)/i);
-    return m ? (Number(m[1]) || 0) : 0;
+    const pair = text.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*ball/i);
+    if (pair) {
+      return normalizeScoreToSystemStandard(sysName, Number(pair[1]) || 0, Number(pair[2]) || 0);
+    }
+    const single = text.match(/(?:Jami\s*ball|Umumiy\s*ball|Natija\s*ball|Ball)\s*[:\-]\s*(\d+(?:\.\d+)?)/i);
+    return single ? normalizeScoreToSystemStandard(sysName, Number(single[1]) || 0, 0) : 0;
   }
 
   let timerInterval = null;
@@ -474,7 +535,7 @@
     }
 
     await new Promise(r => setTimeout(r, 350));
-    const score = extractCurrentSectionScore(att.secId);
+    const score = extractCurrentSectionScore(att.secId, att.system);
 
     const bar = document.getElementById("activeExamTopBar");
     if (bar) bar.innerHTML = `<span style="font-weight:700;">⏳ Natija Google Jadvalga saqlanmoqda...</span>`;
@@ -520,6 +581,8 @@
     }
     const sess = getSession();
     const upperName = String((sess && sess.login) || "").replace(/_/g, " ").toUpperCase();
+    const maxSec = sysName === "Milliy CEFR" ? 75 : 100;
+    const maxTot = sysName === "Milliy CEFR" ? 300 : 500;
 
     modal.style.display = "flex";
     modal.innerHTML = `
@@ -531,16 +594,16 @@
         <h2 style="margin:6px 0 14px;font-size:22px;font-weight:900;color:#0f172a;">${upperName}</h2>
 
         <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:14px;padding:14px;text-align:left;font-size:14px;line-height:1.85;margin-bottom:16px;">
-          📖 O‘qib tushunish: <b>${st.oqish} ball</b><br/>
-          🎧 Eshitib tushunish: <b>${st.tinglash} ball</b><br/>
-          🎙️ Gapirish mahorati: <b>${st.gapirish} ball</b><br/>
-          ✍️ Yozuv mahorati: <b>${st.yozish} ball</b>
-          ${sysName !== "Milliy CEFR" ? `<br/>📐 Grammatika: <b>${st.grammatika || 0} ball</b>` : ""}
+          📖 O‘qib tushunish: <b>${st.oqish} / ${maxSec} ball</b><br/>
+          🎧 Eshitib tushunish: <b>${st.tinglash} / ${maxSec} ball</b><br/>
+          🎙️ Gapirish mahorati: <b>${st.gapirish} / ${maxSec} ball</b><br/>
+          ✍️ Yozuv mahorati: <b>${st.yozish} / ${maxSec} ball</b>
+          ${sysName !== "Milliy CEFR" ? `<br/>📐 Grammatika: <b>${st.grammatika || 0} / ${maxSec} ball</b>` : ""}
         </div>
 
         <div style="background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border-radius:16px;padding:16px;margin-bottom:18px;">
           <div style="font-size:14px;opacity:0.9;">UMUMIY BALL</div>
-          <div style="font-size:34px;font-weight:900;margin:2px 0;">${st.total} ball</div>
+          <div style="font-size:34px;font-weight:900;margin:2px 0;">${st.total} / ${maxTot}</div>
           <div style="display:inline-block;background:#facc15;color:#0f172a;padding:5px 16px;border-radius:20px;font-size:16px;font-weight:900;margin-top:4px;">
             DARAJA: ${st.level}
           </div>
@@ -558,11 +621,6 @@
     };
   }
 
-  // ASOSIY HUB:
-  // 1) Bosh ekran (Tizimlar)
-  // 2) Tizimning Umumiy Qoidalari (Milliy CEFR va Attanal uchun) -> "O'qib chiqdim"
-  // 3) Bo'limlar ro'yxati
-  // 4) Tanlangan Bo'limning o'z Qoidasi (pendingSecKey) -> "O'qib chiqdim — Testni boshlash"
   function openExamHub(selectedSys, selectedDaraja, rulesAccepted, pendingSecKey) {
     const sess = getSession();
     if (!sess) return showLoginGate();
@@ -587,7 +645,6 @@
     const darajaLvl = selectedDaraja || localStorage.getItem("arab_daraja_lvl") || "A1";
     const cfg = sess.settings || {};
 
-    // 1-EKRAN: BOSH SAHIFA
     if (!activeSys) {
       const systemsList = [
         { name: "Milliy CEFR", flag: "🇺🇿" },
@@ -645,7 +702,6 @@
       hub.querySelectorAll(".hub-sys-card").forEach(btn => {
         btn.onclick = () => {
           const sys = btn.getAttribute("data-sys");
-          // Darajaviy uchun hozircha qoida oynasi yo'q — to'g'ridan-to'g'ri bo'limlarga o'tadi
           const skipRules = (sys === "Darajaviy");
           openExamHub(sys, null, skipRules, null);
         };
@@ -672,7 +728,6 @@
       return;
     }
 
-    // 2-EKRAN: TIZIMNING UMUMIY QOIDASI (Milliy CEFR va Attanal uchun)
     if (!rulesAccepted && SYSTEM_RULES[activeSys]) {
       const ruleObj = SYSTEM_RULES[activeSys];
       hub.innerHTML = `
@@ -703,11 +758,10 @@
       return;
     }
 
-    // 4-EKRAN: TANLANGAN BO'LIMNING O'Z QOIDASI (Testga kirishdan oldin)
     if (pendingSecKey && SECTION_RULES[activeSys] && SECTION_RULES[activeSys][pendingSecKey]) {
       const secObj = (SYSTEM_SECTIONS[activeSys] || []).find(s => s.key === pendingSecKey);
       const secRule = SECTION_RULES[activeSys][pendingSecKey];
-      const mins = Number(cfg["min_" + pendingSecKey] || 30);
+      const mins = getSectionMinutes(activeSys, pendingSecKey, cfg);
 
       hub.innerHTML = `
         <div style="max-width:660px;margin:0 auto;">
@@ -720,7 +774,7 @@
 
           <div style="background:#fff;border-radius:18px;padding:22px;border:2px solid #0f766e;box-shadow:0 8px 24px rgba(15,118,110,0.12);">
             <div style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:800;margin-bottom:10px;">
-              ${activeSys} • ⏱️ Ajratilgan vaqt: ${mins} daqiqa
+              ${activeSys} • ⏱️ Rasmiy vaqt: ${mins} daqiqa
             </div>
             <h2 style="margin:0 0 14px;font-size:19.5px;font-weight:900;color:#0f172a;">${secRule.title}</h2>
             <ul style="margin:0 0 20px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
@@ -755,7 +809,6 @@
       return;
     }
 
-    // 3-EKRAN: BO'LIMLARNI TANLASH SAHIFASI
     const st = sess.systems[activeSys] || { completed: [] };
     const sections = SYSTEM_SECTIONS[activeSys] || [];
 
@@ -795,18 +848,19 @@
         <div style="display:flex;flex-direction:column;gap:10px;">
           ${sections.map(sec => {
             const isDone = (st.completed || []).includes(sec.key);
-            const mins = Number(cfg["min_" + sec.key] || 30);
+            const mins = getSectionMinutes(activeSys, sec.key, cfg);
             const secScore = st[sec.key] || 0;
+            const maxSec = activeSys === "Milliy CEFR" ? 75 : 100;
             return `
               <button type="button" class="hub-sec-btn" data-key="${sec.key}" ${isDone ? "disabled" : ""}
                 style="background:${isDone ? "#f8fafc" : "#fff"};border:2px solid ${isDone ? "#86efac" : "#cbd5e1"};border-radius:14px;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;cursor:${isDone ? "not-allowed" : "pointer"};opacity:${isDone ? "0.85" : "1"};">
                 <div style="text-align:left;">
                   <div style="font-size:16px;font-weight:800;color:#0f172a;">${sec.icon} ${sec.title}</div>
-                  <div style="font-size:13px;color:#64748b;margin-top:2px;">⏱️ Vaqt: ${mins} daqiqa</div>
+                  <div style="font-size:13px;color:#64748b;margin-top:2px;">⏱️ Vaqt: ${mins} daqiqa • Maksimal: ${maxSec} ball</div>
                 </div>
                 <div>
                   ${isDone
-                    ? `<span style="background:#dcfce7;color:#166534;padding:6px 12px;border-radius:10px;font-weight:800;font-size:13px;">✅ Topshirildi (${secScore} ball)</span>`
+                    ? `<span style="background:#dcfce7;color:#166534;padding:6px 12px;border-radius:10px;font-weight:800;font-size:13px;">✅ Topshirildi (${secScore}/${maxSec})</span>`
                     : `<span style="background:#0f766e;color:#fff;padding:7px 14px;border-radius:10px;font-weight:800;font-size:13px;">Boshlash →</span>`
                   }
                 </div>
@@ -833,14 +887,12 @@
         const secObj = sections.find(s => s.key === key);
         if (!secObj) return;
 
-        // Agar bu tizim va bo'lim uchun ichki qoida bo'lsa (Milliy CEFR va Attanal) — avval o'sha sahifani ochamiz
         if (SECTION_RULES[activeSys] && SECTION_RULES[activeSys][key]) {
           openExamHub(activeSys, darajaLvl, true, key);
           return;
         }
 
-        // Darajaviy uchun to'g'ridan-to'g'ri test boshlanadi
-        const mins = Number(cfg["min_" + key] || 30);
+        const mins = getSectionMinutes(activeSys, key, cfg);
         setAttempt({
           system: activeSys,
           darajaLevel: darajaLvl,
@@ -886,17 +938,21 @@
           <button type="button" id="closeAdminBtn" style="border:none;background:#f1f5f9;padding:6px 12px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
         </div>
 
-        <h4 style="margin:0 0 8px;color:#0f766e;">1. Imtihon daqiqalari va Audio cheklovi</h4>
+        <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#0f766e;margin-bottom:14px;">
+          🔒 <b>Milliy CEFR</b> (60/35/15/45 daq, audio 1x) va <b>Attanal</b> (50/35/15/45/30 daq, audio 2x) rasmiy qoidalar asosida o‘zgarmas qilib qulflangan. Quyida faqat <b>Darajaviy</b> imtihon vaqtlarini sozlashingiz mumkin:
+        </div>
+
+        <h4 style="margin:0 0 8px;color:#0f766e;">1. 🎯 Darajaviy imtihon daqiqalari va Audio cheklovi</h4>
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px;font-size:13px;">
-          <label>📖 O‘qish (daqiqa): <input type="number" id="adm_min_oqish" value="${cfg.min_oqish || 60}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
-          <label>🎧 Tinglash (daqiqa): <input type="number" id="adm_min_tinglash" value="${cfg.min_tinglash || 35}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
-          <label>🎙️ Gapirish (daqiqa): <input type="number" id="adm_min_gapirish" value="${cfg.min_gapirish || 15}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
-          <label>✍️ Yozuv (daqiqa): <input type="number" id="adm_min_yozish" value="${cfg.min_yozish || 45}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
-          <label>📐 Grammatika (daqiqa): <input type="number" id="adm_min_grammatika" value="${cfg.min_grammatika || 30}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
-          <label>🔊 Audio eshitish soni: <input type="number" id="adm_max_audio" value="${cfg.max_audio_plays || 2}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
+          <label>📖 O‘qish (daqiqa): <input type="number" id="adm_min_oqish" value="${cfg.daraja_min_oqish || 45}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
+          <label>🎧 Tinglash (daqiqa): <input type="number" id="adm_min_tinglash" value="${cfg.daraja_min_tinglash || 30}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
+          <label>🎙️ Gapirish (daqiqa): <input type="number" id="adm_min_gapirish" value="${cfg.daraja_min_gapirish || 15}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
+          <label>✍️ Yozuv (daqiqa): <input type="number" id="adm_min_yozish" value="${cfg.daraja_min_yozish || 40}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
+          <label>📐 Grammatika (daqiqa): <input type="number" id="adm_min_grammatika" value="${cfg.daraja_min_grammatika || 25}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
+          <label>🔊 Audio eshitish soni: <input type="number" id="adm_max_audio" value="${cfg.daraja_max_audio || 2}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
         </div>
         <button type="button" id="saveAdminCfgBtn" style="width:100%;padding:10px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;margin-bottom:18px;">
-          💾 Vaqt va audio sozlamalarini saqlash
+          💾 Darajaviy sozlamalarini saqlash
         </button>
 
         <h4 style="margin:0 0 8px;color:#dc2626;">2. O‘quvchi bo‘limini qayta topshirishga ochish (o‘chirish)</h4>
@@ -934,20 +990,20 @@
         login: sess.login,
         password: sess.password,
         settings: {
-          min_oqish: Number(document.getElementById("adm_min_oqish").value),
-          min_tinglash: Number(document.getElementById("adm_min_tinglash").value),
-          min_gapirish: Number(document.getElementById("adm_min_gapirish").value),
-          min_yozish: Number(document.getElementById("adm_min_yozish").value),
-          min_grammatika: Number(document.getElementById("adm_min_grammatika").value),
-          max_audio_plays: Number(document.getElementById("adm_max_audio").value)
+          daraja_min_oqish: Number(document.getElementById("adm_min_oqish").value),
+          daraja_min_tinglash: Number(document.getElementById("adm_min_tinglash").value),
+          daraja_min_gapirish: Number(document.getElementById("adm_min_gapirish").value),
+          daraja_min_yozish: Number(document.getElementById("adm_min_yozish").value),
+          daraja_min_grammatika: Number(document.getElementById("adm_min_grammatika").value),
+          daraja_max_audio: Number(document.getElementById("adm_max_audio").value)
         }
       });
       if (res && res.ok) {
         sess.settings = res.settings;
         setSession(sess);
-        alert("✅ Sozlamalar barcha o‘quvchilar uchun saqlandi!");
+        alert("✅ Darajaviy imtihon sozlamalari saqlandi!");
       }
-      btn.textContent = "💾 Vaqt va audio sozlamalarini saqlash";
+      btn.textContent = "💾 Darajaviy sozlamalarini saqlash";
     };
 
     document.getElementById("resetStudentSecBtn").onclick = async () => {
