@@ -1,8 +1,8 @@
 (function () {
   const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyFIsfIFoPC_sbRN07zUkIBG94TsyHVUagXXD_3kb3qUYpdsLHB17IDAAdLhUMHKAs8/exec";
 
-  const SESSION_KEY = "arab_exam_session_v9";
-  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v9";
+  const SESSION_KEY = "arab_exam_session_v10";
+  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v10";
 
   const SYSTEM_SECTIONS = {
     "Milliy CEFR": [
@@ -92,99 +92,106 @@
     return await resp.json();
   }
 
-  // O'quvchining eng yuqori darajasini va unga mos 3D kubik dizaynini aniqlash
-  function getHighestRankBadge(systemsObj) {
-    const order = ["A1", "A2", "B1", "B2", "C1", "C2"];
-    let bestIdx = 0;
+  // Har bir tizimning o'z darajasini chiroyli rang va C1/C2 da belidagi belbog'i bilan chiqarish
+  function buildSystemLevelRibbon(sysName, stObj) {
+    const rawLevel = String((stObj && stObj.level) || "A1").toUpperCase();
+    const m = rawLevel.match(/\b(C2|C1|B2|B1|A2|A1)\b/);
+    const code = m ? m[1] : "A1";
 
-    if (systemsObj) {
-      ["Milliy CEFR", "Attanal", "Darajaviy"].forEach(sys => {
-        const st = systemsObj[sys];
-        if (!st || !st.level) return;
-        const m = String(st.level).toUpperCase().match(/\b(C2|C1|B2|B1|A2|A1)\b/);
-        if (m) {
-          const idx = order.indexOf(m[1]);
-          if (idx > bestIdx) bestIdx = idx;
-        }
-      });
+    // C1 va C2 — juda chiroyli qirollik/zumrad rangida va belida tilla belbog'i bilan!
+    if (code === "C1" || code === "C2") {
+      return `
+        <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
+          style="position:relative;width:100%;padding:9px 12px;border:2px solid #facc15;border-radius:12px;background:linear-gradient(135deg,#064e3b,#047857,#0f766e);color:#ffffff;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;overflow:hidden;box-shadow:0 4px 12px rgba(4,120,87,0.32);">
+          <span style="position:absolute;left:0;right:0;top:50%;height:3px;background:linear-gradient(90deg,transparent,#fde047,#f59e0b,#fde047,transparent);transform:translateY(-50%);opacity:0.55;pointer-events:none;"></span>
+          <span style="position:relative;z-index:2;background:rgba(6,78,59,0.92);padding:2px 12px;border-radius:20px;border:1.5px solid #fde047;color:#fef08a;">
+            🎗️ Daraja ${code}
+          </span>
+        </button>
+      `;
     }
 
-    const code = order[bestIdx];
-    const styles = {
-      "C2": {
-        label: "Olmos",
-        cardBg: "linear-gradient(135deg, #1e1b4b, #312e81)",
-        cardBorder: "#818cf8",
-        cubeBg: "linear-gradient(145deg, #60a5fa, #2563eb)",
-        cubeTop: "#93c5fd",
-        cubeSide: "#1d4ed8",
-        textColor: "#ffffff"
-      },
-      "C1": {
-        label: "Platina",
-        cardBg: "linear-gradient(135deg, #0f172a, #1e293b)",
-        cardBorder: "#38bdf8",
-        cubeBg: "linear-gradient(145deg, #38bdf8, #0284c7)",
-        cubeTop: "#bae6fd",
-        cubeSide: "#0369a1",
-        textColor: "#ffffff"
-      },
-      "B2": {
-        label: "Oltin",
-        cardBg: "linear-gradient(135deg, #451a03, #78350f)",
-        cardBorder: "#facc15",
-        cubeBg: "linear-gradient(145deg, #fde047, #eab308)",
-        cubeTop: "#fef08a",
-        cubeSide: "#a16207",
-        textColor: "#422006"
-      },
-      "B1": {
-        label: "Kumush",
-        cardBg: "linear-gradient(135deg, #1e293b, #334155)",
-        cardBorder: "#cbd5e1",
-        cubeBg: "linear-gradient(145deg, #f1f5f9, #94a3b8)",
-        cubeTop: "#ffffff",
-        cubeSide: "#64748b",
-        textColor: "#0f172a"
-      },
-      "A2": {
-        label: "Bronza",
-        cardBg: "linear-gradient(135deg, #3b1d0e, #5c2d16)",
-        cardBorder: "#d97706",
-        cubeBg: "linear-gradient(145deg, #e09f67, #b45309)",
-        cubeTop: "#f3c39b",
-        cubeSide: "#78350f",
-        textColor: "#ffffff"
-      },
-      "A1": {
-        label: "Boshlang‘ich",
-        cardBg: "linear-gradient(135deg, #292524, #3f3a36)",
-        cardBorder: "#78716c",
-        cubeBg: "linear-gradient(145deg, #78716c, #57534e)",
-        cubeTop: "#a8a29e",
-        cubeSide: "#44403c",
-        textColor: "#e7e5e4"
-      }
-    };
+    // B2 — Oltin rangda (faqat "Daraja B2" yozuvi)
+    if (code === "B2") {
+      return `
+        <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
+          style="width:100%;padding:8px 12px;border:1.5px solid #ca8a04;border-radius:12px;background:linear-gradient(135deg,#fef08a,#facc15,#eab308);color:#422006;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;box-shadow:0 3px 8px rgba(234,179,8,0.28);">
+          Daraja B2
+        </button>
+      `;
+    }
 
-    const st = styles[code];
-    return {
-      code,
-      ...st,
-      html: `
-        <div style="background:${st.cardBg};border:2px solid ${st.cardBorder};border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:11px;box-shadow:0 4px 12px rgba(0,0,0,0.18);flex-shrink:0;">
-          <div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:${st.cubeBg};border-radius:10px;border-top:4px solid ${st.cubeTop};border-right:4px solid ${st.cubeSide};border-bottom:4px solid ${st.cubeSide};box-shadow:0 4px 8px rgba(0,0,0,0.35);transform:rotate(-4deg);">
-            <span style="font-size:16px;font-weight:900;color:${st.textColor};letter-spacing:0.5px;transform:rotate(4deg);">
-              ${code}
-            </span>
-          </div>
-          <div style="line-height:1.25;">
-            <div style="font-size:11px;color:#cbd5e1;font-weight:700;text-transform:uppercase;">Daraja</div>
-            <div style="font-size:15px;font-weight:900;color:#ffffff;">${st.label}</div>
-          </div>
+    // B1 — Kumush rangda (faqat "Daraja B1" yozuvi)
+    if (code === "B1") {
+      return `
+        <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
+          style="width:100%;padding:8px 12px;border:1.5px solid #94a3b8;border-radius:12px;background:linear-gradient(135deg,#f8fafc,#e2e8f0,#cbd5e1);color:#1e293b;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;box-shadow:0 2px 6px rgba(100,116,139,0.2);">
+          Daraja B1
+        </button>
+      `;
+    }
+
+    // A2 — Bronza rangda (faqat "Daraja A2" yozuvi)
+    if (code === "A2") {
+      return `
+        <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
+          style="width:100%;padding:8px 12px;border:1.5px solid #b45309;border-radius:12px;background:linear-gradient(135deg,#fed7aa,#fdba74,#d97706);color:#431407;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;box-shadow:0 2px 6px rgba(180,83,9,0.2);">
+          Daraja A2
+        </button>
+      `;
+    }
+
+    // A1 — Oq/och fonda qora yozuvda ("Daraja A1")
+    return `
+      <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
+        style="width:100%;padding:8px 12px;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;">
+        Daraja A1
+      </button>
+    `;
+  }
+
+  // Daraja ustiga bosilganda shu bo'limning har bir yo'nalish ballarini ko'rsatish oynasi
+  function showSystemScoreBreakdown(sysName) {
+    const sess = getSession();
+    if (!sess || !sess.systems) return;
+    const st = sess.systems[sysName] || { oqish: 0, tinglash: 0, gapirish: 0, yozish: 0, grammatika: 0, total: 0, level: "A1" };
+    const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
+
+    let modal = document.getElementById("sysBreakdownModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "sysBreakdownModal";
+      modal.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,.65);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9995;";
+      document.body.appendChild(modal);
+    }
+
+    modal.style.display = "flex";
+    modal.innerHTML = `
+      <div style="background:#fff;border-radius:18px;max-width:400px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">📊 ${sysName} natijalari</h3>
+          <button type="button" id="closeSysBreakBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer;">✕</button>
         </div>
-      `
-    };
+        <div style="font-size:13.5px;color:#475569;margin-bottom:12px;">Imtihon topshiruvchi: <b>${upperName}</b></div>
+
+        <div style="background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.9;margin-bottom:14px;">
+          📖 O‘qib tushunish: <b>${st.oqish} ball</b><br/>
+          🎧 Eshitib tushunish: <b>${st.tinglash} ball</b><br/>
+          🎙️ Gapirish mahorati: <b>${st.gapirish} ball</b><br/>
+          ✍️ Yozuv mahorati: <b>${st.yozish} ball</b>
+          ${sysName !== "Milliy CEFR" ? `<br/>📐 Grammatika: <b>${st.grammatika || 0} ball</b>` : ""}
+        </div>
+
+        <div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#0f766e;font-weight:900;">
+          <span>Umumiy ball: ${st.total}</span>
+          <span>${st.level}</span>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("closeSysBreakBtn").onclick = () => { modal.style.display = "none"; };
+    modal.onclick = (e) => { if (e.target === modal) modal.style.display = "none"; };
   }
 
   function setupNetworkGuard() {
@@ -487,10 +494,6 @@
     };
   }
 
-  // ASOSIY HUB:
-  // 1) Bosh ekran (Tizimlar)
-  // 2) Baholash mezonlari va Qoidalar sahifasi (rulesAccepted === false)
-  // 3) Bo'limlarni tanlash sahifasi (rulesAccepted === true)
   function openExamHub(selectedSys, selectedDaraja, rulesAccepted) {
     const sess = getSession();
     if (!sess) return showLoginGate();
@@ -513,50 +516,45 @@
     const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
     const activeSys = selectedSys || null;
     const darajaLvl = selectedDaraja || localStorage.getItem("arab_daraja_lvl") || "A1";
-    const rankBadge = getHighestRankBadge(sess.systems);
 
-    // 1-EKRAN: BOSH SAHIFA (3 ta toza tizim kartasi + Lug'atlar)
+    // 1-EKRAN: BOSH SAHIFA
     if (!activeSys) {
+      const systemsList = [
+        { name: "Milliy CEFR", flag: "🇺🇿" },
+        { name: "Attanal", flag: "🇸🇦" },
+        { name: "Darajaviy", flag: "🎯" }
+      ];
+
       hub.innerHTML = `
         <div style="max-width:720px;margin:0 auto;">
-          <!-- Yuqori panel: 2 ta alohida katak -->
-          <div style="display:flex;align-items:stretch;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
-            <!-- 1-katak: Imtihon topshiruvchi + KATTA HARFLARDA ISM -->
-            <div style="flex:1;min-width:220px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;padding:13px 18px;border-radius:16px;box-shadow:0 4px 12px rgba(15,118,110,0.22);">
-              <div>
-                <div style="font-size:12px;opacity:0.9;font-weight:500;">Imtihon topshiruvchi</div>
-                <div style="font-size:21px;font-weight:900;letter-spacing:0.8px;margin-top:2px;">${upperName}</div>
-              </div>
-              <div style="display:flex;gap:7px;flex-wrap:wrap;">
-                ${sess.isAdmin ? `<button type="button" id="openAdminPanelBtn" style="background:#facc15;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer;">⚙️ Admin</button>` : ""}
-                ${sess.isAdmin ? `<button type="button" id="openAiSettingsBtn" style="background:#fff;color:#0f172a;border:none;padding:8px 11px;border-radius:10px;font-weight:800;cursor:pointer;">🤖 AI</button>` : ""}
-                <button type="button" id="hubLogoutBtn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer;">Chiqish</button>
-              </div>
+          <!-- Yuqori sarlavha paneli (faqat Imtihon topshiruvchi + KATTA HARFLARDA ISM) -->
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;padding:14px 18px;border-radius:16px;margin-bottom:20px;box-shadow:0 4px 12px rgba(15,118,110,0.22);">
+            <div>
+              <div style="font-size:12px;opacity:0.9;font-weight:500;">Imtihon topshiruvchi</div>
+              <div style="font-size:21px;font-weight:900;letter-spacing:0.8px;margin-top:2px;">${upperName}</div>
             </div>
-
-            <!-- 2-katak: Kichikroq ajralgan kubik daraja katagi -->
-            ${rankBadge.html}
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              ${sess.isAdmin ? `<button type="button" id="openAdminPanelBtn" style="background:#facc15;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer;">⚙️ Admin</button>` : ""}
+              ${sess.isAdmin ? `<button type="button" id="openAiSettingsBtn" style="background:#fff;color:#0f172a;border:none;padding:8px 11px;border-radius:10px;font-weight:800;cursor:pointer;">🤖 AI</button>` : ""}
+              <button type="button" id="hubLogoutBtn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer;">Chiqish</button>
+            </div>
           </div>
 
           <h3 style="margin:0 0 12px;font-size:16px;color:#334155;">Imtihon tizimini tanlang:</h3>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px;margin-bottom:20px;">
-            <button type="button" class="hub-sys-card" data-sys="Milliy CEFR"
-              style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 18px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
-              <div style="font-size:38px;margin-bottom:8px;">🇺🇿</div>
-              <div style="font-size:19px;font-weight:900;color:#0f172a;">Milliy CEFR</div>
-            </button>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:14px;margin-bottom:22px;">
+            ${systemsList.map(item => `
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <!-- Har bir bo'lim ustida o'zining daraja tugmasi -->
+                ${buildSystemLevelRibbon(item.name, sess.systems[item.name])}
 
-            <button type="button" class="hub-sys-card" data-sys="Attanal"
-              style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 18px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
-              <div style="font-size:38px;margin-bottom:8px;">🇸🇦</div>
-              <div style="font-size:19px;font-weight:900;color:#0f172a;">Attanal</div>
-            </button>
-
-            <button type="button" class="hub-sys-card" data-sys="Darajaviy"
-              style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 18px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
-              <div style="font-size:38px;margin-bottom:8px;">🎯</div>
-              <div style="font-size:19px;font-weight:900;color:#0f172a;">Darajaviy</div>
-            </button>
+                <!-- Bo'limning o'zi (Faqat Belgi va Nomi) -->
+                <button type="button" class="hub-sys-card" data-sys="${item.name}"
+                  style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 16px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+                  <div style="font-size:40px;margin-bottom:8px;">${item.flag}</div>
+                  <div style="font-size:19px;font-weight:900;color:#0f172a;">${item.name}</div>
+                </button>
+              </div>
+            `).join("")}
           </div>
 
           <h3 style="margin:0 0 10px;font-size:16px;color:#334155;">Qo‘shimcha mashq bo‘limi:</h3>
@@ -571,9 +569,19 @@
         </div>
       `;
 
+      // Daraja nishonini bosganda — ballar tafsiloti oynasini ochish
+      hub.querySelectorAll(".sys-rank-pill").forEach(pill => {
+        pill.onclick = (e) => {
+          e.stopPropagation();
+          showSystemScoreBreakdown(pill.getAttribute("data-sys"));
+        };
+      });
+
+      // Bo'lim kartasini bosganda — Qoidalar sahifasini ochish
       hub.querySelectorAll(".hub-sys-card").forEach(btn => {
         btn.onclick = () => openExamHub(btn.getAttribute("data-sys"), null, false);
       });
+
       document.getElementById("openVocabStandaloneBtn").onclick = () => {
         hub.style.display = "none";
         const vocabNav = document.querySelector('.nav-item[data-tab="lugat"]');
