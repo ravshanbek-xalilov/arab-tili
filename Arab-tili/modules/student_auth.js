@@ -118,29 +118,38 @@
   }
 
   function renderTopStudentBar() {
-    const topbar = document.querySelector(".topbar");
-    if (!topbar) return;
-    let pill = document.getElementById("studentAuthPill");
-    const sess = getSession();
+    // Agar eski topbar tugmasi qolgan bo'lsa olib tashlaymiz
+    const oldTopPill = document.getElementById("studentAuthPill");
+    if (oldTopPill) oldTopPill.remove();
 
+    const brandEl = document.querySelector("aside .brand");
+    if (!brandEl) return;
+
+    const sess = getSession();
     if (!sess || !sess.systems) {
-      if (pill) pill.remove();
+      brandEl.innerHTML = "📚 Arab Tili";
+      brandEl.style.cssText = "";
+      brandEl.onclick = null;
       return;
     }
 
     const sys = getActiveSystem();
     const st = sess.systems[sys] || sess.systems["Milliy CEFR"];
+    const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
 
-    if (!pill) {
-      pill = document.createElement("button");
-      pill.type = "button";
-      pill.id = "studentAuthPill";
-      pill.style.cssText =
-        "background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;";
-      pill.onclick = showProfileCard;
-      topbar.appendChild(pill);
-    }
-    pill.textContent = `👤 ${sess.login} • [${sys}] ${st.level} (${st.total} ball)`;
+    brandEl.style.cssText =
+      "display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 11px;border-radius:12px;background:linear-gradient(135deg,#0f766e,#0d9488);color:#ffffff;cursor:pointer;box-shadow:0 3px 10px rgba(15,118,110,0.28);margin-bottom:2px;";
+    brandEl.onclick = showProfileCard;
+    brandEl.title = "Natijalarni ko‘rish uchun bosing";
+
+    brandEl.innerHTML = `
+      <span style="font-size:15px;font-weight:900;letter-spacing:0.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+        👤 ${upperName}
+      </span>
+      <span style="background:#facc15;color:#0f172a;padding:3px 9px;border-radius:9px;font-size:13px;font-weight:900;white-space:nowrap;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,0.18);">
+        ${st.level} (${st.total} ball)
+      </span>
+    `;
   }
 
   document.addEventListener("click", function (e) {
@@ -155,6 +164,7 @@
 
     const sys = getActiveSystem();
     const st = sess.systems[sys] || sess.systems["Milliy CEFR"];
+    const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
 
     let modal = document.getElementById("stProfileModal");
     if (!modal) {
@@ -171,7 +181,7 @@
           <h3 style="margin:0;font-size:17px;">🎓 ${sys} natijasi</h3>
           <button type="button" id="closeProfBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;">✕</button>
         </div>
-        <div style="font-size:14px;margin-bottom:8px;"><b>Login:</b> <code>${sess.login}</code></div>
+        <div style="font-size:14.5px;margin-bottom:8px;"><b>O‘quvchi:</b> <b>${upperName}</b></div>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.75;margin-bottom:10px;">
           📖 O‘qib tushunish: <b>${st.oqish}</b><br/>
           🎧 Eshitib tushunish: <b>${st.tinglash}</b><br/>
