@@ -1,30 +1,61 @@
 (function () {
   const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyFIsfIFoPC_sbRN07zUkIBG94TsyHVUagXXD_3kb3qUYpdsLHB17IDAAdLhUMHKAs8/exec";
 
-  const SESSION_KEY = "arab_exam_session_v8";
-  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v8";
+  const SESSION_KEY = "arab_exam_session_v9";
+  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v9";
 
   const SYSTEM_SECTIONS = {
     "Milliy CEFR": [
-      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", ar: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
-      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", ar: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
-      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", ar: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
-      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", ar: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" }
+      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", icon: "📖" },
+      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", icon: "🎧" },
+      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", icon: "🎙️" },
+      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", icon: "✍️" }
     ],
     "Attanal": [
-      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", ar: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
-      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", ar: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
-      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", ar: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
-      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", ar: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" },
-      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "5. Grammatika", ar: "الْقَوَاعِدُ", icon: "📐" }
+      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", icon: "📖" },
+      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", icon: "🎧" },
+      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", icon: "🎙️" },
+      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", icon: "✍️" },
+      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "5. Grammatika", icon: "📐" }
     ],
     "Darajaviy": [
-      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", ar: "فَهْمُ الْمَقْرُوءِ", icon: "📖" },
-      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", ar: "فَهْمُ الْمَسْمُوعِ", icon: "🎧" },
-      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", ar: "مَهَارَةُ التَّحَدُّثِ", icon: "🎙️" },
-      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", ar: "مَهَارَةُ الْكِتَابَةِ", icon: "✍️" },
-      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "5. Grammatika", ar: "الْقَوَاعِدُ", icon: "📐" }
+      { key: "oqish", tab: "tarjima", secId: "sec-tarjima", title: "1. O‘qib tushunish", icon: "📖" },
+      { key: "tinglash", tab: "tinglash", secId: "sec-tinglash", title: "2. Eshitib tushunish", icon: "🎧" },
+      { key: "gapirish", tab: "gapirish", secId: "sec-gapirish", title: "3. Gapirish mahorati", icon: "🎙️" },
+      { key: "yozish", tab: "kitaba", secId: "sec-kitaba", title: "4. Yozuv mahorati", icon: "✍️" },
+      { key: "grammatika", tab: "grammatika", secId: "sec-grammatika", title: "5. Grammatika", icon: "📐" }
     ]
+  };
+
+  const SYSTEM_RULES = {
+    "Milliy CEFR": {
+      title: "🇺🇿 Milliy CEFR — Baholash mezonlari va Qoidalar",
+      criteria: [
+        "Imtihon 4 ta ko‘nikmadan iborat: <b>O‘qib tushunish (75 ball)</b>, <b>Eshitib tushunish (75 ball)</b>, <b>Gapirish (75 ball)</b> va <b>Yozuv (75 ball)</b> — jami <b>300 ball</b>.",
+        "Daraja shkalasi: <b>255+ ball = C1</b> | <b>195–254 = B2</b> | <b>135–194 = B1</b> | <b>75–134 = A2</b> | <b>0–74 = A1</b>.",
+        "Har bir bo‘lim uchun qat'iy vaqt (taymer) belgilangan. Vaqt tugashi bilan javoblar avtomatik yopiladi.",
+        "Eshitib tushunish bo‘limida audio fayl faqat belgilangan limit miqdorida qo‘yiladi.",
+        "Bo‘limga kirib chiqqaningizdan so‘ng uni qayta topshirish imkoni bo‘lmaydi."
+      ]
+    },
+    "Attanal": {
+      title: "🇸🇦 Attanal — Baholash mezonlari va Qoidalar",
+      criteria: [
+        "Imtihon 5 ta bo‘limdan iborat: <b>O‘qish (100)</b>, <b>Tinglash (100)</b>, <b>Gapirish (100)</b>, <b>Yozuv (100)</b> va <b>Grammatika (100)</b> — jami <b>500 ball</b>.",
+        "Daraja shkalasi: <b>425+ = C1+</b> | <b>350–424 = B2</b> | <b>260–349 = B1</b> | <b>175–259 = A2</b> | <b>0–174 = A1</b>.",
+        "Barcha ko‘rsatmalar va savollar xalqaro arab tili imtihon standartiga asoslangan.",
+        "Har bir bo‘lim yakunlangach ball avtomatik qayd etiladi va bo‘lim yopiladi."
+      ]
+    },
+    "Darajaviy": {
+      title: "🎯 Darajaviy Imtihon — Baholash mezonlari va Qoidalar",
+      criteria: [
+        "O‘quvchi o‘z bilimiga mos <b>A1, A2, B1, B2, C1 yoki C2</b> bosqichlaridan birini tanlaydi.",
+        "Tanlangan daraja bo‘yicha <b>5 ta yo‘nalish</b> (O‘qish, Tinglash, Gapirish, Yozuv, Grammatika) topshiriladi.",
+        "O‘tish mezonlari: <b>240+ ball = A'lo (O‘tdi ✅)</b> | <b>180+ ball = Yaxshi (O‘tdi ✅)</b> | <b>120+ ball = Qoniqarli (O‘tdi ✅)</b>.",
+        "Test jarayonida internet uzilsa vaqt to‘xtab turadi, sahifa yangilansa belgilangan javoblar saqlanib qoladi."
+      ]
+    }
   };
 
   function normalizeName(str) {
@@ -59,6 +90,101 @@
       body: JSON.stringify(payload)
     });
     return await resp.json();
+  }
+
+  // O'quvchining eng yuqori darajasini va unga mos 3D kubik dizaynini aniqlash
+  function getHighestRankBadge(systemsObj) {
+    const order = ["A1", "A2", "B1", "B2", "C1", "C2"];
+    let bestIdx = 0;
+
+    if (systemsObj) {
+      ["Milliy CEFR", "Attanal", "Darajaviy"].forEach(sys => {
+        const st = systemsObj[sys];
+        if (!st || !st.level) return;
+        const m = String(st.level).toUpperCase().match(/\b(C2|C1|B2|B1|A2|A1)\b/);
+        if (m) {
+          const idx = order.indexOf(m[1]);
+          if (idx > bestIdx) bestIdx = idx;
+        }
+      });
+    }
+
+    const code = order[bestIdx];
+    const styles = {
+      "C2": {
+        label: "Olmos",
+        cardBg: "linear-gradient(135deg, #1e1b4b, #312e81)",
+        cardBorder: "#818cf8",
+        cubeBg: "linear-gradient(145deg, #60a5fa, #2563eb)",
+        cubeTop: "#93c5fd",
+        cubeSide: "#1d4ed8",
+        textColor: "#ffffff"
+      },
+      "C1": {
+        label: "Platina",
+        cardBg: "linear-gradient(135deg, #0f172a, #1e293b)",
+        cardBorder: "#38bdf8",
+        cubeBg: "linear-gradient(145deg, #38bdf8, #0284c7)",
+        cubeTop: "#bae6fd",
+        cubeSide: "#0369a1",
+        textColor: "#ffffff"
+      },
+      "B2": {
+        label: "Oltin",
+        cardBg: "linear-gradient(135deg, #451a03, #78350f)",
+        cardBorder: "#facc15",
+        cubeBg: "linear-gradient(145deg, #fde047, #eab308)",
+        cubeTop: "#fef08a",
+        cubeSide: "#a16207",
+        textColor: "#422006"
+      },
+      "B1": {
+        label: "Kumush",
+        cardBg: "linear-gradient(135deg, #1e293b, #334155)",
+        cardBorder: "#cbd5e1",
+        cubeBg: "linear-gradient(145deg, #f1f5f9, #94a3b8)",
+        cubeTop: "#ffffff",
+        cubeSide: "#64748b",
+        textColor: "#0f172a"
+      },
+      "A2": {
+        label: "Bronza",
+        cardBg: "linear-gradient(135deg, #3b1d0e, #5c2d16)",
+        cardBorder: "#d97706",
+        cubeBg: "linear-gradient(145deg, #e09f67, #b45309)",
+        cubeTop: "#f3c39b",
+        cubeSide: "#78350f",
+        textColor: "#ffffff"
+      },
+      "A1": {
+        label: "Boshlang‘ich",
+        cardBg: "linear-gradient(135deg, #292524, #3f3a36)",
+        cardBorder: "#78716c",
+        cubeBg: "linear-gradient(145deg, #78716c, #57534e)",
+        cubeTop: "#a8a29e",
+        cubeSide: "#44403c",
+        textColor: "#e7e5e4"
+      }
+    };
+
+    const st = styles[code];
+    return {
+      code,
+      ...st,
+      html: `
+        <div style="background:${st.cardBg};border:2px solid ${st.cardBorder};border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:11px;box-shadow:0 4px 12px rgba(0,0,0,0.18);flex-shrink:0;">
+          <div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:${st.cubeBg};border-radius:10px;border-top:4px solid ${st.cubeTop};border-right:4px solid ${st.cubeSide};border-bottom:4px solid ${st.cubeSide};box-shadow:0 4px 8px rgba(0,0,0,0.35);transform:rotate(-4deg);">
+            <span style="font-size:16px;font-weight:900;color:${st.textColor};letter-spacing:0.5px;transform:rotate(4deg);">
+              ${code}
+            </span>
+          </div>
+          <div style="line-height:1.25;">
+            <div style="font-size:11px;color:#cbd5e1;font-weight:700;text-transform:uppercase;">Daraja</div>
+            <div style="font-size:15px;font-weight:900;color:#ffffff;">${st.label}</div>
+          </div>
+        </div>
+      `
+    };
   }
 
   function setupNetworkGuard() {
@@ -308,7 +434,7 @@
     if (allCompleted) {
       showGrandFinalModal(att.system, st);
     } else {
-      openExamHub(att.system, att.darajaLevel);
+      openExamHub(att.system, att.darajaLevel, true);
     }
   }
 
@@ -361,7 +487,11 @@
     };
   }
 
-  function openExamHub(selectedSys, selectedDaraja) {
+  // ASOSIY HUB:
+  // 1) Bosh ekran (Tizimlar)
+  // 2) Baholash mezonlari va Qoidalar sahifasi (rulesAccepted === false)
+  // 3) Bo'limlarni tanlash sahifasi (rulesAccepted === true)
+  function openExamHub(selectedSys, selectedDaraja, rulesAccepted) {
     const sess = getSession();
     if (!sess) return showLoginGate();
 
@@ -383,52 +513,49 @@
     const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
     const activeSys = selectedSys || null;
     const darajaLvl = selectedDaraja || localStorage.getItem("arab_daraja_lvl") || "A1";
+    const rankBadge = getHighestRankBadge(sess.systems);
 
+    // 1-EKRAN: BOSH SAHIFA (3 ta toza tizim kartasi + Lug'atlar)
     if (!activeSys) {
       hub.innerHTML = `
-        <div style="max-width:680px;margin:0 auto;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:#0f766e;color:#fff;padding:14px 18px;border-radius:16px;margin-bottom:18px;">
-            <div>
-              <div style="font-size:12px;opacity:0.85;">CEFR IMTIXONI</div>
-              <div style="font-size:19px;font-weight:900;">👤 ${upperName}</div>
+        <div style="max-width:720px;margin:0 auto;">
+          <!-- Yuqori panel: 2 ta alohida katak -->
+          <div style="display:flex;align-items:stretch;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+            <!-- 1-katak: Imtihon topshiruvchi + KATTA HARFLARDA ISM -->
+            <div style="flex:1;min-width:220px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;padding:13px 18px;border-radius:16px;box-shadow:0 4px 12px rgba(15,118,110,0.22);">
+              <div>
+                <div style="font-size:12px;opacity:0.9;font-weight:500;">Imtihon topshiruvchi</div>
+                <div style="font-size:21px;font-weight:900;letter-spacing:0.8px;margin-top:2px;">${upperName}</div>
+              </div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;">
+                ${sess.isAdmin ? `<button type="button" id="openAdminPanelBtn" style="background:#facc15;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer;">⚙️ Admin</button>` : ""}
+                ${sess.isAdmin ? `<button type="button" id="openAiSettingsBtn" style="background:#fff;color:#0f172a;border:none;padding:8px 11px;border-radius:10px;font-weight:800;cursor:pointer;">🤖 AI</button>` : ""}
+                <button type="button" id="hubLogoutBtn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer;">Chiqish</button>
+              </div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              ${sess.isAdmin ? `<button type="button" id="openAdminPanelBtn" style="background:#facc15;color:#0f172a;border:none;padding:8px 13px;border-radius:10px;font-weight:800;cursor:pointer;">⚙️ Admin</button>` : ""}
-              ${sess.isAdmin ? `<button type="button" id="openAiSettingsBtn" style="background:#fff;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer;">🤖 AI</button>` : ""}
-              <button type="button" id="hubLogoutBtn" style="background:rgba(255,255,255,0.2);color:#fff;border:none;padding:8px 12px;border-radius:10px;font-weight:700;cursor:pointer;">Chiqish</button>
-            </div>
+
+            <!-- 2-katak: Kichikroq ajralgan kubik daraja katagi -->
+            ${rankBadge.html}
           </div>
 
           <h3 style="margin:0 0 12px;font-size:16px;color:#334155;">Imtihon tizimini tanlang:</h3>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px;margin-bottom:20px;">
             <button type="button" class="hub-sys-card" data-sys="Milliy CEFR"
-              style="background:#fff;border:2px solid #cbd5e1;border-radius:16px;padding:18px;text-align:left;cursor:pointer;">
-              <div style="font-size:28px;margin-bottom:6px;">🇺🇿</div>
-              <div style="font-size:17px;font-weight:900;color:#0f172a;">Milliy CEFR</div>
-              <div style="font-size:13px;color:#64748b;margin-top:4px;">4 ta yo‘nalish • 300 ballik tizim</div>
-              <div style="margin-top:10px;font-size:13px;font-weight:800;color:#0f766e;">
-                Natija: ${(sess.systems["Milliy CEFR"] || {}).level || "Aniqlanmagan"} (${(sess.systems["Milliy CEFR"] || {}).total || 0} ball)
-              </div>
+              style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 18px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+              <div style="font-size:38px;margin-bottom:8px;">🇺🇿</div>
+              <div style="font-size:19px;font-weight:900;color:#0f172a;">Milliy CEFR</div>
             </button>
 
             <button type="button" class="hub-sys-card" data-sys="Attanal"
-              style="background:#fff;border:2px solid #cbd5e1;border-radius:16px;padding:18px;text-align:left;cursor:pointer;">
-              <div style="font-size:28px;margin-bottom:6px;">🇸🇦</div>
-              <div style="font-size:17px;font-weight:900;color:#0f172a;">Attanal</div>
-              <div style="font-size:13px;color:#64748b;margin-top:4px;">5 ta yo‘nalish • Xalqaro test</div>
-              <div style="margin-top:10px;font-size:13px;font-weight:800;color:#0f766e;">
-                Natija: ${(sess.systems["Attanal"] || {}).level || "Aniqlanmagan"} (${(sess.systems["Attanal"] || {}).total || 0} ball)
-              </div>
+              style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 18px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+              <div style="font-size:38px;margin-bottom:8px;">🇸🇦</div>
+              <div style="font-size:19px;font-weight:900;color:#0f172a;">Attanal</div>
             </button>
 
             <button type="button" class="hub-sys-card" data-sys="Darajaviy"
-              style="background:#fff;border:2px solid #cbd5e1;border-radius:16px;padding:18px;text-align:left;cursor:pointer;">
-              <div style="font-size:28px;margin-bottom:6px;">🎯</div>
-              <div style="font-size:17px;font-weight:900;color:#0f172a;">Darajaviy</div>
-              <div style="font-size:13px;color:#64748b;margin-top:4px;">A1 – C2 daraja tanlash • 5 yo‘nalish</div>
-              <div style="margin-top:10px;font-size:13px;font-weight:800;color:#0f766e;">
-                Natija: ${(sess.systems["Darajaviy"] || {}).level || "Aniqlanmagan"} (${(sess.systems["Darajaviy"] || {}).total || 0} ball)
-              </div>
+              style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 18px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+              <div style="font-size:38px;margin-bottom:8px;">🎯</div>
+              <div style="font-size:19px;font-weight:900;color:#0f172a;">Darajaviy</div>
             </button>
           </div>
 
@@ -445,7 +572,7 @@
       `;
 
       hub.querySelectorAll(".hub-sys-card").forEach(btn => {
-        btn.onclick = () => openExamHub(btn.getAttribute("data-sys"));
+        btn.onclick = () => openExamHub(btn.getAttribute("data-sys"), null, false);
       });
       document.getElementById("openVocabStandaloneBtn").onclick = () => {
         hub.style.display = "none";
@@ -468,6 +595,38 @@
       return;
     }
 
+    // 2-EKRAN: BAHOLASH MEZONLARI VA QOIDALAR SAHIFASI ("O'qib chiqdim" tugmasi bilan)
+    if (!rulesAccepted) {
+      const ruleObj = SYSTEM_RULES[activeSys] || SYSTEM_RULES["Milliy CEFR"];
+      hub.innerHTML = `
+        <div style="max-width:660px;margin:0 auto;">
+          <div style="margin-bottom:14px;">
+            <button type="button" id="backFromRulesBtn"
+              style="background:#fff;border:1.5px solid #cbd5e1;padding:8px 14px;border-radius:10px;font-weight:700;cursor:pointer;">
+              ← Tizimlarga qaytish
+            </button>
+          </div>
+
+          <div style="background:#fff;border-radius:18px;padding:22px;border:1.5px solid #cbd5e1;box-shadow:0 6px 20px rgba(0,0,0,0.06);">
+            <h2 style="margin:0 0 14px;font-size:20px;font-weight:900;color:#0f766e;">${ruleObj.title}</h2>
+            <ul style="margin:0 0 20px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
+              ${ruleObj.criteria.map(line => `<li style="margin-bottom:8px;">${line}</li>`).join("")}
+            </ul>
+
+            <button type="button" id="acceptRulesBtn"
+              style="width:100%;padding:13px;border:none;border-radius:12px;background:#0f766e;color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(15,118,110,0.28);">
+              ✅ O‘qib chiqdim — Bo‘limlarga o‘tish
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("backFromRulesBtn").onclick = () => openExamHub(null);
+      document.getElementById("acceptRulesBtn").onclick = () => openExamHub(activeSys, darajaLvl, true);
+      return;
+    }
+
+    // 3-EKRAN: BO'LIMLARNI TANLASH SAHIFASI
     const st = sess.systems[activeSys] || { completed: [] };
     const sections = SYSTEM_SECTIONS[activeSys] || [];
     const cfg = sess.settings || {};
@@ -536,7 +695,7 @@
       b.onclick = () => {
         const chosen = b.getAttribute("data-lvl");
         localStorage.setItem("arab_daraja_lvl", chosen);
-        openExamHub("Darajaviy", chosen);
+        openExamHub("Darajaviy", chosen, true);
       };
     });
 
