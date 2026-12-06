@@ -1,8 +1,9 @@
 (function () {
   const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
 
-  const SESSION_KEY = "arab_exam_session_v15";
-  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v15";
+  const SESSION_KEY = "arab_exam_session_v16";
+  const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v16";
+  const DARAJA_LOCK_KEY = "arab_daraja_locked_lvl_v16";
 
   // O'ZGARMAS RASMIY STANDARTLAR (Milliy CEFR va Attanal)
   const FIXED_EXAM_STANDARDS = {
@@ -54,25 +55,29 @@
     ]
   };
 
+  // 2- va 3-rasmdagi umumiy qoidalar (faqat R bosh harfda, oxirgi bandlar yangilangan)
   const SYSTEM_RULES = {
     "Milliy CEFR": {
-      title: "🇺🇿 Milliy CEFR (Multilevel) — Rasmiy Qoidalar va Baholash Tartibi",
+      title: "🇺🇿 Milliy CEFR (Multilevel) — Rasmiy qoidalar va baholash tartibi",
       criteria: [
         "<b>Imtihon tuzilmasi:</b> 4 ta bo‘limdan iborat — <b>O‘qish (60 daq)</b>, <b>Tinglash (35 daq)</b>, <b>Gapirish (15 daq)</b> va <b>Yozuv (45 daq)</b>.",
         "<b>Yangilangan baholash tizimi (75 ballik shkala):</b> Har bir ko‘nikma alohida <b>0 dan 75 ballgacha</b> baholanadi, jami maksimal ball — <b>300 ball</b>.",
         "<b>Umumiy daraja mezonlari (4 ta bo‘lim yig‘indisi):</b><br>• <b>C1 daraja:</b> 255 – 300 ball<br>• <b>B2 daraja:</b> 195 – 254 ball<br>• <b>B1 daraja:</b> 135 – 194 ball<br>• <b>A2 daraja:</b> 75 – 134 ball<br>• <b>A1:</b> 0 – 74 ball",
-        "<b>Qat'iy rasmiy tartib:</b> Belgilangan vaqt o‘zgarmasdir. Bo‘limga kirib chiqqaningizdan so‘ng uni qayta topshirish imkoni bo‘lmaydi."
+        "<b>Qatʼiy rasmiy tartib:</b> Barcha vaqt va ball mezonlari o'zgarmas Milliy CEFR dasturi asosida ishlaydi."
       ]
     },
     "Attanal": {
-      title: "🇸🇦 Attanal (التَّنَالُ الْعَرَبِيُّ) — Rasmiy Qoidalar va Baholash Tartibi",
+      title: "🇸🇦 Attanal (التَّنَالُ الْعَرَبِيُّ) — Rasmiy qoidalar va baholash tartibi",
       criteria: [
         "<b>Xalqaro standart:</b> 5 ta bo‘limdan iborat — <b>O‘qish (50 daq)</b>, <b>Tinglash (35 daq)</b>, <b>Gapirish (15 daq)</b>, <b>Yozuv (45 daq)</b> va <b>Grammatika (30 daq)</b>.",
         "<b>Baholash shkalasi (500 ball):</b> Har bir bo‘lim <b>100 balldan</b> baholanadi:<br>• <b>425 – 500 ball:</b> مُتَقَدِّم جِدًّا (C1+)<br>• <b>350 – 424 ball:</b> مُتَقَدِّم (B2)<br>• <b>260 – 349 ball:</b> مُتَوَسِّط (B1)<br>• <b>175 – 259 ball:</b> أَسَاسِي (A2)<br>• <b>0 – 174 ball:</b> مُبْتَدِئ (A1)",
-        "<b>Imtihon intizomi:</b> Barcha vaqt va ball mezonlari o‘zgarmas xalqaro standart asosida ishlaydi."
+        "<b>Qatʼiy rasmiy tartib:</b> Barcha vaqt va ball mezonlari o'zgarmas xalqaro standart asosida ishlaydi."
       ]
     }
   };
+
+  const STRICT_ENTRY_RULE =
+    "<b>Qatʼiy qoida:</b> Kirib chiqqaningizdan so‘ng bu yo‘nalish yopiladi va qayta topshirish imkoni bo‘lmaydi; shundan keyin navbatdagi yo‘nalishga o‘tishingiz mumkin bo‘ladi.";
 
   const SECTION_RULES = {
     "Milliy CEFR": {
@@ -81,7 +86,8 @@
         items: [
           "<b>Ajratilgan vaqt:</b> 60 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 5 ta qismdan iborat, jami <b>35 ta test savoli</b> (bo‘shliqlarni to‘ldirish, moslashtirish, sarlavha tanlash, ko‘p tanlovli va To‘g‘ri/Noto‘g‘ri savollar).",
-          "<b>Baholash:</b> Maksimal ball — <b>75 ball</b>."
+          "<b>Baholash:</b> Maksimal ball — <b>75 ball</b>.",
+          STRICT_ENTRY_RULE
         ]
       },
       tinglash: {
@@ -89,7 +95,8 @@
         items: [
           "<b>Ajratilgan vaqt:</b> 35 daqiqa (o‘zgarmas).",
           "<b>Audio qoidasi:</b> Har bir audio yozuv rasmiy imtihon tartibiga ko‘ra faqat <b>1 marta</b> eshittiriladi — diqqat bilan tinglang.",
-          "<b>Baholash:</b> 35 ta savol natijasi <b>75 ballik</b> shkalada baholanadi."
+          "<b>Baholash:</b> 35 ta savol natijasi <b>75 ballik</b> shkalada baholanadi.",
+          STRICT_ENTRY_RULE
         ]
       },
       gapirish: {
@@ -97,7 +104,8 @@
         items: [
           "<b>Ajratilgan vaqt:</b> 15 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 3 bosqichli suhbat va monolog (qisqa savol-javob, rasm/vaziyat tasviri, muammoli mavzu muhokamasi).",
-          "<b>Baholash:</b> Maksimal ball — <b>75 ball</b>."
+          "<b>Baholash:</b> Maksimal ball — <b>75 ball</b>.",
+          STRICT_ENTRY_RULE
         ]
       },
       yozish: {
@@ -105,7 +113,8 @@
         items: [
           "<b>Ajratilgan vaqt:</b> 45 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 2 ta topshiriq — 1-topshiriq: Xat/murojaat (80–100 so‘z); 2-topshiriq: Tahliliy insho/esse (150–200 so‘z).",
-          "<b>Baholash:</b> Maksimal ball — <b>75 ball</b>."
+          "<b>Baholash:</b> Maksimal ball — <b>75 ball</b>.",
+          STRICT_ENTRY_RULE
         ]
       }
     },
@@ -114,35 +123,77 @@
         title: "📖 1. O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Attanal rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 50 daqiqa (o‘zgarmas).",
-          "<b>Tuzilmasi:</b> 30 ta savol. Maksimal ball — <b>100 ball</b>."
+          "<b>Tuzilmasi:</b> 30 ta savol. Maksimal ball — <b>100 ball</b>.",
+          STRICT_ENTRY_RULE
         ]
       },
       tinglash: {
         title: "🎧 2. Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Attanal rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 35 daqiqa (o‘zgarmas).",
-          "<b>Audio qoidasi:</b> Audio yozuv faqat <b>2 marta</b> tinglanadi. Maksimal ball — <b>100 ball</b>."
+          "<b>Audio qoidasi:</b> Audio yozuv faqat <b>2 marta</b> tinglanadi. Maksimal ball — <b>100 ball</b>.",
+          STRICT_ENTRY_RULE
         ]
       },
       gapirish: {
         title: "🎙️ 3. Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Attanal rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 15 daqiqa (o‘zgarmas).",
-          "<b>Talab:</b> Adabiy arab tilida (الفُصْحَى) javob berish. Maksimal ball — <b>100 ball</b>."
+          "<b>Talab:</b> Adabiy arab tilida (الفُصْحَى) javob berish. Maksimal ball — <b>100 ball</b>.",
+          STRICT_ENTRY_RULE
         ]
       },
       yozish: {
         title: "✍️ 4. Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Attanal rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 45 daqiqa (o‘zgarmas).",
-          "<b>Topshiriqlar:</b> Rasmiy xat va tahliliy maqola. Maksimal ball — <b>100 ball</b>."
+          "<b>Topshiriqlar:</b> Rasmiy xat va tahliliy maqola. Maksimal ball — <b>100 ball</b>.",
+          STRICT_ENTRY_RULE
         ]
       },
       grammatika: {
         title: "📐 5. Grammatika (الْقَوَاعِدُ) — Attanal rasmiy qoidasi",
         items: [
           "<b>Ajratilgan vaqt:</b> 30 daqiqa (o‘zgarmas).",
-          "<b>Tuzilmasi:</b> Nahv va Sarf qoidalari bo‘yicha 30 ta savol. Maksimal ball — <b>100 ball</b>."
+          "<b>Tuzilmasi:</b> Nahv va Sarf qoidalari bo‘yicha 30 ta savol. Maksimal ball — <b>100 ball</b>.",
+          STRICT_ENTRY_RULE
+        ]
+      }
+    },
+    "Darajaviy": {
+      oqish: {
+        title: "📖 1. O‘qib tushunish — Darajaviy imtihon qoidasi",
+        items: [
+          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
+          STRICT_ENTRY_RULE
+        ]
+      },
+      tinglash: {
+        title: "🎧 2. Eshitib tushunish — Darajaviy imtihon qoidasi",
+        items: [
+          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
+          STRICT_ENTRY_RULE
+        ]
+      },
+      gapirish: {
+        title: "🎙️ 3. Gapirish mahorati — Darajaviy imtihon qoidasi",
+        items: [
+          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
+          STRICT_ENTRY_RULE
+        ]
+      },
+      yozish: {
+        title: "✍️ 4. Yozuv mahorati — Darajaviy imtihon qoidasi",
+        items: [
+          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
+          STRICT_ENTRY_RULE
+        ]
+      },
+      grammatika: {
+        title: "📐 5. Grammatika — Darajaviy imtihon qoidasi",
+        items: [
+          "<b>Baholash:</b> Maksimal ball — <b>100 ball</b>.",
+          STRICT_ENTRY_RULE
         ]
       }
     }
@@ -206,13 +257,13 @@
     return await resp.json();
   }
 
-  // Uchala tizim (Milliy CEFR, Attanal, Darajaviy) uchun daraja nishonlari
+  // 1-rasm: Belbog' faqat C1 va C2 da qoldi, B2 da sof tilla rang saqlanib belbog'i olib tashlandi
   function buildSystemLevelRibbon(sysName, stObj) {
     const rawLevel = String((stObj && stObj.level) || "A1").toUpperCase();
     const m = rawLevel.match(/\b(C2|C1|B2|B1|A2|A1)\b/);
     const code = m ? m[1] : "A1";
 
-    // C1 va C2 — Qirollik zumrad rang + yaltiroq tilla belbog'
+    // C1 va C2 — Belida tilla belbog'i bilan
     if (code === "C1" || code === "C2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
@@ -225,49 +276,40 @@
       `;
     }
 
-    // B2 — Sof tilla (oltin) rang + yaltiroq oltin belbog' (qizg'ish tus olib tashlandi)
+    // B2 — Sof tilla rang saqlanib qoldi, belbog'siz toza dizayn
     if (code === "B2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
-          style="position:relative;width:100%;padding:9px 12px;border:2px solid #eab308;border-radius:12px;background:linear-gradient(135deg,#fde047,#facc15,#eab308);color:#422006;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;overflow:hidden;box-shadow:0 4px 12px rgba(234,179,8,0.34);">
-          <span style="position:absolute;left:0;right:0;top:50%;height:3px;background:linear-gradient(90deg,transparent,#ffffff,#fef9c3,#ffffff,transparent);transform:translateY(-50%);opacity:0.85;pointer-events:none;"></span>
-          <span style="position:relative;z-index:2;background:linear-gradient(135deg,#fef9c3,#fde047);padding:2px 13px;border-radius:20px;border:1.5px solid #ca8a04;color:#422006;box-shadow:0 1px 4px rgba(161,98,7,0.2);">
-            🎗️ Daraja B2
-          </span>
+          style="width:100%;padding:9px 12px;border:2px solid #eab308;border-radius:12px;background:linear-gradient(135deg,#fde047,#facc15,#eab308);color:#422006;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;box-shadow:0 4px 12px rgba(234,179,8,0.32);">
+          Daraja B2
         </button>
       `;
     }
 
-    // B1 — Kumush rang + yaltiroq kumush belbog'
+    // B1 — Kumush rang
     if (code === "B1") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
-          style="position:relative;width:100%;padding:9px 12px;border:2px solid #cbd5e1;border-radius:12px;background:linear-gradient(135deg,#334155,#475569,#64748b);color:#ffffff;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;overflow:hidden;box-shadow:0 4px 12px rgba(71,85,105,0.3);">
-          <span style="position:absolute;left:0;right:0;top:50%;height:3px;background:linear-gradient(90deg,transparent,#ffffff,#cbd5e1,#ffffff,transparent);transform:translateY(-50%);opacity:0.65;pointer-events:none;"></span>
-          <span style="position:relative;z-index:2;background:rgba(30,41,59,0.92);padding:2px 13px;border-radius:20px;border:1.5px solid #e2e8f0;color:#f8fafc;">
-            Daraja B1
-          </span>
+          style="width:100%;padding:9px 12px;border:2px solid #94a3b8;border-radius:12px;background:linear-gradient(135deg,#f8fafc,#e2e8f0,#cbd5e1);color:#1e293b;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;box-shadow:0 3px 8px rgba(100,116,139,0.22);">
+          Daraja B1
         </button>
       `;
     }
 
-    // A2 — Bronza rang + yaltiroq bronza belbog'
+    // A2 — Bronza rang
     if (code === "A2") {
       return `
         <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
-          style="position:relative;width:100%;padding:9px 12px;border:2px solid #d97706;border-radius:12px;background:linear-gradient(135deg,#431407,#7c2d12,#9a3412);color:#ffffff;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;overflow:hidden;box-shadow:0 4px 12px rgba(154,52,18,0.3);">
-          <span style="position:absolute;left:0;right:0;top:50%;height:3px;background:linear-gradient(90deg,transparent,#fed7aa,#f59e0b,#fed7aa,transparent);transform:translateY(-50%);opacity:0.65;pointer-events:none;"></span>
-          <span style="position:relative;z-index:2;background:rgba(67,20,7,0.92);padding:2px 13px;border-radius:20px;border:1.5px solid #fdba74;color:#ffedd5;">
-            Daraja A2
-          </span>
+          style="width:100%;padding:9px 12px;border:2px solid #b45309;border-radius:12px;background:linear-gradient(135deg,#fed7aa,#fdba74,#d97706);color:#431407;font-size:14px;font-weight:900;letter-spacing:0.6px;cursor:pointer;box-shadow:0 3px 8px rgba(180,83,9,0.22);">
+          Daraja A2
         </button>
       `;
     }
 
-    // A1 — Oq/och fonda qora yozuvda
+    // A1 — Oq fonda qora yozuvda
     return `
       <button type="button" class="sys-rank-pill" data-sys="${sysName}" title="Bo‘lim ballarini ko‘rish uchun bosing"
-        style="width:100%;padding:8px 12px;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;">
+        style="width:100%;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-size:14px;font-weight:900;letter-spacing:0.5px;cursor:pointer;">
         Daraja A1
       </button>
     `;
@@ -642,9 +684,18 @@
 
     const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
     const activeSys = selectedSys || null;
-    const darajaLvl = selectedDaraja || localStorage.getItem("arab_daraja_lvl") || "A1";
     const cfg = sess.settings || {};
 
+    // Darajaviy uchun tanlangan va qulflangan darajani tekshirish
+    const stDaraja = (sess.systems && sess.systems["Darajaviy"]) || {};
+    const savedDarajaLock = localStorage.getItem(DARAJA_LOCK_KEY) || "";
+    const hasCompletedDarajaAny = (stDaraja.completed && stDaraja.completed.length > 0);
+    const lockedDarajaLvl = hasCompletedDarajaAny
+      ? (stDaraja.subLevel || savedDarajaLock || "A1")
+      : (savedDarajaLock || "");
+    const darajaLvl = selectedDaraja || lockedDarajaLvl || "A1";
+
+    // 1-EKRAN: BOSH SAHIFA
     if (!activeSys) {
       const systemsList = [
         { name: "Milliy CEFR", flag: "🇺🇿" },
@@ -728,25 +779,26 @@
       return;
     }
 
+    // 2-EKRAN: UMUMIY QOIDALAR SAHIFASI
     if (!rulesAccepted && SYSTEM_RULES[activeSys]) {
       const ruleObj = SYSTEM_RULES[activeSys];
       hub.innerHTML = `
         <div style="max-width:660px;margin:0 auto;">
           <div style="margin-bottom:14px;">
             <button type="button" id="backFromRulesBtn"
-              style="background:#fff;border:1.5px solid #cbd5e1;padding:8px 14px;border-radius:10px;font-weight:700;cursor:pointer;">
+              style="background:#fff;border:1.5px solid #cbd5e1;padding:9px 15px;border-radius:10px;font-weight:700;cursor:pointer;">
               ← Tizimlarga qaytish
             </button>
           </div>
 
-          <div style="background:#fff;border-radius:18px;padding:22px;border:1.5px solid #cbd5e1;box-shadow:0 6px 20px rgba(0,0,0,0.06);">
-            <h2 style="margin:0 0 14px;font-size:20px;font-weight:900;color:#0f766e;">${ruleObj.title}</h2>
-            <ul style="margin:0 0 20px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
-              ${ruleObj.criteria.map(line => `<li style="margin-bottom:10px;">${line}</li>`).join("")}
+          <div style="background:#fff;border-radius:18px;padding:24px;border:1.5px solid #cbd5e1;box-shadow:0 6px 20px rgba(0,0,0,0.06);">
+            <h2 style="margin:0 0 16px;font-size:21px;font-weight:900;color:#0f766e;">${ruleObj.title}</h2>
+            <ul style="margin:0 0 22px;padding-left:20px;font-size:15px;line-height:1.85;color:#1e293b;">
+              ${ruleObj.criteria.map(line => `<li style="margin-bottom:11px;">${line}</li>`).join("")}
             </ul>
 
             <button type="button" id="acceptRulesBtn"
-              style="width:100%;padding:13px;border:none;border-radius:12px;background:#0f766e;color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(15,118,110,0.28);">
+              style="width:100%;padding:14px;border:none;border-radius:12px;background:#0f766e;color:#fff;font-size:16.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(15,118,110,0.28);">
               ✅ O‘qib chiqdim — Bo‘limlarga o‘tish
             </button>
           </div>
@@ -758,6 +810,7 @@
       return;
     }
 
+    // 4-EKRAN: BO'LIMNING ICHKI QOIDASI VA QAT'IY QOIDA
     if (pendingSecKey && SECTION_RULES[activeSys] && SECTION_RULES[activeSys][pendingSecKey]) {
       const secObj = (SYSTEM_SECTIONS[activeSys] || []).find(s => s.key === pendingSecKey);
       const secRule = SECTION_RULES[activeSys][pendingSecKey];
@@ -767,22 +820,22 @@
         <div style="max-width:660px;margin:0 auto;">
           <div style="margin-bottom:14px;">
             <button type="button" id="backFromSecRuleBtn"
-              style="background:#fff;border:1.5px solid #cbd5e1;padding:8px 14px;border-radius:10px;font-weight:700;cursor:pointer;">
+              style="background:#fff;border:1.5px solid #cbd5e1;padding:9px 15px;border-radius:10px;font-weight:700;cursor:pointer;">
               ← Bo‘limlarga qaytish
             </button>
           </div>
 
-          <div style="background:#fff;border-radius:18px;padding:22px;border:2px solid #0f766e;box-shadow:0 8px 24px rgba(15,118,110,0.12);">
-            <div style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:800;margin-bottom:10px;">
-              ${activeSys} • ⏱️ Rasmiy vaqt: ${mins} daqiqa
+          <div style="background:#fff;border-radius:18px;padding:24px;border:2px solid #0f766e;box-shadow:0 8px 24px rgba(15,118,110,0.12);">
+            <div style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;padding:5px 14px;border-radius:20px;font-size:13.5px;font-weight:800;margin-bottom:12px;">
+              ${activeSys} • ⏱️ Ajratilgan vaqt: ${mins} daqiqa
             </div>
-            <h2 style="margin:0 0 14px;font-size:19.5px;font-weight:900;color:#0f172a;">${secRule.title}</h2>
-            <ul style="margin:0 0 20px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
-              ${secRule.items.map(line => `<li style="margin-bottom:10px;">${line}</li>`).join("")}
+            <h2 style="margin:0 0 16px;font-size:20px;font-weight:900;color:#0f172a;">${secRule.title}</h2>
+            <ul style="margin:0 0 22px;padding-left:20px;font-size:15px;line-height:1.85;color:#1e293b;">
+              ${secRule.items.map(line => `<li style="margin-bottom:11px;">${line}</li>`).join("")}
             </ul>
 
             <button type="button" id="acceptSecRuleAndStartBtn"
-              style="width:100%;padding:14px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.3);">
+              style="width:100%;padding:14px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:16.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.3);">
               ✅ O‘qib chiqdim — Testni boshlash
             </button>
           </div>
@@ -809,43 +862,54 @@
       return;
     }
 
+    // 3-EKRAN: YO'NALISHLARNI TANLASH SAHIFASI (4- va 5-rasm talablari asosida)
     const st = sess.systems[activeSys] || { completed: [] };
     const sections = SYSTEM_SECTIONS[activeSys] || [];
+    const headerTitle = activeSys === "Darajaviy" ? "DARAJAVIY IMTIHON" : activeSys.toUpperCase();
+    const isLevelLocked = Boolean(lockedDarajaLvl);
 
     hub.innerHTML = `
-      <div style="max-width:680px;margin:0 auto;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div style="max-width:720px;margin:0 auto;">
+        <!-- Yuqori qator: chapda Ortga, o'rtada KATTA TIZIM NOMI, o'ngda Ball -->
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;">
           <button type="button" id="backToSystemsBtn"
-            style="background:#fff;border:1.5px solid #cbd5e1;padding:8px 14px;border-radius:10px;font-weight:700;cursor:pointer;">
+            style="background:#fff;border:1.5px solid #cbd5e1;padding:9px 14px;border-radius:11px;font-size:14px;font-weight:800;cursor:pointer;flex-shrink:0;">
             ← Tizimlarga qaytish
           </button>
-          <span style="background:#facc15;color:#0f172a;padding:6px 14px;border-radius:20px;font-weight:900;font-size:14px;">
+
+          <div style="font-size:22px;font-weight:900;color:#0f172a;text-align:center;letter-spacing:0.7px;flex:1;">
+            ${headerTitle}
+          </div>
+
+          <span style="background:#facc15;color:#0f172a;padding:7px 14px;border-radius:20px;font-weight:900;font-size:14.5px;flex-shrink:0;">
             ${st.level} (${st.total} ball)
           </span>
         </div>
 
-        <div style="background:#fff;border-radius:16px;padding:18px;border:1px solid #e2e8f0;margin-bottom:16px;">
-          <h2 style="margin:0 0 6px;font-size:20px;color:#0f172a;">${activeSys}</h2>
-          <p style="margin:0;font-size:13.5px;color:#64748b;">
-            Yo‘nalishni tanlang. Kirib chiqqaningizdan so‘ng bu yo‘nalish yopiladi va keyingisiga o‘tishingiz mumkin bo‘ladi.
-          </p>
-
-          ${activeSys === "Darajaviy" ? `
-            <div style="margin-top:14px;padding-top:12px;border-top:1px solid #e2e8f0;">
-              <div style="font-size:13px;font-weight:800;color:#334155;margin-bottom:8px;">🎯 Darajangizni tanlang:</div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                ${["A1", "A2", "B1", "B2", "C1", "C2"].map(lvl => `
-                  <button type="button" class="hub-lvl-btn" data-lvl="${lvl}"
-                    style="padding:8px 16px;border-radius:10px;font-weight:800;cursor:pointer;border:2px solid ${darajaLvl === lvl ? "#0f766e" : "#cbd5e1"};background:${darajaLvl === lvl ? "#0f766e" : "#f8fafc"};color:${darajaLvl === lvl ? "#fff" : "#334155"};">
+        <!-- 5-rasm: Faqat Darajaviyda — darajalarni bosganda qolganlari bloklanadi va qatorni to'ldiradi -->
+        ${activeSys === "Darajaviy" ? `
+          <div style="background:#fff;border-radius:16px;padding:16px 18px;border:1.5px solid #cbd5e1;margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <span style="font-size:15px;font-weight:900;color:#0f172a;">🎯 Darajangizni tanlang:</span>
+              ${isLevelLocked ? `<span style="font-size:12.5px;font-weight:800;color:#0f766e;background:#f0fdfa;padding:3px 10px;border-radius:8px;border:1px solid #99f6e4;">🔒 ${lockedDarajaLvl} tanlandi</span>` : ""}
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%;">
+              ${["A1", "A2", "B1", "B2", "C1", "C2"].map(lvl => {
+                const isSelected = (darajaLvl === lvl);
+                const disabledAttr = (isLevelLocked && !isSelected) ? "disabled" : "";
+                return `
+                  <button type="button" class="hub-lvl-btn" data-lvl="${lvl}" ${disabledAttr}
+                    style="width:100%;padding:13px 4px;border-radius:12px;font-size:16px;font-weight:900;cursor:${disabledAttr ? "not-allowed" : "pointer"};border:2px solid ${isSelected ? "#0f766e" : "#cbd5e1"};background:${isSelected ? "#0f766e" : "#f8fafc"};color:${isSelected ? "#fff" : "#334155"};opacity:${disabledAttr ? "0.42" : "1"};">
                     ${lvl}
                   </button>
-                `).join("")}
-              </div>
+                `;
+              }).join("")}
             </div>
-          ` : ""}
-        </div>
+          </div>
+        ` : ""}
 
-        <div style="display:flex;flex-direction:column;gap:10px;">
+        <!-- Yo'nalishlar ro'yxati (kattalashtirilgan, ko'zga aniq tashlanadigan shriftlar bilan) -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
           ${sections.map(sec => {
             const isDone = (st.completed || []).includes(sec.key);
             const mins = getSectionMinutes(activeSys, sec.key, cfg);
@@ -853,15 +917,15 @@
             const maxSec = activeSys === "Milliy CEFR" ? 75 : 100;
             return `
               <button type="button" class="hub-sec-btn" data-key="${sec.key}" ${isDone ? "disabled" : ""}
-                style="background:${isDone ? "#f8fafc" : "#fff"};border:2px solid ${isDone ? "#86efac" : "#cbd5e1"};border-radius:14px;padding:15px 18px;display:flex;align-items:center;justify-content:space-between;cursor:${isDone ? "not-allowed" : "pointer"};opacity:${isDone ? "0.85" : "1"};">
+                style="background:${isDone ? "#f8fafc" : "#fff"};border:2px solid ${isDone ? "#86efac" : "#cbd5e1"};border-radius:16px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:${isDone ? "not-allowed" : "pointer"};opacity:${isDone ? "0.88" : "1"};box-shadow:0 2px 8px rgba(0,0,0,0.03);">
                 <div style="text-align:left;">
-                  <div style="font-size:16px;font-weight:800;color:#0f172a;">${sec.icon} ${sec.title}</div>
-                  <div style="font-size:13px;color:#64748b;margin-top:2px;">⏱️ Vaqt: ${mins} daqiqa • Maksimal: ${maxSec} ball</div>
+                  <div style="font-size:19px;font-weight:900;color:#0f172a;line-height:1.35;">${sec.icon} ${sec.title}</div>
+                  <div style="font-size:14.5px;font-weight:600;color:#475569;margin-top:4px;">⏱️ Vaqt: ${mins} daqiqa • Maksimal: ${maxSec} ball</div>
                 </div>
-                <div>
+                <div style="flex-shrink:0;">
                   ${isDone
-                    ? `<span style="background:#dcfce7;color:#166534;padding:6px 12px;border-radius:10px;font-weight:800;font-size:13px;">✅ Topshirildi (${secScore}/${maxSec})</span>`
-                    : `<span style="background:#0f766e;color:#fff;padding:7px 14px;border-radius:10px;font-weight:800;font-size:13px;">Boshlash →</span>`
+                    ? `<span style="background:#dcfce7;color:#166534;padding:8px 14px;border-radius:11px;font-weight:900;font-size:14.5px;">✅ Topshirildi (${secScore}/${maxSec})</span>`
+                    : `<span style="background:#0f766e;color:#fff;padding:10px 18px;border-radius:11px;font-weight:900;font-size:15px;">Boshlash →</span>`
                   }
                 </div>
               </button>
@@ -873,10 +937,11 @@
 
     document.getElementById("backToSystemsBtn").onclick = () => openExamHub(null);
 
-    hub.querySelectorAll(".hub-lvl-btn").forEach(b => {
+    hub.querySelectorAll(".hub-lvl-btn:not([disabled])").forEach(b => {
       b.onclick = () => {
         const chosen = b.getAttribute("data-lvl");
         localStorage.setItem("arab_daraja_lvl", chosen);
+        localStorage.setItem(DARAJA_LOCK_KEY, chosen);
         openExamHub("Darajaviy", chosen, true, null);
       };
     });
@@ -886,6 +951,11 @@
         const key = b.getAttribute("data-key");
         const secObj = sections.find(s => s.key === key);
         if (!secObj) return;
+
+        // Darajaviy tanlangan bo'lsa, daraja qulflanadi
+        if (activeSys === "Darajaviy") {
+          localStorage.setItem(DARAJA_LOCK_KEY, darajaLvl);
+        }
 
         if (SECTION_RULES[activeSys] && SECTION_RULES[activeSys][key]) {
           openExamHub(activeSys, darajaLvl, true, key);
@@ -1009,16 +1079,22 @@
     document.getElementById("resetStudentSecBtn").onclick = async () => {
       const btn = document.getElementById("resetStudentSecBtn");
       btn.textContent = "Bajarilmoqda...";
+      const targetUser = document.getElementById("admTargetStudent").value;
+      const targetSys = document.getElementById("admTargetSys").value;
+      const targetSec = document.getElementById("admTargetSec").value;
       const res = await apiCall({
         action: "reset_section",
         login: sess.login,
         password: sess.password,
-        targetLogin: document.getElementById("admTargetStudent").value,
-        targetSystem: document.getElementById("admTargetSys").value,
-        targetSection: document.getElementById("admTargetSec").value
+        targetLogin: targetUser,
+        targetSystem: targetSys,
+        targetSection: targetSec
       });
       if (res && res.ok) {
         sess.allStudents = res.allStudents;
+        if (targetSys === "Darajaviy" && targetSec === "all" && targetUser === sess.login) {
+          localStorage.removeItem(DARAJA_LOCK_KEY);
+        }
         setSession(sess);
         alert("✅ Tanlangan bo‘lim qayta topshirishga ochildi!");
       }
