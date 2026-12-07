@@ -265,7 +265,6 @@
     return await resp.json();
   }
 
-  // Test topshiruvchida AI Ekspert, AI tahlil natijalari, Namuna javob/insho va Tayyor iboralarni yashirish
   function applyStudentRestrictedUI(sess) {
     const isAdmin = !!(sess && sess.isAdmin);
     if (isAdmin) return;
@@ -277,7 +276,6 @@
       }
     });
 
-    // AI Ekspert baholash natija bloklarini (1. Umumiy baho, 4 ta mezon jadvali va h.k.) o'quvchidan yashirish
     document.querySelectorAll("div, section, article").forEach(el => {
       if (
         el.id === "examHubOverlay" ||
@@ -320,7 +318,7 @@
 
     modal.style.display = "block";
     modal.innerHTML = `
-      <div style="max-width:660px;margin:0 auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.4);">
+      <div style="max-width:660px;margin:0 auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.4);box-sizing:border-box;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
           <h3 style="margin:0;font-size:19px;font-weight:900;color:#0f172a;">🤖 AI E'rob va Sarf tahlili (Admin)</h3>
           <button type="button" id="closeAdmErobBtn" style="border:none;background:#f1f5f9;padding:6px 12px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
@@ -469,7 +467,7 @@
 
     modal.style.display = "flex";
     modal.innerHTML = `
-      <div style="background:#fff;border-radius:18px;max-width:410px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);">
+      <div style="background:#fff;border-radius:18px;max-width:410px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);box-sizing:border-box;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <h3 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">📊 ${dispName} natijalari</h3>
           <button type="button" id="closeSysBreakBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:5px 10px;font-weight:800;cursor:pointer;">✕</button>
@@ -648,7 +646,7 @@
     const curScale = Number(localStorage.getItem(FONT_SIZE_KEY) || 100);
     modal.style.display = "flex";
     modal.innerHTML = `
-      <div style="background:#fff;border-radius:18px;max-width:360px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);">
+      <div style="background:#fff;border-radius:18px;max-width:360px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);box-sizing:border-box;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
           <h3 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">⚙️ Test sozlamalari</h3>
           <button type="button" id="closeStuSetBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:6px 11px;font-weight:800;cursor:pointer;">✕</button>
@@ -702,7 +700,7 @@
     modal.style.display = "flex";
     if (isTimeout) {
       modal.innerHTML = `
-        <div style="background:#fff;border-radius:20px;max-width:440px;width:100%;padding:28px 24px;text-align:center;border:3px solid #dc2626;box-shadow:0 25px 60px rgba(0,0,0,.45);">
+        <div style="background:#fff;border-radius:20px;max-width:440px;width:100%;padding:28px 24px;text-align:center;border:3px solid #dc2626;box-shadow:0 25px 60px rgba(0,0,0,.45);box-sizing:border-box;">
           <div style="font-size:52px;margin-bottom:8px;">⏰⚠️</div>
           <h2 style="margin:0 0 10px;font-size:22px;font-weight:900;color:#dc2626;">VAQTINGIZ TUGADI!</h2>
           <p style="margin:0 0 20px;font-size:15.5px;line-height:1.65;color:#1e293b;">
@@ -724,7 +722,7 @@
     }
 
     modal.innerHTML = `
-      <div style="background:#fff;border-radius:20px;max-width:440px;width:100%;padding:28px 24px;text-align:center;border:3px solid #f59e0b;box-shadow:0 25px 60px rgba(0,0,0,.45);">
+      <div style="background:#fff;border-radius:20px;max-width:440px;width:100%;padding:28px 24px;text-align:center;border:3px solid #f59e0b;box-shadow:0 25px 60px rgba(0,0,0,.45);box-sizing:border-box;">
         <div style="font-size:50px;margin-bottom:8px;">⚠️</div>
         <h2 style="margin:0 0 10px;font-size:21px;font-weight:900;color:#b45309;">QATʼIY OGOHLANTIRISH!</h2>
         <p style="margin:0 0 12px;font-size:15.5px;line-height:1.65;color:#1e293b;">
@@ -862,7 +860,7 @@
       bar = document.createElement("div");
       bar.id = "activeExamTopBar";
       bar.style.cssText =
-        "position:sticky;top:0;z-index:250;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:12px 14px;border-radius:14px;margin-bottom:16px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;box-shadow:0 6px 18px rgba(15,23,42,0.28);";
+        "position:sticky;top:0;z-index:250;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:10px 12px;border-radius:14px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 6px 18px rgba(15,23,42,0.28);box-sizing:border-box;";
       const main = document.querySelector("main");
       if (main) main.insertBefore(bar, main.firstChild);
     }
@@ -871,24 +869,24 @@
     const arTitle = att.arTitle || "";
 
     bar.innerHTML = `
-      <div style="background:linear-gradient(135deg,#0f766e,#0d9488);border:1.5px solid #5eead4;color:#fff;padding:8px 12px;border-radius:10px;font-size:13.5px;font-weight:900;text-align:left;white-space:nowrap;">
+      <div style="background:linear-gradient(135deg,#0f766e,#0d9488);border:1.5px solid #5eead4;color:#fff;padding:6px 10px;border-radius:9px;font-size:12.5px;font-weight:900;">
         ${dispSys}
       </div>
 
-      <div style="text-align:center;padding:2px 6px;">
-        <div style="font-size:18.5px;font-weight:900;color:#ffffff;line-height:1.25;letter-spacing:0.3px;">${att.title}</div>
-        ${arTitle ? `<div lang="ar" style="font-size:17.5px;font-weight:800;color:#fde047;margin-top:3px;line-height:1.35;">${arTitle}</div>` : ""}
-      </div>
-
-      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:6px;">
         <div id="examCountdownClock"
-          style="background:rgba(250,204,21,0.16);border:1.5px solid #facc15;color:#fde047;padding:7px 11px;border-radius:10px;font-size:17.5px;font-weight:900;font-variant-numeric:tabular-nums;">
+          style="background:rgba(250,204,21,0.16);border:1.5px solid #facc15;color:#fde047;padding:5px 10px;border-radius:9px;font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;">
           --:--
         </div>
         <button type="button" id="openStuSettingsBtn" title="Sozlamalar"
-          style="background:rgba(255,255,255,0.14);border:1.5px solid rgba(255,255,255,0.28);color:#fff;width:38px;height:38px;border-radius:10px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          style="background:rgba(255,255,255,0.14);border:1.5px solid rgba(255,255,255,0.28);color:#fff;width:34px;height:34px;border-radius:9px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
           ⚙️
         </button>
+      </div>
+
+      <div style="width:100%;text-align:center;padding-top:4px;border-top:1px solid rgba(255,255,255,0.12);">
+        <div style="font-size:16px;font-weight:900;color:#ffffff;line-height:1.25;">${att.title}</div>
+        ${arTitle ? `<div lang="ar" style="font-size:15.5px;font-weight:800;color:#fde047;margin-top:2px;line-height:1.3;">${arTitle}</div>` : ""}
       </div>
     `;
 
@@ -944,7 +942,7 @@
     const score = extractCurrentSectionScore(att.secId, att.system);
 
     const bar = document.getElementById("activeExamTopBar");
-    if (bar) bar.innerHTML = `<span style="font-weight:700;grid-column:1/-1;text-align:center;">⏳ Natija Google Jadvalga saqlanmoqda...</span>`;
+    if (bar) bar.innerHTML = `<span style="font-weight:700;width:100%;text-align:center;">⏳ Natija Google Jadvalga saqlanmoqda...</span>`;
 
     try {
       const res = await apiCall({
@@ -995,7 +993,7 @@
 
     modal.style.display = "flex";
     modal.innerHTML = `
-      <div style="background:#fff;border-radius:22px;max-width:460px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.45);">
+      <div style="background:#fff;border-radius:22px;max-width:460px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.45);box-sizing:border-box;">
         <div style="font-size:52px;margin-bottom:8px;">🏆</div>
         <div style="font-size:13px;font-weight:800;color:#0f766e;text-transform:uppercase;letter-spacing:1px;">
           ${dispName} • YAKUNIY NATIJA
@@ -1046,7 +1044,7 @@
       hub = document.createElement("div");
       hub.id = "examHubOverlay";
       hub.style.cssText =
-        "position:fixed;inset:0;background:#f1f5f9;overflow-y:auto;padding:20px 16px;z-index:9000;";
+        "position:fixed;inset:0;background:#f1f5f9;overflow-y:auto;padding:16px 12px;z-index:9000;box-sizing:border-box;";
       document.body.appendChild(hub);
     }
     hub.style.display = "block";
@@ -1071,11 +1069,11 @@
       ];
 
       hub.innerHTML = `
-        <div style="max-width:740px;margin:0 auto;">
-          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;padding:14px 18px;border-radius:16px;margin-bottom:20px;box-shadow:0 4px 12px rgba(15,118,110,0.22);">
+        <div style="max-width:740px;margin:0 auto;width:100%;box-sizing:border-box;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;padding:14px 16px;border-radius:16px;margin-bottom:18px;box-shadow:0 4px 12px rgba(15,118,110,0.22);box-sizing:border-box;">
             <div>
               <div style="font-size:12px;opacity:0.9;font-weight:500;">Imtihon topshiruvchi</div>
-              <div style="font-size:21px;font-weight:900;letter-spacing:0.8px;margin-top:2px;">${upperName}</div>
+              <div style="font-size:20px;font-weight:900;letter-spacing:0.8px;margin-top:2px;">${upperName}</div>
             </div>
             <div style="display:flex;gap:7px;flex-wrap:wrap;">
               ${sess.isAdmin ? `<button type="button" id="openAdminPanelBtn" style="background:#facc15;color:#0f172a;border:none;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer;">⚙️ Admin</button>` : ""}
@@ -1090,7 +1088,7 @@
               <div style="display:flex;flex-direction:column;gap:8px;">
                 ${buildSystemLevelRibbon(item.key, sess.systems[item.key])}
                 <button type="button" class="hub-sys-card" data-sys="${item.key}"
-                  style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:24px 14px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+                  style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:22px 14px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
                   <div style="font-size:40px;margin-bottom:8px;">${item.flag}</div>
                   <div style="font-size:18px;font-weight:900;color:#0f172a;">${item.label}</div>
                 </button>
@@ -1100,7 +1098,7 @@
 
           <h3 style="margin:0 0 10px;font-size:16px;color:#334155;">Qo‘shimcha mashq bo‘limi:</h3>
           <button type="button" id="openVocabStandaloneBtn"
-            style="width:100%;background:#fff;border:2px solid #99f6e4;border-radius:16px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+            style="width:100%;box-sizing:border-box;background:#fff;border:2px solid #99f6e4;border-radius:16px;padding:15px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">
             <div style="text-align:left;">
               <div style="font-size:16px;font-weight:900;color:#0f766e;">📚 Lug‘atlar (الْمُفْرَدَاتُ)</div>
               <div style="font-size:13px;color:#64748b;">Imtihondan mustaqil so‘z yodlash va mashqlar</div>
@@ -1149,7 +1147,7 @@
     if (!rulesAccepted && SYSTEM_RULES[activeSys]) {
       const ruleObj = SYSTEM_RULES[activeSys];
       hub.innerHTML = `
-        <div style="max-width:660px;margin:0 auto;">
+        <div style="max-width:660px;margin:0 auto;width:100%;box-sizing:border-box;">
           <div style="margin-bottom:14px;">
             <button type="button" id="backFromRulesBtn"
               style="background:#fff;border:1.5px solid #cbd5e1;padding:9px 15px;border-radius:10px;font-weight:700;cursor:pointer;">
@@ -1157,14 +1155,14 @@
             </button>
           </div>
 
-          <div style="background:#fff;border-radius:18px;padding:24px;border:1.5px solid #cbd5e1;box-shadow:0 6px 20px rgba(0,0,0,0.06);">
-            <h2 style="margin:0 0 16px;font-size:21px;font-weight:900;color:#0f766e;">${ruleObj.title}</h2>
-            <ul style="margin:0 0 22px;padding-left:20px;font-size:15px;line-height:1.85;color:#1e293b;">
+          <div style="background:#fff;border-radius:18px;padding:20px;border:1.5px solid #cbd5e1;box-shadow:0 6px 20px rgba(0,0,0,0.06);box-sizing:border-box;">
+            <h2 style="margin:0 0 16px;font-size:19.5px;font-weight:900;color:#0f766e;">${ruleObj.title}</h2>
+            <ul style="margin:0 0 22px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
               ${ruleObj.criteria.map(line => `<li style="margin-bottom:11px;">${line}</li>`).join("")}
             </ul>
 
             <button type="button" id="acceptRulesBtn"
-              style="width:100%;padding:14px;border:none;border-radius:12px;background:#0f766e;color:#fff;font-size:16.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(15,118,110,0.28);">
+              style="width:100%;padding:14px;border:none;border-radius:12px;background:#0f766e;color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(15,118,110,0.28);">
               ✅ O‘qib chiqdim — Bo‘limlarga o‘tish
             </button>
           </div>
@@ -1182,7 +1180,7 @@
       const mins = getSectionMinutes(activeSys, pendingSecKey, cfg);
 
       hub.innerHTML = `
-        <div style="max-width:660px;margin:0 auto;">
+        <div style="max-width:660px;margin:0 auto;width:100%;box-sizing:border-box;">
           <div style="margin-bottom:14px;">
             <button type="button" id="backFromSecRuleBtn"
               style="background:#fff;border:1.5px solid #cbd5e1;padding:9px 15px;border-radius:10px;font-weight:700;cursor:pointer;">
@@ -1190,17 +1188,17 @@
             </button>
           </div>
 
-          <div style="background:#fff;border-radius:18px;padding:24px;border:2px solid #0f766e;box-shadow:0 8px 24px rgba(15,118,110,0.12);">
+          <div style="background:#fff;border-radius:18px;padding:20px;border:2px solid #0f766e;box-shadow:0 8px 24px rgba(15,118,110,0.12);box-sizing:border-box;">
             <div style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;padding:5px 14px;border-radius:20px;font-size:13.5px;font-weight:800;margin-bottom:12px;">
               ${getSystemDisplayName(activeSys)} • ⏱️ Ajratilgan vaqt: ${mins} daqiqa
             </div>
-            <h2 style="margin:0 0 16px;font-size:20px;font-weight:900;color:#0f172a;">${secRule.title}</h2>
-            <ul style="margin:0 0 22px;padding-left:20px;font-size:15px;line-height:1.85;color:#1e293b;">
+            <h2 style="margin:0 0 16px;font-size:19px;font-weight:900;color:#0f172a;">${secRule.title}</h2>
+            <ul style="margin:0 0 22px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
               ${secRule.items.map(line => `<li style="margin-bottom:11px;">${line}</li>`).join("")}
             </ul>
 
             <button type="button" id="acceptSecRuleAndStartBtn"
-              style="width:100%;padding:14px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:16.5px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.3);">
+              style="width:100%;padding:14px;border:none;border-radius:12px;background:#16a34a;color:#fff;font-size:16px;font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.3);">
               ✅ O‘qib chiqdim — Testni boshlash
             </button>
           </div>
@@ -1238,35 +1236,35 @@
       : (activeSys === "Darajaviy" ? "linear-gradient(135deg,#1d4ed8,#2563eb)" : "linear-gradient(135deg,#0f766e,#0d9488)");
 
     hub.innerHTML = `
-      <div style="max-width:720px;margin:0 auto;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;">
+      <div style="max-width:720px;margin:0 auto;width:100%;box-sizing:border-box;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px;">
           <button type="button" id="backToSystemsBtn"
-            style="background:#fff;border:1.5px solid #cbd5e1;padding:9px 14px;border-radius:11px;font-size:14px;font-weight:800;cursor:pointer;flex-shrink:0;">
+            style="background:#fff;border:1.5px solid #cbd5e1;padding:8px 12px;border-radius:10px;font-size:13.5px;font-weight:800;cursor:pointer;">
             ← Tizimlarga qaytish
           </button>
 
-          <div style="background:${headerBadgeBg};color:#fff;padding:9px 20px;border-radius:14px;font-size:18px;font-weight:900;text-align:center;letter-spacing:0.8px;box-shadow:0 4px 12px rgba(15,118,110,0.25);border:1.5px solid rgba(255,255,255,0.3);">
-            ${headerTitle}
-          </div>
-
-          <span style="background:#facc15;color:#0f172a;padding:7px 14px;border-radius:20px;font-weight:900;font-size:14.5px;flex-shrink:0;">
+          <span style="background:#facc15;color:#0f172a;padding:7px 12px;border-radius:18px;font-weight:900;font-size:13.5px;">
             ${st.level} (${st.total} ball)
           </span>
+
+          <div style="width:100%;background:${headerBadgeBg};color:#fff;padding:10px 16px;border-radius:13px;font-size:17px;font-weight:900;text-align:center;letter-spacing:0.6px;box-shadow:0 4px 12px rgba(15,118,110,0.22);border:1.5px solid rgba(255,255,255,0.3);box-sizing:border-box;">
+            ${headerTitle}
+          </div>
         </div>
 
         ${activeSys === "Darajaviy" ? `
-          <div style="background:#fff;border-radius:16px;padding:16px 18px;border:1.5px solid #cbd5e1;margin-bottom:16px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-              <span style="font-size:15px;font-weight:900;color:#0f172a;">🎯 Darajangizni tanlang:</span>
-              ${isLevelLocked ? `<span style="font-size:12.5px;font-weight:800;color:#0f766e;background:#f0fdfa;padding:3px 10px;border-radius:8px;border:1px solid #99f6e4;">🔒 ${lockedDarajaLvl} tanlandi</span>` : ""}
+          <div style="background:#fff;border-radius:16px;padding:14px;border:1.5px solid #cbd5e1;margin-bottom:16px;box-sizing:border-box;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;">
+              <span style="font-size:14.5px;font-weight:900;color:#0f172a;">🎯 Darajangizni tanlang:</span>
+              ${isLevelLocked ? `<span style="font-size:12px;font-weight:800;color:#0f766e;background:#f0fdfa;padding:3px 9px;border-radius:8px;border:1px solid #99f6e4;">🔒 ${lockedDarajaLvl} tanlandi</span>` : ""}
             </div>
-            <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%;">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;">
               ${["A1", "A2", "B1", "B2", "C1", "C2"].map(lvl => {
                 const isSelected = (darajaLvl === lvl);
                 const disabledAttr = (isLevelLocked && !isSelected) ? "disabled" : "";
                 return `
                   <button type="button" class="hub-lvl-btn" data-lvl="${lvl}" ${disabledAttr}
-                    style="width:100%;padding:13px 4px;border-radius:12px;font-size:16px;font-weight:900;cursor:${disabledAttr ? "not-allowed" : "pointer"};border:2px solid ${isSelected ? "#0f766e" : "#cbd5e1"};background:${isSelected ? "#0f766e" : "#f8fafc"};color:${isSelected ? "#fff" : "#334155"};opacity:${disabledAttr ? "0.42" : "1"};">
+                    style="width:100%;padding:11px 4px;border-radius:11px;font-size:15px;font-weight:900;cursor:${disabledAttr ? "not-allowed" : "pointer"};border:2px solid ${isSelected ? "#0f766e" : "#cbd5e1"};background:${isSelected ? "#0f766e" : "#f8fafc"};color:${isSelected ? "#fff" : "#334155"};opacity:${disabledAttr ? "0.42" : "1"};">
                     ${lvl}
                   </button>
                 `;
@@ -1275,7 +1273,7 @@
           </div>
         ` : ""}
 
-        <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
           ${sections.map(sec => {
             const isDone = (st.completed || []).includes(sec.key);
             const mins = getSectionMinutes(activeSys, sec.key, cfg);
@@ -1283,15 +1281,15 @@
             const maxSec = activeSys === "Milliy CEFR" ? 75 : 100;
             return `
               <button type="button" class="hub-sec-btn" data-key="${sec.key}" ${isDone ? "disabled" : ""}
-                style="background:${isDone ? "#f8fafc" : "#fff"};border:2px solid ${isDone ? "#86efac" : "#cbd5e1"};border-radius:16px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:${isDone ? "not-allowed" : "pointer"};opacity:${isDone ? "0.88" : "1"};box-shadow:0 2px 8px rgba(0,0,0,0.03);">
-                <div style="text-align:left;">
-                  <div style="font-size:19px;font-weight:900;color:#0f172a;line-height:1.35;">${sec.icon} ${sec.title}</div>
-                  <div style="font-size:14.5px;font-weight:600;color:#475569;margin-top:4px;">⏱️ Vaqt: ${mins} daqiqa • Maksimal: ${maxSec} ball</div>
+                style="width:100%;box-sizing:border-box;background:${isDone ? "#f8fafc" : "#fff"};border:2px solid ${isDone ? "#86efac" : "#cbd5e1"};border-radius:16px;padding:15px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;cursor:${isDone ? "not-allowed" : "pointer"};opacity:${isDone ? "0.9" : "1"};box-shadow:0 2px 8px rgba(0,0,0,0.03);text-align:left;">
+                <div style="flex:1 1 200px;min-width:0;">
+                  <div style="font-size:17.5px;font-weight:900;color:#0f172a;line-height:1.35;">${sec.icon} ${sec.title}</div>
+                  <div style="font-size:13.5px;font-weight:600;color:#475569;margin-top:4px;">⏱️ Vaqt: ${mins} daqiqa • Maksimal: ${maxSec} ball</div>
                 </div>
                 <div style="flex-shrink:0;">
                   ${isDone
-                    ? `<span style="background:#dcfce7;color:#166534;padding:8px 14px;border-radius:11px;font-weight:900;font-size:14.5px;">✅ Topshirildi (${secScore}/${maxSec})</span>`
-                    : `<span style="background:#0f766e;color:#fff;padding:10px 18px;border-radius:11px;font-weight:900;font-size:15px;">Boshlash →</span>`
+                    ? `<span style="display:inline-block;background:#dcfce7;color:#166534;padding:7px 12px;border-radius:10px;font-weight:900;font-size:13.5px;">✅ Topshirildi (${secScore}/${maxSec})</span>`
+                    : `<span style="display:inline-block;background:#0f766e;color:#fff;padding:9px 16px;border-radius:10px;font-weight:900;font-size:14px;">Boshlash →</span>`
                   }
                 </div>
               </button>
@@ -1369,7 +1367,7 @@
 
     modal.style.display = "block";
     modal.innerHTML = `
-      <div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;padding:20px;">
+      <div style="max-width:640px;margin:0 auto;background:#fff;border-radius:18px;padding:20px;box-sizing:border-box;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
           <h2 style="margin:0;font-size:19px;">⚙️ O‘qituvchi Admin Paneli</h2>
           <button type="button" id="closeAdminBtn" style="border:none;background:#f1f5f9;padding:6px 12px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
@@ -1379,7 +1377,7 @@
           🔒 <b>Milliy CEFR</b> (60/35/15/45 daq, audio 1x) va <b>Attanal al-Arobiy</b> (50/35/15/45/30 daq, audio 2x) rasmiy qoidalar asosida o‘zgarmas qilib qulflangan.
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:12px;padding:11px 14px;margin-bottom:12px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:12px;padding:11px 14px;margin-bottom:12px;">
           <span style="font-size:14px;font-weight:800;color:#065f46;">🤖 AI E'rob va Sarf tahlili (Admin vositasi)</span>
           <button type="button" id="admOpenErobSarfBtn"
             style="padding:7px 14px;border:none;border-radius:8px;font-weight:800;cursor:pointer;background:#0f766e;color:#fff;">
@@ -1387,7 +1385,7 @@
           </button>
         </div>
 
-        <div style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px 14px;margin-bottom:16px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px 14px;margin-bottom:16px;">
           <span style="font-size:14px;font-weight:800;color:#0f172a;">✍️ Arabcha harakatlar (tashkil) holati:</span>
           <button type="button" id="admToggleHarakatBtn"
             style="padding:7px 14px;border:none;border-radius:8px;font-weight:800;cursor:pointer;background:${harakatOn ? "#16a34a" : "#64748b"};color:#fff;">
@@ -1396,13 +1394,13 @@
         </div>
 
         <h4 style="margin:0 0 8px;color:#0f766e;">1. 🎯 Darajaviy Imtihon daqiqalari va Audio cheklovi</h4>
-        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px;font-size:13px;">
-          <label>📖 O‘qish (daqiqa): <input type="number" id="adm_min_oqish" value="${cfg.daraja_min_oqish || 45}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
-          <label>🎧 Tinglash (daqiqa): <input type="number" id="adm_min_tinglash" value="${cfg.daraja_min_tinglash || 30}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
-          <label>🎙️ Gapirish (daqiqa): <input type="number" id="adm_min_gapirish" value="${cfg.daraja_min_gapirish || 15}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
-          <label>✍️ Yozuv (daqiqa): <input type="number" id="adm_min_yozish" value="${cfg.daraja_min_yozish || 40}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
-          <label>📐 Grammatika (daqiqa): <input type="number" id="adm_min_grammatika" value="${cfg.daraja_min_grammatika || 25}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
-          <label>🔊 Audio eshitish soni: <input type="number" id="adm_max_audio" value="${cfg.daraja_max_audio || 2}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;"/></label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px;font-size:13px;">
+          <label>📖 O‘qish (daqiqa): <input type="number" id="adm_min_oqish" value="${cfg.daraja_min_oqish || 45}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"/></label>
+          <label>🎧 Tinglash (daqiqa): <input type="number" id="adm_min_tinglash" value="${cfg.daraja_min_tinglash || 30}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"/></label>
+          <label>🎙️ Gapirish (daqiqa): <input type="number" id="adm_min_gapirish" value="${cfg.daraja_min_gapirish || 15}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"/></label>
+          <label>✍️ Yozuv (daqiqa): <input type="number" id="adm_min_yozish" value="${cfg.daraja_min_yozish || 40}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"/></label>
+          <label>📐 Grammatika (daqiqa): <input type="number" id="adm_min_grammatika" value="${cfg.daraja_min_grammatika || 25}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"/></label>
+          <label>🔊 Audio eshitish soni: <input type="number" id="adm_max_audio" value="${cfg.daraja_max_audio || 2}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"/></label>
         </div>
         <button type="button" id="saveAdminCfgBtn" style="width:100%;padding:10px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;margin-bottom:18px;">
           💾 Darajaviy Imtihon sozlamalarini saqlash
@@ -1510,7 +1508,7 @@
 
     gate.style.display = "flex";
     gate.innerHTML = `
-      <div style="background:#fff;border-radius:18px;max-width:390px;width:100%;padding:24px;box-shadow:0 20px 45px rgba(0,0,0,.35);">
+      <div style="background:#fff;border-radius:18px;max-width:390px;width:100%;padding:24px;box-shadow:0 20px 45px rgba(0,0,0,.35);box-sizing:border-box;">
         <div style="text-align:center;margin-bottom:16px;">
           <div style="font-size:32px;">🔐</div>
           <h2 style="margin:6px 0 4px;font-size:21px;font-weight:900;color:#0f172a;letter-spacing:0.6px;">CEFR IMTIXONI</h2>
@@ -1519,11 +1517,11 @@
 
         <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px;">Login:</label>
         <input type="text" id="loginUserField" placeholder="Ismingizni kiriting" autocomplete="off"
-          style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:12px;" />
+          style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:12px;box-sizing:border-box;" />
 
         <label style="display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:4px;">Parol:</label>
         <input type="password" id="loginPassField" placeholder="Tug'ilgan yilingizni kiriting" inputmode="numeric"
-          style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:14px;" />
+          style="width:100%;padding:10px 12px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;margin-bottom:14px;box-sizing:border-box;" />
 
         <div id="loginGateError" style="display:${initialErr ? "block" : "none"};background:#fef2f2;color:#dc2626;border:1px solid #fecaca;padding:9px 11px;border-radius:8px;font-size:13px;margin-bottom:12px;">
           ${initialErr || ""}
