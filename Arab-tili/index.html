@@ -250,7 +250,6 @@
     .section-view { display: none; }
     .section-view.active { display: block; }
 
-    /* Yuqori sarlavha va taymer paneli */
     #activeExamTopBar {
       display: flex !important;
       flex-direction: column !important;
@@ -314,7 +313,6 @@
       margin: 0 !important;
     }
 
-    /* Kitob va dars boshqaruv modali (Admin) */
     #manageModal {
       display: none;
       position: fixed;
@@ -360,14 +358,14 @@
   </style>
 </head>
 <body class="role-student">
-  <!-- ADMIN BOSHQARUV MARKAZI (Faqat Admin kirganda ochiladi, Admin test topshirmaydi) -->
+  <!-- ADMIN BOSHQARUV MARKAZI -->
   <header id="adminStudioShell" class="admin-only">
     <div class="adm-shell-inner">
       <div class="adm-shell-top">
         <span class="adm-shell-badge" id="adminShellTitle">🛡️ ADMIN BOSHQARUV MARKAZI</span>
         <div class="adm-top-actions">
           <button type="button" id="studioToggleHarakatBtn" class="adm-top-btn" style="background:#16a34a;color:#fff;">✍️ Harakatlar: Yoniq</button>
-          <button type="button" id="studioOpenAiReviewBtn" class="adm-top-btn" style="background:#0284c7;color:#fff;">🤖 O‘quvchi javobi AI tahlil</button>
+          <button type="button" id="studioInspectStudentBtn" class="adm-top-btn" style="background:#0284c7;color:#fff;">🔍 Test tekshirish (Login/Parol)</button>
           <button type="button" id="studioOpenAdminPanelBtn" class="adm-top-btn" style="background:#facc15;color:#0f172a;">⚙️ Admin Panel</button>
           <button type="button" id="studioLogoutBtn" class="adm-top-btn" style="background:rgba(255,255,255,0.18);color:#fff;">Chiqish</button>
         </div>
@@ -488,9 +486,9 @@
     </div>
   </div>
 
-  <script src="modules/ai.js?v=4"></script>
-  <script src="app.js?v=4"></script>
-  <script src="modules/student_auth.js?v=4"></script>
+  <script src="modules/ai.js?v=5"></script>
+  <script src="app.js?v=5"></script>
+  <script src="modules/student_auth.js?v=5"></script>
   <script>
   (function () {
     function syncGroqKey() {
