@@ -1,5 +1,5 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwCdsZ0uQzmB2DS9wd5R_iEFZIlx99qgDb8YSbCWEGvHfnTINE1jADB7Xl3eZQU11MO/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbxpmo20KBQJI0o1L97psLGfDfSrC6LReXKEB1Ns-lSxpEUmHECnI4t6vjyLd6sC0JRv/exec";
 
   const SESSION_KEY = "arab_exam_session_v20";
   const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
@@ -1073,7 +1073,151 @@
     return single ? normalizeScoreToSystemStandard(sysName, Number(single[1]) || 0, 0) : 0;
   }
 
-  function countUnansweredQuestions(secId) {
+  function findMatchedLessonExam(rootObj, sysCode, bookName, lessonName) {
+    if (!rootObj || typeof rootObj !== "object") return null;
+    const pools = [rootObj[sysCode], rootObj.cefr, rootObj.attanal, rootObj.darajaviy, rootObj];
+    const bLow = String(bookName || "").trim().toLowerCase();
+    const lLow = String(lessonName || "").trim().toLowerCase();
+
+    for (let i = 0; i < pools.length; i++) {
+      const p = pools[i];
+      if (!p || typeof p !== "object") continue;
+      const bk = Object.keys(p).find(k => k.trim().toLowerCase() === bLow);
+      if (bk && p[bk]) {
+        const lk = Object.keys(p[bk]).find(k => k.trim().toLowerCase() === lLow);
+        if (lk && p[bk][lk]) return p[bk][lk];
+      }
+    }
+    return null;
+  }
+
+  function countUnansweredQuestions(secId, att) {
+    const curAtt = att || getAttempt();
+    const sess = getSession();
+    const uLogin = normalizeName((sess && sess.login) || "guest");
+    const sysCode = curAtt
+      ? (curAtt.system === "Attanal" ? "attanal" : (curAtt.system === "Darajaviy" ? "darajaviy" : "cefr"))
+      : "cefr";
+
+    const bookSel = document.getElementById("bookSelect");
+    const lessonSel = document.getElementById("lessonSelect");
+    const bName = bookSel ? bookSel.value : "";
+    const lName = lessonSel ? lessonSel.value : "";
+
+    // 1. O'qish bo'limi: barcha qismlardagi (1-qism .. 5-qism) barcha savollarni sanash
+    if (curAtt && curAtt.sectionKey === "oqish") {
+      const exam = findMatchedLessonExam(window.OQISH_LESSONS, sysCode, bName, lName);
+      if (exam && Array.isArray(exam.parts)) {
+        const allQs = [];
+        exam.parts.forEach(part => {
+          (part.questions || []).forEach(q => allQs.push(q.num));
+        });
+        if (allQs.length > 0) {
+          try {
+            const store = JSON.parse(localStorage.getItem("arab_oqish_results_v2_" + uLogin) || "{}");
+            const entryKey = Object.keys(store).find(k => k.startsWith(sysCode + "__"));
+            const ansMap = (entryKey && store[entryKey] && store[entryKey].answers) || {};
+            let missing = 0;
+            allQs.forEach(num => {
+              const val = ansMap[num];
+              if (val === undefined || val === null || String(val).trim() === "") {
+                missing++;
+              }
+            });
+            return missing;
+          } catch (e) {}
+        }
+      }
+    }
+
+    // 2. Tinglash imtihon bo'limi: barcha qismlardagi barcha savollarni sanash
+    if (curAtt && curAtt.sectionKey === "tinglash" && sysCode !== "darajaviy") {
+      const exam = findMatchedLessonExam(window.EXAM_TINGLASH_LESSONS, sysCode, bName, lName);
+      if (exam && Array.isArray(exam.parts)) {
+        const allQs = [];
+        exam.parts.forEach(part => {
+          (part.questions || []).forEach(q => allQs.push(q.num));
+        });
+        if (allQs.length > 0) {
+          try {
+            const store = JSON.parse(localStorage.getItem("exam_tinglash_results_v3_" + uLogin) || "{}");
+            const entryKey = Object.keys(store).find(k => k.startsWith(sysCode + "__"));
+            const ansMap = (entryKey && store[entryKey] && store[entryKey].answers) || {};
+            let missing = 0;
+            allQs.forEach(num => {
+              const val = ansMap[num];
+              if (val === undefined || val === null || String(val).trim() === "") {
+                missing++;
+              }
+            });
+            return missing;
+          } catch (e) {}
+        }
+      }
+    }
+
+    // 3. Grammatika bo'limi: barcha qismlardagi barcha savollarni sanash
+    if (curAtt && curAtt.sectionKey === "grammatika") {
+      const exam = findMatchedLessonExam(window.GRAMMATIKA_LESSONS, sysCode, bName, lName);
+      if (exam && Array.isArray(exam.parts)) {
+        const allQs = [];
+        exam.parts.forEach(part => {
+          (part.questions || []).forEach(q => allQs.push(q.num));
+        });
+        if (allQs.length > 0) {
+          try {
+            const store = JSON.parse(localStorage.getItem("grammatika_results_v2_" + uLogin) || "{}");
+            const entryKey = Object.keys(store).find(k => k.startsWith(sysCode + "__"));
+            const ansMap = (entryKey && store[entryKey] && store[entryKey].answers) || {};
+            let missing = 0;
+            allQs.forEach(num => {
+              const val = ansMap[num];
+              if (val === undefined || val === null || String(val).trim() === "") {
+                missing++;
+              }
+            });
+            return missing;
+          } catch (e) {}
+        }
+      }
+    }
+
+    // 4. Yozuv bo'limi: 1-qism va 2-qism matnlarini tekshirish
+    if (curAtt && curAtt.sectionKey === "yozish") {
+      try {
+        const store = JSON.parse(localStorage.getItem("yozish_state_v3_" + uLogin) || "{}");
+        const firstEntry = Object.values(store)[0] || {};
+        const texts = firstEntry.texts || {};
+        let missing = 0;
+        if (!String(texts.p1 || "").trim()) missing++;
+        if (!String(texts.p2 || "").trim()) missing++;
+        return missing;
+      } catch (e) {}
+    }
+
+    // 5. Gapirish bo'limi: barcha qismlardagi javoblarni tekshirish
+    if (curAtt && curAtt.sectionKey === "gapirish") {
+      const exam = findMatchedLessonExam(window.GAPIRISH_LESSONS, sysCode, bName, lName);
+      if (exam && exam.part1) {
+        try {
+          const store = JSON.parse(localStorage.getItem("gapirish_state_v3_" + uLogin) || "{}");
+          const firstEntry = Object.values(store)[0] || {};
+          const ansMap = firstEntry.answers || {};
+          const keys = [];
+          (exam.part1.sub1 || []).forEach((_, i) => keys.push("p1_1_" + i));
+          (exam.part1.sub2 || []).forEach((_, i) => keys.push("p1_2_" + i));
+          if (exam.part2) keys.push("p2_monologue");
+          if (exam.part3) keys.push("p3_discussion");
+          let missing = 0;
+          keys.forEach(k => {
+            if (!String(ansMap[k] || "").trim()) missing++;
+          });
+          return missing;
+        } catch (e) {}
+      }
+    }
+
+    // Zaxira usul: joriy bo'lim DOM elementlari bo'yicha sanash
     const secEl = document.getElementById(secId);
     if (!secEl) return 0;
     let unanswered = 0;
@@ -1187,7 +1331,7 @@
           <h2 style="margin:0 0 10px;font-size:22px;font-weight:900;color:#dc2626;">VAQTINGIZ TUGADI!</h2>
           <p style="margin:0 0 20px;font-size:15.5px;line-height:1.65;color:#1e293b;">
             ${unansweredCount > 0
-              ? `Siz <b>${unansweredCount} ta</b> savolni yechmadingiz va ajratilgan vaqtingiz tugadi. Hozirgacha belgilangan javoblaringiz avtomatik saqlanib, bo‘lim yopilmoqda.`
+              ? `Siz bo‘limdagi <b>${unansweredCount} ta</b> savolni yechmadingiz va ajratilgan vaqtingiz tugadi. Hozirgacha belgilangan javoblaringiz avtomatik saqlanib, bo‘lim yopilmoqda.`
               : `Ajratilgan vaqtingiz tugadi. Barcha javoblaringiz avtomatik saqlanmoqda.`}
           </p>
           <button type="button" id="timeoutConfirmExitBtn"
@@ -1208,7 +1352,7 @@
         <div style="font-size:50px;margin-bottom:8px;">⚠️</div>
         <h2 style="margin:0 0 10px;font-size:21px;font-weight:900;color:#b45309;">QATʼIY OGOHLANTIRISH!</h2>
         <p style="margin:0 0 12px;font-size:15.5px;line-height:1.65;color:#1e293b;">
-          Siz testni oxirigacha yechmadingiz (<b>${unansweredCount} ta</b> savol javobsiz qolgan).
+          Siz bu bo‘limdagi barcha savollarni oxirigacha yechmadingiz (<b>${unansweredCount} ta</b> savol javobsiz qolgan).
         </p>
         <p style="margin:0 0 22px;font-size:14px;color:#dc2626;font-weight:700;">
           Testdan chiqishga ishonchingiz komilmi? Chiqqaningizdan so‘ng bu bo‘lim yopiladi va qayta kira olmaysiz!
@@ -1314,7 +1458,7 @@
     `;
 
     document.getElementById("bottomFinishExamBtn").onclick = () => {
-      const unanswered = countUnansweredQuestions(att.secId);
+      const unanswered = countUnansweredQuestions(att.secId, att);
       if (unanswered > 0) {
         showExamExitWarningModal(unanswered, false);
       } else {
@@ -1454,7 +1598,7 @@
 
       if (cur.remainingSec <= 0) {
         clearInterval(timerInterval);
-        const unanswered = countUnansweredQuestions(cur.secId);
+        const unanswered = countUnansweredQuestions(cur.secId, cur);
         showExamExitWarningModal(unanswered, true);
       }
     }, 1000);
