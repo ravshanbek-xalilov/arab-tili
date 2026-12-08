@@ -1,5 +1,5 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwXcwC3_R6RibyjU-hvwXifEwzT4vAp843YEndU9lY0lH8I7oewkJKHrQvABj2N8aVK/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwbYhFNGQuIgM73AmEog8X8_cd8n3c-SveIKiawGILLI_8p-1WN9DMXMBvhXWUZe0Bk/exec";
 
   const SESSION_KEY = "arab_exam_session_v20";
   const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
@@ -419,7 +419,7 @@
 
         if (exam && Array.isArray(exam.parts)) {
           exam.parts.forEach(part => {
-            lines.push(`=== ${part.title} ===`);
+            lines.push(`【${part.title}】`);
             (part.questions || []).forEach(q => {
               const userVal = ansMap[q.num] !== undefined ? String(ansMap[q.num]) : "(Belgilanmagan)";
               const isOk = String(userVal) === String(q.answer);
@@ -450,7 +450,7 @@
 
         if (exam && Array.isArray(exam.parts)) {
           exam.parts.forEach(part => {
-            lines.push(`=== ${part.title} ===`);
+            lines.push(`【${part.title}】`);
             (part.questions || []).forEach(q => {
               const userVal = ansMap[q.num] !== undefined ? String(ansMap[q.num]) : "(Belgilanmagan)";
               const isOk = String(userVal) === String(q.answer);
@@ -480,7 +480,7 @@
 
         if (exam && Array.isArray(exam.parts)) {
           exam.parts.forEach(part => {
-            lines.push(`=== ${part.title} ===`);
+            lines.push(`【${part.title}】`);
             (part.questions || []).forEach(q => {
               const userVal = ansMap[q.num] !== undefined ? String(ansMap[q.num]) : "(Belgilanmagan)";
               const isOk = String(userVal) === String(q.answer);
@@ -1874,13 +1874,15 @@
       document.body.appendChild(modal);
     }
 
-    const allLogins = Array.from(new Set(
-      ["Milliy CEFR", "Attanal", "Darajaviy"].flatMap(s => (studentsBySys[s] || []).map(x => x.login))
-    ));
+    function getAllStudentLogins() {
+      return Array.from(new Set(
+        ["Milliy CEFR", "Attanal", "Darajaviy"].flatMap(s => (studentsBySys[s] || []).map(x => x.login))
+      ));
+    }
 
     let activePanelTab = initialTab || "retake";
     let retakeSys = "Milliy CEFR";
-    let retakeStudent = allLogins[0] || "";
+    let retakeStudent = getAllStudentLogins()[0] || "";
     let resTableSys = "Milliy CEFR";
 
     function getStudentObj(sysKey, login) {
@@ -1898,6 +1900,11 @@
     }
 
     function renderPanel() {
+      const allLogins = getAllStudentLogins();
+      if (allLogins.length && !allLogins.includes(retakeStudent)) {
+        retakeStudent = allLogins[0];
+      }
+
       const tabStyle = (t) => activePanelTab === t
         ? "background:#0f766e;color:#fff;border:1.5px solid #0f766e;"
         : "background:#f8fafc;color:#1e293b;border:1.5px solid #cbd5e1;";
@@ -1958,6 +1965,7 @@
       if (activePanelTab === "settings") {
         const backupAdmins = sess.backupAdmins || [];
         const curScale = Number(localStorage.getItem(FONT_SIZE_KEY) || 100);
+        const curHarakat = isGlobalHarakatOn(sess);
         tabContentHtml = `
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:12px 14px;margin-bottom:12px;">
             <div>
@@ -1985,8 +1993,8 @@
               <div style="font-size:12.5px;color:#047857;">Barcha o‘quvchi va bo‘limlarda harakatlarni yoqish yoki o‘chirish</div>
             </div>
             <button type="button" id="admToggleHarakatBtn"
-              style="padding:8px 15px;border:none;border-radius:9px;font-size:13.5px;font-weight:900;cursor:pointer;background:${harakatOn ? "#16a34a" : "#64748b"};color:#fff;">
-              ${harakatOn ? "✅ Yoniq" : "⭕ O‘chiq"}
+              style="padding:8px 15px;border:none;border-radius:9px;font-size:13.5px;font-weight:900;cursor:pointer;background:${curHarakat ? "#16a34a" : "#64748b"};color:#fff;">
+              ${curHarakat ? "✅ Yoniq" : "⭕ O‘chiq"}
             </button>
           </div>
 
@@ -2029,6 +2037,15 @@
         const list = studentsBySys[resTableSys] || [];
         const maxTot = resTableSys === "Milliy CEFR" ? 300 : 500;
         tabContentHtml = `
+          <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px;margin-bottom:12px;">
+            <div style="font-size:13px;font-weight:900;color:#0f172a;margin-bottom:7px;">➕ Yangi o‘quvchi qo‘shish:</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:7px;">
+              <input type="text" id="newStudentLoginInp" placeholder="Ism (Login)" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
+              <input type="text" id="newStudentPassInp" placeholder="Parol (Yil)" inputmode="numeric" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
+              <button type="button" id="addStudentBtn" style="padding:8px 12px;border:none;border-radius:8px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;">+ Qo‘shish</button>
+            </div>
+          </div>
+
           <div style="display:flex;gap:6px;margin-bottom:10px;">
             <button type="button" class="adm-res-sys-btn" data-rsys="Milliy CEFR" style="flex:1;padding:8px;border-radius:8px;font-weight:800;cursor:pointer;${resTableSys === "Milliy CEFR" ? "background:#0f766e;color:#fff;border:none;" : "background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;"}">Milliy CEFR</button>
             <button type="button" class="adm-res-sys-btn" data-rsys="Attanal" style="flex:1;padding:8px;border-radius:8px;font-weight:800;cursor:pointer;${resTableSys === "Attanal" ? "background:#0f766e;color:#fff;border:none;" : "background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;"}">Attanal</button>
@@ -2047,6 +2064,7 @@
                   ${resTableSys !== "Milliy CEFR" ? `<th style="padding:8px;">Gr</th>` : ""}
                   <th style="padding:8px;">Jami</th>
                   <th style="padding:8px;">Daraja</th>
+                  <th style="padding:8px;">Amal</th>
                 </tr>
               </thead>
               <tbody>
@@ -2054,7 +2072,7 @@
                   const earned = getEarnedLevelInfo(resTableSys, st);
                   return `
                     <tr style="border-bottom:1px solid #e2e8f0;">
-                      <td style="padding:8px;font-weight:800;color:#0f172a;">${String(st.login || "").toUpperCase()}</td>
+                      <td style="padding:8px;font-weight:800;color:#0f172a;">${String(st.displayName || st.login || "").toUpperCase()}</td>
                       <td style="padding:8px;">${st.oqish || 0}</td>
                       <td style="padding:8px;">${st.tinglash || 0}</td>
                       <td style="padding:8px;">${st.gapirish || 0}</td>
@@ -2062,6 +2080,10 @@
                       ${resTableSys !== "Milliy CEFR" ? `<td style="padding:8px;">${st.grammatika || 0}</td>` : ""}
                       <td style="padding:8px;font-weight:900;color:#0f766e;">${st.total || 0}/${maxTot}</td>
                       <td style="padding:8px;font-weight:800;">${earned.label}</td>
+                      <td style="padding:8px;">
+                        <button type="button" class="del-student-row-btn" data-stulogin="${st.login}"
+                          style="border:none;background:#fee2e2;color:#dc2626;padding:4px 8px;border-radius:6px;font-weight:800;cursor:pointer;">🗑️</button>
+                      </td>
                     </tr>
                   `;
                 }).join("")}
@@ -2180,22 +2202,24 @@
 
       const harBtn = document.getElementById("admToggleHarakatBtn");
       if (harBtn) {
-        harBtn.onclick = async () => {
+        harBtn.onclick = () => {
           const nextVal = isGlobalHarakatOn(sess) ? "0" : "1";
           localStorage.setItem(HARAKAT_ADMIN_KEY, nextVal);
           sess.settings = sess.settings || {};
           sess.settings.default_harakat = nextVal;
           setSession(sess);
-          syncModuleHarakatToGlobal(sess);
-          renderPanel();
-          try {
-            await apiCall({
-              action: "save_settings",
-              login: sess.login,
-              password: sess.password,
-              settings: sess.settings
-            });
-          } catch (e) {}
+
+          const isOn = nextVal === "1";
+          harBtn.style.background = isOn ? "#16a34a" : "#64748b";
+          harBtn.textContent = isOn ? "✅ Yoniq" : "⭕ O‘chiq";
+
+          setTimeout(() => syncModuleHarakatToGlobal(sess), 10);
+          apiCall({
+            action: "save_settings",
+            login: sess.login,
+            password: sess.password,
+            settings: sess.settings
+          }).catch(() => {});
         };
       }
 
@@ -2274,6 +2298,57 @@
 
       modal.querySelectorAll(".adm-res-sys-btn").forEach(b => {
         b.onclick = () => { resTableSys = b.dataset.rsys; renderPanel(); };
+      });
+
+      const addStuBtn = document.getElementById("addStudentBtn");
+      if (addStuBtn) {
+        addStuBtn.onclick = async () => {
+          const l = (document.getElementById("newStudentLoginInp").value || "").trim();
+          const p = (document.getElementById("newStudentPassInp").value || "").replace(/\D/g, "").trim();
+          if (!l || !p) {
+            alert("O‘quvchi ismi va parolini kiriting.");
+            return;
+          }
+          addStuBtn.disabled = true;
+          addStuBtn.textContent = "⏳...";
+          const res = await apiCall({
+            action: "add_student",
+            login: sess.login,
+            password: sess.password,
+            studentLogin: l,
+            studentPassword: p
+          });
+          if (res && res.ok) {
+            sess.allStudents = res.allStudents || {};
+            Object.assign(studentsBySys, sess.allStudents);
+            setSession(sess);
+            renderPanel();
+          } else {
+            alert((res && res.error) || "Xatolik yuz berdi.");
+            addStuBtn.disabled = false;
+            addStuBtn.textContent = "+ Qo‘shish";
+          }
+        };
+      }
+
+      modal.querySelectorAll(".del-student-row-btn").forEach(b => {
+        b.onclick = async () => {
+          const targetStu = b.dataset.stulogin;
+          if (!nativeConfirm(`${targetStu.toUpperCase()} ismli o‘quvchini barcha jadvallardan o‘chirmoqchimisiz?`)) return;
+          b.disabled = true;
+          const res = await apiCall({
+            action: "remove_student",
+            login: sess.login,
+            password: sess.password,
+            studentLogin: targetStu
+          });
+          if (res && res.ok) {
+            sess.allStudents = res.allStudents || {};
+            Object.assign(studentsBySys, sess.allStudents);
+            setSession(sess);
+            renderPanel();
+          }
+        };
       });
     }
 
