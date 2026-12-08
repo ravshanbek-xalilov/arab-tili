@@ -34,8 +34,165 @@
       font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
     }
 
-    aside, .topbar, .level-bar-card {
+    .topbar { display: none !important; }
+
+    /* O'quvchi rejimida barcha admin boshqaruv elementlarini qat'iy yashirish */
+    body:not(.role-admin) #adminStudioShell,
+    body:not(.role-admin) .admin-only,
+    body:not(.role-admin) #sec-sozlamalar,
+    body:not(.role-admin) #manageModal {
       display: none !important;
+    }
+
+    /* ADMIN BOSHQARUV MARKAZI (Faqat role-admin uchun) */
+    #adminStudioShell {
+      background: #ffffff;
+      border-bottom: 2px solid #cbd5e1;
+      padding: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+    .adm-shell-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .adm-shell-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 12px;
+    }
+    .adm-shell-badge {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      color: #facc15;
+    }
+    .adm-top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .adm-top-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .adm-sys-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+    .sys-btn {
+      padding: 9px 8px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+    }
+    .sys-btn.active {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+    .level-bar-card {
+      display: none;
+      background: #f0fdfa;
+      border: 1.5px solid #99f6e4;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .level-bar-card.visible {
+      display: block;
+    }
+    #darajaLevelPills {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .lvl-btn {
+      padding: 7px 4px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .lvl-btn.active {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
+    .nav-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .nav-item {
+      padding: 8px 11px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      background: #f8fafc;
+      color: #1e293b;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .nav-item.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .nav-item.hidden-by-sys {
+      display: none !important;
+    }
+    .adm-selectors-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .select-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .select-row select {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .adm-manage-trigger {
+      padding: 8px 10px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
     }
 
     main {
@@ -123,7 +280,6 @@
       gap: 8px !important;
     }
 
-    /* Ichki test kartochkalari va tugmalari telefonda qirqilmasligi uchun */
     .section-view button {
       height: auto !important;
       min-height: 40px;
@@ -142,7 +298,6 @@
       max-width: 100% !important;
     }
 
-    /* Qismlar (1-qism, 2-qism...) tugmalarini bir tekis panjaraga solish */
     .section-view [class*="part-tabs"],
     .section-view [class*="parts-bar"],
     .section-view [class*="tab-row"] {
@@ -158,48 +313,112 @@
       justify-content: space-between !important;
       margin: 0 !important;
     }
+
+    /* Kitob va dars boshqaruv modali (Admin) */
+    #manageModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 10050;
+    }
+    #manageModal.open {
+      display: flex;
+    }
+    .manage-modal-card {
+      background: #ffffff;
+      border-radius: 18px;
+      max-width: 410px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .modal-tabs-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin: 12px 0;
+    }
+    .modal-tab {
+      padding: 8px 6px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 9px;
+      background: #f8fafc;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .modal-tab.active {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0f766e;
+    }
   </style>
 </head>
-<body>
-  <aside style="display:none;">
-    <div class="brand"></div>
-    <div class="system-switcher">
-      <button type="button" class="sys-btn active" data-sys="cefr">Milliy CEFR</button>
-      <button type="button" class="sys-btn" data-sys="attanal">Attanal</button>
-      <button type="button" class="sys-btn" data-sys="darajaviy">Darajaviy</button>
+<body class="role-student">
+  <!-- ADMIN BOSHQARUV MARKAZI (Faqat Admin kirganda ochiladi, Admin test topshirmaydi) -->
+  <header id="adminStudioShell" class="admin-only">
+    <div class="adm-shell-inner">
+      <div class="adm-shell-top">
+        <span class="adm-shell-badge" id="adminShellTitle">🛡️ ADMIN BOSHQARUV MARKAZI</span>
+        <div class="adm-top-actions">
+          <button type="button" id="studioToggleHarakatBtn" class="adm-top-btn" style="background:#16a34a;color:#fff;">✍️ Harakatlar: Yoniq</button>
+          <button type="button" id="studioOpenAiReviewBtn" class="adm-top-btn" style="background:#0284c7;color:#fff;">🤖 O‘quvchi javobi AI tahlil</button>
+          <button type="button" id="studioOpenAdminPanelBtn" class="adm-top-btn" style="background:#facc15;color:#0f172a;">⚙️ Admin Panel</button>
+          <button type="button" id="studioLogoutBtn" class="adm-top-btn" style="background:rgba(255,255,255,0.18);color:#fff;">Chiqish</button>
+        </div>
+      </div>
+
+      <div class="adm-sys-row">
+        <button type="button" class="sys-btn active" data-sys="cefr">🇺🇿 Milliy CEFR</button>
+        <button type="button" class="sys-btn" data-sys="attanal">🇸🇦 Attanal</button>
+        <button type="button" class="sys-btn" data-sys="darajaviy">🎯 Darajaviy</button>
+      </div>
+
+      <div class="level-bar-card" id="darajaLevelBar">
+        <span id="selectedBookLabel" style="display:none;"></span>
+        <span id="selectedLessonLabel" style="display:none;"></span>
+        <div id="darajaLevelPills">
+          <button type="button" class="lvl-btn active" data-lvl="A1">A1</button>
+          <button type="button" class="lvl-btn" data-lvl="A2">A2</button>
+          <button type="button" class="lvl-btn" data-lvl="B1">B1</button>
+          <button type="button" class="lvl-btn" data-lvl="B2">B2</button>
+          <button type="button" class="lvl-btn" data-lvl="C1">C1</button>
+          <button type="button" class="lvl-btn" data-lvl="C2">C2</button>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button type="button" class="nav-item" data-sys-group="all" data-tab="tarjima">📖 O‘qish</button>
+        <button type="button" class="nav-item" data-sys-group="all" data-tab="tinglash">🎧 Tinglash</button>
+        <button type="button" class="nav-item" data-sys-group="all" data-tab="gapirish">🎙️ Gapirish</button>
+        <button type="button" class="nav-item" data-sys-group="all" data-tab="kitaba">✍️ Yozuv</button>
+        <button type="button" class="nav-item" data-sys-group="grammatika" data-tab="grammatika">📐 Grammatika</button>
+        <button type="button" class="nav-item" data-sys-group="all" data-tab="lugat" id="navVocabBtn">📚 <span id="navVocabTitle">Lug‘atlar</span></button>
+        <button type="button" class="nav-item" data-sys-group="all" data-tab="sozlamalar">🔑 AI Kalitlar</button>
+      </nav>
+
+      <div class="adm-selectors-grid">
+        <div class="select-row">
+          <select id="bookSelect" aria-label="Kitob tanlash"></select>
+          <button type="button" id="manageBookBtn" class="adm-manage-trigger">📚 Kitob</button>
+        </div>
+        <div class="select-row">
+          <select id="lessonSelect" aria-label="Dars tanlash"></select>
+          <button type="button" id="manageLessonBtn" class="adm-manage-trigger">📑 Dars</button>
+        </div>
+      </div>
     </div>
-    <select id="bookSelect"></select>
-    <button type="button" id="manageBookBtn"></button>
-    <select id="lessonSelect"></select>
-    <button type="button" id="manageLessonBtn"></button>
-    <nav class="nav-list">
-      <button type="button" class="nav-item" data-tab="tarjima"></button>
-      <button type="button" class="nav-item" data-tab="tinglash"></button>
-      <button type="button" class="nav-item" data-tab="gapirish"></button>
-      <button type="button" class="nav-item" data-tab="kitaba"></button>
-      <button type="button" class="nav-item" data-tab="grammatika"></button>
-      <button type="button" class="nav-item" data-tab="lugat" id="navVocabBtn"><span id="navVocabTitle"></span></button>
-      <button type="button" class="nav-item active" data-tab="sozlamalar"></button>
-    </nav>
-  </aside>
+  </header>
 
   <main>
     <div class="topbar" style="display:none;">
       <h1 id="pageTitle"></h1>
       <span id="aiStatusBadge"></span>
-    </div>
-
-    <div class="level-bar-card" id="darajaLevelBar" style="display:none;">
-      <span id="selectedBookLabel"></span>
-      <span id="selectedLessonLabel"></span>
-      <div id="darajaLevelPills">
-        <button type="button" class="lvl-btn active" data-lvl="A1">A1</button>
-        <button type="button" class="lvl-btn" data-lvl="A2">A2</button>
-        <button type="button" class="lvl-btn" data-lvl="B1">B1</button>
-        <button type="button" class="lvl-btn" data-lvl="B2">B2</button>
-        <button type="button" class="lvl-btn" data-lvl="C1">C1</button>
-        <button type="button" class="lvl-btn" data-lvl="C2">C2</button>
-      </div>
     </div>
 
     <div id="sec-tarjima" class="section-view"><div id="oqishApp"></div></div>
@@ -214,11 +433,11 @@
       <div id="lugatApp"></div>
     </div>
 
-    <div id="sec-sozlamalar" class="section-view">
+    <div id="sec-sozlamalar" class="section-view admin-only">
       <div class="card" id="aiSettingsCard">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;">Bepul AI ulanishlari</h3>
-          <button type="button" id="backFromAiSettingsBtn" class="btn-ghost">← Ortga</button>
+          <h3 style="margin:0;">🤖 Bepul AI ulanishlari (Admin)</h3>
+          <button type="button" id="backFromAiSettingsBtn" class="btn-ghost">← Bo‘limlarga</button>
         </div>
         <label class="field-label" for="activeAiSelect">Faol AI tanlash:</label>
         <select id="activeAiSelect" class="field-input">
@@ -249,18 +468,29 @@
     </div>
   </main>
 
-  <div id="manageModal" style="display:none;">
-    <span id="manageModalTitle"></span>
-    <div id="manageInputWrap"><input type="text" id="manageInput" /></div>
-    <p id="manageDeleteMsg"></p>
-    <div id="manageError"></div>
-    <button type="button" id="manageCancelBtn"></button>
-    <button type="button" id="manageConfirmBtn"></button>
+  <div id="manageModal" class="admin-only">
+    <div class="manage-modal-card">
+      <h3 id="manageModalTitle" style="margin:0;font-size:18px;font-weight:900;color:#0f172a;"></h3>
+      <div class="modal-tabs-row">
+        <button type="button" class="modal-tab active" data-mode="add">➕ Qo‘shish</button>
+        <button type="button" class="modal-tab" data-mode="edit">✏️ Nomlash</button>
+        <button type="button" class="modal-tab" data-mode="delete">🗑️ O‘chirish</button>
+      </div>
+      <div id="manageInputWrap">
+        <input type="text" id="manageInput" class="field-input" placeholder="Nomini kiriting..." />
+      </div>
+      <p id="manageDeleteMsg" style="display:none;color:#dc2626;font-size:14px;margin:10px 0;"></p>
+      <div id="manageError" style="display:none;color:#dc2626;font-size:13px;font-weight:700;margin-top:8px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button type="button" id="manageCancelBtn" class="btn-ghost">Bekor qilish</button>
+        <button type="button" id="manageConfirmBtn" class="btn-primary">Saqlash</button>
+      </div>
+    </div>
   </div>
 
-  <script src="modules/ai.js?v=2"></script>
-  <script src="app.js?v=2"></script>
-  <script src="modules/student_auth.js?v=2"></script>
+  <script src="modules/ai.js?v=4"></script>
+  <script src="app.js?v=4"></script>
+  <script src="modules/student_auth.js?v=4"></script>
   <script>
   (function () {
     function syncGroqKey() {
