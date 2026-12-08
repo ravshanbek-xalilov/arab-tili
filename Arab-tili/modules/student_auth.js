@@ -1,5 +1,5 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwlswg5d9gTOsIv0LZCnynxZoovqXJRr3JNHjY5y7BzTQel04q67M3IAwclxmUo91mA/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwbYhFNGQuIgM73AmEog8X8_cd8n3c-SveIKiawGILLI_8p-1WN9DMXMBvhXWUZe0Bk/exec";
 
   const SESSION_KEY = "arab_exam_session_v20";
   const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
