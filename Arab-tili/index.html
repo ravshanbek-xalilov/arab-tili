@@ -20,8 +20,11 @@
     }
 
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      max-width: 100%;
+      overflow-x: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -31,7 +34,6 @@
       font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
     }
 
-    /* Chap menyu va ortiqcha panellar butunlay olib tashlandi */
     aside, .topbar, .level-bar-card {
       display: none !important;
     }
@@ -39,7 +41,7 @@
     main {
       max-width: 920px;
       margin: 0 auto;
-      padding: 14px 16px 40px;
+      padding: 14px 12px 40px;
       width: 100%;
     }
 
@@ -82,10 +84,38 @@
 
     .section-view { display: none; }
     .section-view.active { display: block; }
+
+    /* Yuqori sarlavha va taymer paneli */
+    #activeExamTopBar {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 9px !important;
+    }
+    #activeExamTopBar > div:first-child {
+      width: 100% !important;
+      text-align: center !important;
+    }
+    #activeExamTopBar > div:first-child > div:first-child {
+      text-transform: uppercase !important;
+      font-size: 21px !important;
+      font-weight: 900 !important;
+      letter-spacing: 0.6px !important;
+    }
+    #activeExamTopBar > div:first-child > div[lang="ar"] {
+      font-size: 23px !important;
+      font-weight: 800 !important;
+    }
+    #activeExamTopBar > div:last-child {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      width: 100% !important;
+      gap: 8px !important;
+    }
   </style>
 </head>
 <body>
-  <!-- app.js funksiyalari xatosiz ishlashi uchun yashirin tayanch elementlar -->
   <aside style="display:none;">
     <div class="brand"></div>
     <div class="system-switcher">
@@ -183,9 +213,14 @@
     <button type="button" id="manageConfirmBtn"></button>
   </div>
 
-  <script src="modules/ai.js?v=150"></script>
-  <script src="app.js?v=11"></script>
-  <script src="modules/student_auth.js?v=23"></script>
+  <script>
+    (function() {
+      var v = Date.now();
+      document.write('<script src="modules/ai.js?v=' + v + '"><\/script>');
+      document.write('<script src="app.js?v=' + v + '"><\/script>');
+      document.write('<script src="modules/student_auth.js?v=' + v + '"><\/script>');
+    })();
+  </script>
   <script>
   (function () {
     function syncGroqKey() {
