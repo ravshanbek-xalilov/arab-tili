@@ -7,7 +7,7 @@
       name: "Milliy CEFR strategiyasi",
       examDurationMinutes: 35,
       maxScore: 75,
-      audioPlaysLimit: 2,
+      audioPlaysLimit: 1,
       thresholds: [
         { minPercent: 86, level: "C1 (Yuqori daraja)" },
         { minPercent: 65, level: "B2 (Mustaqil foydalanuvchi)" },
@@ -18,7 +18,7 @@
     },
     attanal: {
       name: "Attanal al-Arobiy strategiyasi",
-      examDurationMinutes: 30,
+      examDurationMinutes: 35,
       maxScore: 100,
       audioPlaysLimit: 2,
       thresholds: [
@@ -37,11 +37,39 @@
     { val: "NI", label: "لَا مَعْلُومَاتَ (Berilmagan)" }
   ];
 
-  const STORAGE_KEY = "exam_tinglash_results_v2";
+  const STORAGE_PREFIX = "exam_tinglash_results_v3_";
   const DB_NAME = "exam_tinglash_audio_db";
   const STORE_NAME = "audios";
   let currentAudioUrl = null;
   let timerInterval = null;
+
+  function getUserStorageKey() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      if (sess && sess.login) {
+        return STORAGE_PREFIX + String(sess.login).trim().toLowerCase();
+      }
+    } catch (e) {}
+    return STORAGE_PREFIX + "guest";
+  }
+
+  function isAdminUser() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      return !!(sess && sess.isAdmin);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasActiveExamAttempt() {
+    try {
+      const att = JSON.parse(localStorage.getItem("arab_active_attempt_v20") || "null");
+      return !!(att && att.sectionKey === "tinglash");
+    } catch (e) {
+      return false;
+    }
+  }
 
   function openAudioDB() {
     return new Promise((resolve, reject) => {
@@ -87,14 +115,12 @@
   }
 
   function loadAllResults() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+    try { return JSON.parse(localStorage.getItem(getUserStorageKey())) || {}; }
     catch { return {}; }
   }
 
-  function saveResult(key, data) {
-    const all = loadAllResults();
-    all[key] = data;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  function saveAllResults(obj) {
+    localStorage.setItem(getUserStorageKey(), JSON.stringify(obj));
   }
 
   function findListeningExam(sysMode, bookName, lessonName) {
@@ -154,15 +180,34 @@
 
     const storageKey = `${sysMode}__${bookName.trim().toLowerCase()}__${lessonName.trim().toLowerCase()}`;
     const allQuestions = collectQuestions(exam.parts);
-    const saved = loadAllResults()[storageKey];
+    const allSaved = loadAllResults();
+    let saved = allSaved[storageKey];
 
+    // Yangi faol imtihon boshlanganda avvalgi yakunlangan holatni tozalash
+    if (saved && saved.submitted && hasActiveExamAttempt()) {
+      delete allSaved[storageKey];
+      saveAllResults(allSaved);
+      saved = null;
+    }
+
+    const isAdmin = isAdminUser();
     let activePart = 0;
     let showTashkil = true;
     let fontSize = 1.2;
     let userAnswers = (saved && saved.answers) ? saved.answers : {};
-    let isSubmitted = !!(saved && saved.answers);
+    let isSubmitted = Boolean(saved && saved.submitted && !hasActiveExamAttempt());
     let showTranscript = false;
     let secondsLeft = (exam.durationMinutes || strategy.examDurationMinutes) * 60;
+
+    function persistProgress(submittedFlag) {
+      const all = loadAllResults();
+      all[storageKey] = {
+        answers: userAnswers,
+        submitted: !!submittedFlag,
+        date: Date.now()
+      };
+      saveAllResults(all);
+    }
 
     // Doimiy skelet: audio pleyer javob belgilanganda qayta chizilmaydi va uzilmaydi
     containerEl.innerHTML = `
@@ -174,11 +219,11 @@
           <div id="et-instruction-slot"></div>
           <div class="t-audio-box">
             <div class="t-audio-upload-row">
-              <label class="t-upload-label">
+              <label class="t-upload-label" style="${isAdmin ? "" : "display:none;"}">
                 <span id="et-upload-text">🎧 1-qism audiosini yuklash (.mp3)</span>
                 <input type="file" id="et-audio-file" accept="audio/*" style="display:none">
               </label>
-              <span class="t-upload-status" id="et-audio-status">Audio tanlanmagan (Standart: ${strategy.audioPlaysLimit} marta tinglash)</span>
+              <span class="t-upload-status" id="et-audio-status">Standart: ${strategy.audioPlaysLimit} marta tinglash</span>
             </div>
             <audio id="et-audio-el" controls></audio>
           </div>
@@ -196,7 +241,6 @@
           timerInterval = null;
           return;
         }
-        // Boshqa bo'limga o'tilganda taymer vaqtincha to'xtab turadi
         const sec = document.getElementById("sec-tinglash");
         if (sec && !sec.classList.contains("active")) return;
 
@@ -210,7 +254,7 @@
           clearInterval(timerInterval);
           timerInterval = null;
           isSubmitted = true;
-          saveResult(storageKey, { answers: userAnswers, date: Date.now() });
+          persistProgress(true);
           renderDynamic();
         }
       }, 1000);
@@ -233,14 +277,14 @@
       const audioEl = document.getElementById("et-audio-el");
       const statusEl = document.getElementById("et-audio-status");
       const uploadTextEl = document.getElementById("et-upload-text");
-      if (!fileInp || !audioEl) return;
+      if (!audioEl) return;
 
       if (uploadTextEl) {
         uploadTextEl.textContent = `🎧 ${partIdx + 1}-qism audiosini yuklash (.mp3)`;
       }
 
       audioEl.pause();
-      fileInp.value = "";
+      if (fileInp) fileInp.value = "";
 
       if (currentAudioUrl) {
         URL.revokeObjectURL(currentAudioUrl);
@@ -250,7 +294,7 @@
       const partData = exam.parts[partIdx];
       if (partData && partData.audioUrl) {
         audioEl.src = partData.audioUrl;
-        statusEl.textContent = "Dars audiosi ulangan ✓";
+        statusEl.textContent = `Audio tayyor ✓ (Maksimal: ${strategy.audioPlaysLimit} marta tinglash)`;
       } else {
         const audioKey = `${storageKey}_part_${partIdx}`;
         let blob = null;
@@ -262,25 +306,29 @@
         if (blob) {
           currentAudioUrl = URL.createObjectURL(blob);
           audioEl.src = currentAudioUrl;
-          statusEl.textContent = "Saqlangan audio tayyor ✓";
+          statusEl.textContent = `Audio tayyor ✓ (Maksimal: ${strategy.audioPlaysLimit} marta tinglash)`;
         } else {
           audioEl.removeAttribute("src");
           audioEl.load();
-          statusEl.textContent = `Audio tanlanmagan (Standart: ${strategy.audioPlaysLimit} marta tinglash)`;
+          statusEl.textContent = isAdmin
+            ? `Audio tanlanmagan (Standart: ${strategy.audioPlaysLimit} marta tinglash)`
+            : `Audio fayli biriktirilmagan (Standart: ${strategy.audioPlaysLimit} marta tinglash)`;
         }
       }
 
-      fileInp.onchange = async e => {
-        const f = e.target.files[0];
-        if (!f) return;
-        if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
-        currentAudioUrl = URL.createObjectURL(f);
-        audioEl.src = currentAudioUrl;
-        statusEl.textContent = `${f.name} (saqlandi ✓)`;
-        try {
-          await saveAudioBlob(`${storageKey}_part_${partIdx}`, f);
-        } catch (err) {}
-      };
+      if (fileInp && isAdmin) {
+        fileInp.onchange = async e => {
+          const f = e.target.files[0];
+          if (!f) return;
+          if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+          currentAudioUrl = URL.createObjectURL(f);
+          audioEl.src = currentAudioUrl;
+          statusEl.textContent = `${f.name} (saqlandi ✓)`;
+          try {
+            await saveAudioBlob(`${storageKey}_part_${partIdx}`, f);
+          } catch (err) {}
+        };
+      }
     }
 
     function renderGapSummary(rawText) {
@@ -356,7 +404,7 @@
         instrSlot.innerHTML = `<div class="et-instruction">${formatText(part.instruction, showTashkil)}</div>`;
       }
 
-      // 5. Transcript va Savollar
+      // 5. Transcript (faqat admin uchun) va Savollar
       const matchingBankHtml = (part.type === "matching" && part.optionsBank) ? `
         <div class="et-headings-bank">
           ${part.optionsBank.map(opt => `
@@ -415,7 +463,7 @@
                 const chk = userAnswers[q.num] === l ? "checked" : "";
                 return `
                   <label class="et-opt-label">
-                    <input type="radio" name="et-q-${q.num}" value="${l}" ${chk}${isSubmitted ? "disabled" : ""}>
+                    <input type="radio" name="et-q-${q.num}" value="${l}" ${chk} ${isSubmitted ? "disabled" : ""}>
                     <span><b>${l})</b>${formatText(opt, showTashkil)}</span>
                   </label>
                 `;
@@ -426,7 +474,8 @@
 
         const explainHtml = (isSubmitted && (isBad || q.explanation)) ? `
           <div class="et-explain">
-            ${isBad ? `<div>❌ To‘g‘ri javob: <b>${formatAnswerLabel(q, showTashkil)}</b></div>` : ""} ${q.explanation ? `<div>💡 ${q.explanation}</div>` : ""}
+            ${isBad ? `<div>❌ To‘g‘ri javob: <b>${formatAnswerLabel(q, showTashkil)}</b></div>` : ""}
+            ${q.explanation ? `<div>💡 ${q.explanation}</div>` : ""}
           </div>
         ` : "";
 
@@ -444,7 +493,7 @@
       const bodySlot = document.getElementById("et-body-slot");
       if (bodySlot) {
         bodySlot.innerHTML = `
-          ${part.transcript ? `
+          ${(part.transcript && isAdmin) ? `
             <div style="margin-bottom:12px;">
               <button type="button" class="et-tool-btn" id="et-toggle-transcript">
                 ${showTranscript ? "📜 Audio matnini (Transcript) yashirish" : "📜 Audio matnini (Transcript) ko‘rish"}
@@ -500,6 +549,7 @@
         rad.onchange = () => {
           const num = Number(rad.name.replace("et-q-", ""));
           userAnswers[num] = rad.value;
+          persistProgress(false);
           renderDynamic();
         };
       });
@@ -508,6 +558,7 @@
         btn.onclick = () => {
           const num = Number(btn.dataset.qnum);
           userAnswers[num] = btn.dataset.val;
+          persistProgress(false);
           renderDynamic();
         };
       });
@@ -517,6 +568,7 @@
         if (userAnswers[num]) sel.value = userAnswers[num];
         sel.onchange = () => {
           userAnswers[num] = sel.value;
+          persistProgress(false);
           renderDynamic();
         };
       });
@@ -524,11 +576,13 @@
       const finBtn = document.getElementById("et-finish-btn");
       if (finBtn) {
         finBtn.onclick = () => {
-          const unanswered = allQuestions.filter(q => !userAnswers[q.num]).length;
-          if (unanswered > 0 && !confirm(`Hali ${unanswered} ta savolga javob berilmadi. Yakunlaysizmi?`)) return;
+          if (!hasActiveExamAttempt()) {
+            const unanswered = allQuestions.filter(q => !userAnswers[q.num]).length;
+            if (unanswered > 0 && !confirm(`Hali ${unanswered} ta savolga javob berilmadi. Yakunlaysizmi?`)) return;
+          }
           if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
           isSubmitted = true;
-          saveResult(storageKey, { answers: userAnswers, date: Date.now() });
+          persistProgress(true);
           renderDynamic();
         };
       }
@@ -536,10 +590,9 @@
       const rstBtn = document.getElementById("et-reset-btn");
       if (rstBtn) {
         rstBtn.onclick = () => {
-          if (!confirm("Javoblarni tozalab qayta topshirasizmi?")) return;
           const all = loadAllResults();
           delete all[storageKey];
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+          saveAllResults(all);
           userAnswers = {};
           isSubmitted = false;
           secondsLeft = (exam.durationMinutes || strategy.examDurationMinutes) * 60;
