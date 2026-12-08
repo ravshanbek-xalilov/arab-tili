@@ -54,12 +54,60 @@
     }
   };
 
+  const STORAGE_PREFIX = "yozish_state_v3_";
+
+  function getUserStorageKey() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      if (sess && sess.login) {
+        return STORAGE_PREFIX + String(sess.login).trim().toLowerCase();
+      }
+    } catch (e) {}
+    return STORAGE_PREFIX + "guest";
+  }
+
+  function isAdminUser() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      return !!(sess && sess.isAdmin);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasActiveExamAttempt() {
+    try {
+      const att = JSON.parse(localStorage.getItem("arab_active_attempt_v20") || "null");
+      return !!(att && att.sectionKey === "yozish");
+    } catch (e) {
+      return false;
+    }
+  }
+
   function stripTashkil(text) {
     return (text || "").replace(/[\u064B-\u065F\u0670]/g, "");
   }
 
   function formatText(text, showTashkil) {
     return showTashkil ? (text || "") : stripTashkil(text || "");
+  }
+
+  function countArabicWords(text) {
+    const cleaned = (text || "").replace(/[.,،؛؟!:\-«»"()\[\]]/g, " ").trim();
+    if (!cleaned) return 0;
+    return cleaned.split(/\s+/).filter(Boolean).length;
+  }
+
+  function loadAllState() {
+    try { return JSON.parse(localStorage.getItem(getUserStorageKey())) || {}; }
+    catch { return {}; }
+  }
+
+  function saveLessonState(lessonKey, data) {
+    if (isAdminUser()) return;
+    const all = loadAllState();
+    all[lessonKey] = data;
+    localStorage.setItem(getUserStorageKey(), JSON.stringify(all));
   }
 
   function findWritingData(sysMode, bookName, lessonName) {
@@ -96,17 +144,51 @@
       return;
     }
 
+    const lessonKey = `${sysMode}__${bookName.trim().toLowerCase()}__${lessonName.trim().toLowerCase()}`;
+    const allSaved = loadAllState();
+    let saved = allSaved[lessonKey] || {};
+
+    if (saved.submitted && hasActiveExamAttempt()) {
+      delete allSaved[lessonKey];
+      localStorage.setItem(getUserStorageKey(), JSON.stringify(allSaved));
+      saved = {};
+    }
+
+    const isAdmin = isAdminUser();
     let activePart = 1;
     let showTashkil = localStorage.getItem("arab_admin_harakat_enabled") !== "0";
     let fontSize = CONFIG.defaultFontSizeRem;
+    let texts = saved.texts || { p1: "", p2: "" };
     let showPhrases = false;
-    let selectedPhrase = "";
+
+    function persist(submittedFlag) {
+      if (isAdmin) return;
+      saveLessonState(lessonKey, {
+        texts,
+        submitted: !!submittedFlag
+      });
+    }
+
+    function isWordCountOk(partNum, count) {
+      const limits = strategy.wordLimits;
+      if (partNum === 1) return count >= limits.part1Min && count <= limits.part1Max + 25;
+      return count >= limits.part2Min && count <= limits.part2Max + 35;
+    }
 
     function render() {
       const limits = strategy.wordLimits;
+      const w1 = countArabicWords(texts.p1);
+      const w2 = countArabicWords(texts.p2);
+
+      const p1InRange = isWordCountOk(1, w1);
+      const p2InRange = isWordCountOk(2, w2);
+
       const partData = activePart === 1 ? exam.part1 : exam.part2;
+      const currentText = activePart === 1 ? texts.p1 : texts.p2;
+      const currentWords = activePart === 1 ? w1 : w2;
       const minW = activePart === 1 ? limits.part1Min : limits.part2Min;
       const maxW = activePart === 1 ? limits.part1Max : limits.part2Max;
+      const isOkRange = activePart === 1 ? p1InRange : p2InRange;
       const phrases = activePart === 1 ? CONFIG.usefulPhrases.part1 : CONFIG.usefulPhrases.part2;
 
       const editorCardHtml = !partData
@@ -122,20 +204,34 @@
               </ul>
             </div>
 
-            <div class="y-helpers-row">
-              <button type="button" class="y-helper-btn" id="y-toggle-phrases">${CONFIG.labels.showPhrasesBtn}</button>
-            </div>
-
-            <div class="y-helper-box ${showPhrases ? "open" : ""}">
-              <div style="font-size:0.82rem;color:#475569;direction:ltr;text-align:left;margin-bottom:6px;">
-                Iborani bosing:
+            ${!isAdmin ? `
+              <div class="y-editor-header">
+                <span class="y-editor-label">Javobingizni arab tilida yozing:</span>
+                <span class="y-counter-badge ${isOkRange ? "in-range" : ""}" id="y-word-counter" dir="ltr">
+                  So‘zlar soni: ${currentWords} / ${minW}–${maxW} so‘z
+                </span>
               </div>
-              ${phrases.map(ph => {
-                const formattedPh = formatText(ph, showTashkil);
-                const isPicked = selectedPhrase === formattedPh;
-                return `<span class="y-phrase-chip" data-phrase="${ph}" style="${isPicked ? "background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:700;" : ""}">${formattedPh}</span>`;
-              }).join("")}
-            </div>
+
+              <textarea
+                id="y-editor-ta"
+                class="y-textarea"
+                dir="rtl"
+                lang="ar"
+                style="font-size:${fontSize}rem"
+                placeholder="Arab tilida yozing (${minW}–${maxW} so‘z)"
+              >${currentText}</textarea>
+            ` : `
+              <div class="y-helpers-row">
+                <button type="button" class="y-helper-btn" id="y-toggle-phrases">${CONFIG.labels.showPhrasesBtn}</button>
+              </div>
+
+              <div class="y-helper-box ${showPhrases ? "open" : ""}">
+                <div style="font-size:0.82rem;color:#475569;direction:ltr;text-align:left;margin-bottom:6px;">
+                  Tayyor kirish-xulosa iboralari:
+                </div>
+                ${phrases.map(ph => `<span class="y-phrase-chip" data-phrase="${ph}">${formatText(ph, showTashkil)}</span>`).join("")}
+              </div>
+            `}
           </div>
         `;
 
@@ -156,9 +252,11 @@
           <div class="y-part-tabs">
             <button type="button" class="y-part-tab ${activePart === 1 ? "active" : ""}" data-part="1">
               <span>${strategy.part1Label} <span dir="ltr">(${minW}–${maxW} so‘z)</span></span>
+              ${!isAdmin ? `<span class="y-word-pill ${p1InRange ? "ok" : ""}">${w1} so‘z</span>` : ""}
             </button>
             <button type="button" class="y-part-tab ${activePart === 2 ? "active" : ""}" data-part="2">
               <span>${strategy.part2Label} <span dir="ltr">(${limits.part2Min}–${limits.part2Max} so‘z)</span></span>
+              ${!isAdmin ? `<span class="y-word-pill ${p2InRange ? "ok" : ""}">${w2} so‘z</span>` : ""}
             </button>
           </div>
 
@@ -171,22 +269,32 @@
       document.getElementById("y-font-inc").onclick = () => { fontSize = Math.min(1.85, Math.round((fontSize + 0.1) * 100) / 100); render(); };
 
       containerEl.querySelectorAll(".y-part-tab").forEach(btn => {
-        btn.onclick = () => {
-          activePart = Number(btn.dataset.part);
-          selectedPhrase = "";
-          render();
-        };
+        btn.onclick = () => { activePart = Number(btn.dataset.part); render(); };
       });
+
+      const ta = document.getElementById("y-editor-ta");
+      const counterEl = document.getElementById("y-word-counter");
+      if (ta && counterEl && !isAdmin) {
+        ta.oninput = () => {
+          if (activePart === 1) texts.p1 = ta.value;
+          else texts.p2 = ta.value;
+          persist(false);
+
+          const cnt = countArabicWords(ta.value);
+          const ok = isWordCountOk(activePart, cnt);
+          counterEl.textContent = `So‘zlar soni: ${cnt} / ${minW}–${maxW} so‘z`;
+          counterEl.classList.toggle("in-range", ok);
+
+          const activePill = containerEl.querySelector(`.y-part-tab[data-part="${activePart}"] .y-word-pill`);
+          if (activePill) {
+            activePill.textContent = `${cnt} so‘z`;
+            activePill.classList.toggle("ok", ok);
+          }
+        };
+      }
 
       const phBtn = document.getElementById("y-toggle-phrases");
       if (phBtn) phBtn.onclick = () => { showPhrases = !showPhrases; render(); };
-
-      containerEl.querySelectorAll(".y-phrase-chip").forEach(chip => {
-        chip.onclick = () => {
-          selectedPhrase = formatText(chip.dataset.phrase, showTashkil);
-          render();
-        };
-      });
     }
 
     render();
