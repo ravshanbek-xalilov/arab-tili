@@ -40,8 +40,6 @@
       tashkilOff: "Harakatlar: O‘chiq",
       timerStart: "⏱️ Taymerni boshlash",
       showPhrasesBtn: "💡 Tayyor kirish-xulosa iboralari",
-      showModelBtn: "📄 Namuna inshoni ko‘rish",
-      hideModelBtn: "📄 Namuna inshoni yashirish",
       resetBtn: "Matnlarni tozalash"
     },
     usefulPhrases: {
@@ -186,7 +184,7 @@
 
     const isAdmin = isAdminUser();
     let activePart = 1;
-    let showTashkil = CONFIG.showTashkilByDefault;
+    let showTashkil = localStorage.getItem("arab_admin_harakat_enabled") !== "0";
     let fontSize = CONFIG.defaultFontSizeRem;
     let texts = saved.texts || { p1: "", p2: "" };
     let aiEvaluation = saved.aiEvaluation || "";
@@ -194,7 +192,6 @@
     let aiIsError = false;
     let isGrading = false;
     let showPhrases = false;
-    let showModel = false;
 
     const initialSeconds = (exam.durationMinutes || strategy.examDurationMinutes) * 60;
     let secondsLeft = initialSeconds;
@@ -256,67 +253,6 @@
       }, 1000);
     }
 
-    async function evaluateWritingWithAI() {
-      const w1 = countArabicWords(texts.p1);
-      const w2 = countArabicWords(texts.p2);
-      const limits = strategy.wordLimits;
-
-      computedExamScore = computeFallbackWritingScore(texts, limits, strategy.maxScore);
-      persist(true);
-
-      if (!isAdmin || typeof window.askAI !== "function") {
-        render();
-        return;
-      }
-
-      if (w1 === 0 && w2 === 0) {
-        aiEvaluation = "Avval 1-qism yoki 2-qism maydoniga arab tilida matn yozing.";
-        aiIsError = true;
-        render();
-        return;
-      }
-
-      isGrading = true;
-      aiIsError = false;
-      aiEvaluation = `AI (${strategyLabel}) yozma ishlaringizni tekshirmoqda...`;
-      render();
-
-      const p1 = exam.part1 || {};
-      const p2 = exam.part2 || {};
-
-      const promptLines = [
-        strategy.aiRolePrompt,
-        `Talabaning quyidagi yozma ishlarini tekshir va o‘zbek tilida batafsil tahlil ber:`,
-        ``,
-        `--- 1-QISM (Me'yor: ${limits.part1Min}–${limits.part1Max} so‘z | Talaba yozgan: ${w1} so‘z) ---`,
-        `Topshiriq sharti: ${p1.situation || ""}`,
-        `Majburiy bandlar: ${(p1.bullets || []).join(" | ")}`,
-        `Talaba matni:\n${texts.p1 || "(Yozilmagan)"}`,
-        ``,
-        `--- 2-QISM (Me'yor: ${limits.part2Min}–${limits.part2Max} so‘z | Talaba yozgan: ${w2} so‘z) ---`,
-        `Topshiriq sharti: ${p2.situation || "(Berilmagan)"}`,
-        `Tayanch savollar: ${(p2.bullets || []).join(" | ")}`,
-        `Talaba matni:\n${texts.p2 || "(Yozilmagan)"}`,
-        ``,
-        `Baholashni quyidagi formatda ber:`,
-        `1. Umumiy daraja va ${strategy.maxScore} ballik shkalada necha ball olgani.`,
-        `2. 4 ta mezon bo‘yicha tahlil: (a) Topshiriqning bajarilishi va so‘zlar soni, (b) Mantiqiy bog‘liqlik, (c) Lug‘at boyligi va uslub, (d) Grammatik/E’rob va imlo aniqligi.`,
-        `3. Xatolar tahlili va barcha harakatlari (tashkil) bilan to‘g‘rilangan mukammal nusxa.`
-      ];
-
-      try {
-        aiEvaluation = await window.askAI(promptLines.join("\n"));
-        aiIsError = false;
-        persist(true);
-      } catch (err) {
-        aiEvaluation = "Xato: " + (err && err.message ? err.message : String(err));
-        aiIsError = true;
-      } finally {
-        isGrading = false;
-        render();
-      }
-    }
-
     function render() {
       const limits = strategy.wordLimits;
       const w1 = countArabicWords(texts.p1);
@@ -365,11 +301,6 @@
             ${isAdmin ? `
               <div class="y-helpers-row">
                 <button type="button" class="y-helper-btn" id="y-toggle-phrases">${CONFIG.labels.showPhrasesBtn}</button>
-                ${partData.modelAnswer ? `
-                  <button type="button" class="y-helper-btn" id="y-toggle-model">
-                    ${showModel ? CONFIG.labels.hideModelBtn : CONFIG.labels.showModelBtn}
-                  </button>
-                ` : ""}
               </div>
 
               <div class="y-helper-box ${showPhrases ? "open" : ""}">
@@ -378,13 +309,6 @@
                 </div>
                 ${phrases.map(ph => `<span class="y-phrase-chip" data-phrase="${ph}">${formatText(ph, showTashkil)}</span>`).join("")}
               </div>
-
-              ${partData.modelAnswer ? `
-                <div class="y-helper-box model ${showModel ? "open" : ""}" style="font-size:${fontSize * 0.95}rem">
-                  <b>النَّمُوذَجُ (Namuna matni):</b><br/>
-                  <div style="white-space:pre-wrap;margin-top:6px;">${formatText(partData.modelAnswer, showTashkil)}</div>
-                </div>
-              ` : ""}
             ` : ""}
           </div>
         `;
@@ -425,15 +349,7 @@
 
           ${editorCardHtml}
 
-          <div class="y-bottom-bar" style="${isAdmin ? "" : "display:none;"}">
-            <div class="y-submit-row">
-              <button type="button" class="y-btn-grade" id="y-grade-btn" ${isGrading ? "disabled" : ""}>
-                ${isGrading ? "Tekshirilmoqda..." : `🤖 AI Ekspert bilan baholash (${strategy.maxScore} ball)`}
-              </button>
-              <button type="button" class="y-btn-reset" id="y-reset-btn">${CONFIG.labels.resetBtn}</button>
-            </div>
-            ${(aiEvaluation && isAdmin) ? `<div class="y-ai-result ${aiIsError ? "error" : ""}">${aiEvaluation}</div>` : ""}
-          </div>
+          <div class="y-bottom-bar" style="display:none;"></div>
         </div>
       `;
 
@@ -471,9 +387,6 @@
       const phBtn = document.getElementById("y-toggle-phrases");
       if (phBtn) phBtn.onclick = () => { showPhrases = !showPhrases; render(); };
 
-      const modBtn = document.getElementById("y-toggle-model");
-      if (modBtn) modBtn.onclick = () => { showModel = !showModel; render(); };
-
       containerEl.querySelectorAll(".y-phrase-chip").forEach(chip => {
         chip.onclick = () => {
           const ph = formatText(chip.dataset.phrase, showTashkil);
@@ -485,21 +398,6 @@
           render();
         };
       });
-
-      const gradeBtn = document.getElementById("y-grade-btn");
-      if (gradeBtn) gradeBtn.onclick = evaluateWritingWithAI;
-
-      const resetBtn = document.getElementById("y-reset-btn");
-      if (resetBtn) {
-        resetBtn.onclick = () => {
-          texts = { p1: "", p2: "" };
-          aiEvaluation = "";
-          computedExamScore = null;
-          aiIsError = false;
-          persist(false);
-          render();
-        };
-      }
     }
 
     render();
