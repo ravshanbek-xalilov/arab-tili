@@ -1,71 +1,22 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f766e">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arab Tili — Milliy CEFR, Attanal al-Arobiy va Darajaviy Testlar</title>
-  <link rel="manifest" href="manifest.json" />
+  <title>CEFR IMTIXONI — Arab Tili</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #f1f5f9;
       --card: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #475569;
       --primary: #0f766e;
-      --primary-soft: #f0fdfa;
-      --primary-border: #99f6e4;
-      --accent: #16a34a;
-      --accent-soft: #f0fdf4;
-      --accent-border: #86efac;
-      --accent-dark: #166534;
-      --accent-pale: #dcfce7;
-      --danger: #dc2626;
-      --danger-soft: #fef2f2;
-      --warn: #d97706;
-      --ar-font: "Noto Naskh Arabic", "Amiri", "Segoe UI", Tahoma, sans-serif;
-
-      /* O'qish va Gapirish modullari uchun umumiy o'zgaruvchilar */
-      --o-primary: #0f766e;
-      --o-primary-soft: #f0fdfa;
-      --o-primary-light: #ccfbf1;
-      --o-primary-border: #99f6e4;
-      --o-accent: #16a34a;
-      --o-accent-soft: #f0fdf4;
-      --o-accent-border: #86efac;
-      --o-accent-dark: #166534;
-      --o-accent-pale: #dcfce7;
-      --o-danger: #dc2626;
-      --o-danger-soft: #fef2f2;
-      --o-card-bg: #ffffff;
-      --o-subtle-bg: #f8fafc;
-      --o-border: #e2e8f0;
-      --o-input-border: #cbd5e1;
-      --o-text-main: #0f172a;
-      --o-radius-lg: 14px;
-      --o-radius-md: 12px;
-      --o-radius-sm: 8px;
-      --o-ar-font-size: 1.24rem;
-      --o-ar-font: var(--ar-font);
-
-      --g-primary: #0f766e;
-      --g-primary-soft: #f0fdfa;
-      --g-accent: #16a34a;
-      --g-accent-soft: #f0fdf4;
-      --g-accent-border: #86efac;
-      --g-accent-dark: #166534;
-      --g-accent-pale: #dcfce7;
-      --g-danger: #dc2626;
-      --g-warn: #d97706;
-      --g-card-bg: #ffffff;
-      --g-subtle-bg: #f8fafc;
-      --g-border: #e2e8f0;
-      --g-text-main: #0f172a;
-      --g-radius-lg: 14px;
-      --g-radius-md: 12px;
-      --g-radius-sm: 8px;
-      --g-ar-font-size: 1.22rem;
-      --g-ar-font: var(--ar-font);
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
     }
 
     * { box-sizing: border-box; }
@@ -79,203 +30,26 @@
       color: var(--text);
       min-height: 100vh;
     }
-
     [lang="ar"], .ar-sub, .topbar-ar {
-      font-family: var(--ar-font);
+      font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
     }
 
-    /* Asosiy layout: Yon menyu + Kontent */
-    .app-shell {
-      display: flex;
-      min-height: 100vh;
-    }
-
-    aside.sidebar {
-      width: 260px;
-      background: var(--card);
-      border-right: 1px solid var(--border);
-      padding: 18px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex-shrink: 0;
-      transition: transform 0.25s ease;
-      z-index: 40;
-    }
-
-    .brand-box {
-      padding: 10px 12px 14px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 8px;
-    }
-    .brand-title {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--primary);
-    }
-    .brand-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .nav-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 14px;
-      border: 1px solid transparent;
-      border-radius: 10px;
-      background: transparent;
-      color: #334155;
-      font-size: 14.5px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      transition: background 0.15s, color 0.15s;
-    }
-    .nav-item:hover {
-      background: #f8fafc;
-      color: var(--primary);
-    }
-    .nav-item.active {
-      background: var(--primary-soft);
-      border-color: var(--primary-border);
-      color: var(--primary);
-      font-weight: 700;
-    }
-    .nav-item.hidden-tab {
-      display: none;
-    }
-
-    .content-area {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Yuqori boshqaruv paneli */
-    .topbar {
-      background: var(--card);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      position: sticky;
-      top: 0;
-      z-index: 30;
-    }
-
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .mobile-menu-btn {
-      display: none;
-      padding: 8px 12px;
-      border-radius: 9px;
-      border: 1px solid #cbd5e1;
-      background: #fff;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .sys-switcher {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      background: var(--bg);
-      padding: 4px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-    }
-
-    .sys-btn {
-      padding: 7px 13px;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      color: #475569;
-      font-size: 13.5px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-    .sys-btn.active {
-      background: var(--primary);
-      color: #ffffff;
-      box-shadow: 0 1px 4px rgba(15, 118, 110, 0.25);
-    }
-
-    .topbar-selectors {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .topbar-select {
-      padding: 8px 12px;
-      border-radius: 9px;
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: var(--text);
-      font-size: 13.5px;
-      font-weight: 600;
-      max-width: 240px;
+    aside, .topbar, .level-bar-card {
+      display: none !important;
     }
 
     main {
-      max-width: 1020px;
+      max-width: 960px;
       margin: 0 auto;
-      padding: 16px 14px 56px;
+      padding: 12px 12px 48px;
       width: 100%;
     }
 
-    /* Darajaviy test A1-C2 paneli */
-    .level-bar-card {
-      display: none;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px 16px;
-      margin-bottom: 14px;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
+    @media (min-width: 640px) {
+      main { padding: 18px 22px 56px; }
     }
-    .level-bar-card.visible {
-      display: flex;
-    }
-    .level-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-    .lvl-btn {
-      padding: 6px 14px;
-      border-radius: 8px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #334155;
-      font-weight: 700;
-      font-size: 13.5px;
-      cursor: pointer;
-    }
-    .lvl-btn.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
+    @media (min-width: 960px) {
+      main { padding: 24px 28px 64px; }
     }
 
     .card {
@@ -290,7 +64,7 @@
     .field-label {
       display: block;
       font-size: 13px;
-      color: var(--muted);
+      color: #475569;
       margin: 10px 0 4px;
       cursor: pointer;
     }
@@ -305,207 +79,210 @@
       font-family: inherit;
     }
     .btn-primary, .btn-secondary, .btn-danger, .btn-ghost {
-      padding: 9px 15px;
+      padding: 10px 16px;
       border-radius: 10px;
       font-weight: 700;
       cursor: pointer;
-      font-size: 13.5px;
+      font-size: 14px;
     }
     .btn-primary { background: var(--primary); color: #fff; border: none; }
     .btn-secondary { background: #0284c7; color: #fff; border: none; }
     .btn-danger { background: #dc2626; color: #fff; border: none; }
-    .btn-ghost { background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-ghost { background: var(--bg); color: #334155; border: 1px solid #cbd5e1; }
 
     .section-view { display: none; }
     .section-view.active { display: block; }
 
+    /* Yuqori sarlavha va taymer paneli */
+    #activeExamTopBar {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 9px !important;
+      width: 100% !important;
+    }
+    #activeExamTopBar > div:first-child {
+      width: 100% !important;
+      text-align: center !important;
+    }
+    #activeExamTopBar > div:first-child > div:first-child {
+      text-transform: uppercase !important;
+      font-size: 20px !important;
+      font-weight: 900 !important;
+      letter-spacing: 0.6px !important;
+    }
+    #activeExamTopBar > div:first-child > div[lang="ar"] {
+      font-size: 22px !important;
+      font-weight: 800 !important;
+    }
+    #activeExamTopBar > div:last-child {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      width: 100% !important;
+      gap: 8px !important;
+    }
+
+    /* Ichki test kartochkalari va tugmalari telefonda qirqilmasligi uchun */
+    .section-view button {
+      height: auto !important;
+      min-height: 40px;
+      line-height: 1.38 !important;
+      white-space: normal !important;
+      word-break: break-word;
+    }
     .section-view select,
     .section-view textarea,
     .section-view input[type="text"] {
-      max-width: 100%;
+      max-width: 100% !important;
       border-radius: 10px;
     }
     .section-view audio {
-      width: 100%;
-      max-width: 100%;
+      width: 100% !important;
+      max-width: 100% !important;
     }
 
-    /* Modal oyna */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 60;
+    /* Qismlar (1-qism, 2-qism...) tugmalarini bir tekis panjaraga solish */
+    .section-view [class*="part-tabs"],
+    .section-view [class*="parts-bar"],
+    .section-view [class*="tab-row"] {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)) !important;
+      gap: 8px !important;
+      width: 100% !important;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
-      background: #fff;
-      border-radius: 16px;
-      padding: 20px;
-      width: 100%;
-      max-width: 420px;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
-    }
-
-    .sidebar-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.4);
-      z-index: 35;
-    }
-    .sidebar-backdrop.open { display: block; }
-
-    @media (max-width: 860px) {
-      .mobile-menu-btn { display: inline-flex; align-items: center; }
-      aside.sidebar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        bottom: 0;
-        transform: translateX(-100%);
-      }
-      aside.sidebar.open {
-        transform: translateX(0);
-      }
-      .topbar-select {
-        max-width: 175px;
-      }
+    .section-view [class*="part-tabs"] button,
+    .section-view [class*="parts-bar"] button,
+    .section-view [class*="tab-row"] button {
+      width: 100% !important;
+      justify-content: space-between !important;
+      margin: 0 !important;
     }
   </style>
 </head>
 <body>
-  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-
-  <div class="app-shell">
-    <aside class="sidebar" id="appSidebar">
-      <div class="brand-box">
-        <div class="brand-title">🇸🇦 Arab Tili Platformasi</div>
-        <div class="brand-sub">CEFR • Attanal • Darajaviy</div>
-      </div>
-
-      <button type="button" class="nav-item active" data-tab="tarjima">📖 O‘qish (القِرَاءَةُ)</button>
-      <button type="button" class="nav-item" data-tab="tinglash">🎧 Tinglash (الِاسْتِمَاعُ)</button>
-      <button type="button" class="nav-item" data-tab="gapirish">🎙️ Gapirish (التَّحَدُّثُ)</button>
-      <button type="button" class="nav-item" data-tab="kitaba">✍️ Yozish (الْكِتَابَةُ)</button>
-      <button type="button" class="nav-item" data-tab="grammatika">📐 Grammatika (النَّحْوُ)</button>
-      <button type="button" class="nav-item" data-tab="lugat">📚 Lug‘atlar (الْمُفْرَدَاتُ)</button>
-      <button type="button" class="nav-item" data-tab="sozlamalar">🤖 AI Sozlamalari</button>
-    </aside>
-
-    <div class="content-area">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn">☰ Menyu</button>
-          <div class="sys-switcher">
-            <button type="button" class="sys-btn active" data-sys="cefr">Milliy CEFR</button>
-            <button type="button" class="sys-btn" data-sys="attanal">Attanal al-Arobiy</button>
-            <button type="button" class="sys-btn" data-sys="darajaviy">Darajaviy test</button>
-          </div>
-        </div>
-
-        <div class="topbar-selectors">
-          <select id="bookSelect" class="topbar-select" aria-label="Kitobni tanlang"></select>
-          <select id="lessonSelect" class="topbar-select" aria-label="Darsni tanlang"></select>
-          <button type="button" class="btn-ghost" id="openManageModalBtn" title="Kitob yoki dars qo‘shish">+ Dars</button>
-        </div>
-      </header>
-
-      <main>
-        <div class="level-bar-card" id="darajaLevelBar">
-          <div>
-            <strong style="font-size:14px;">Darajani tanlang:</strong>
-            <span id="selectedBookLabel" style="font-size:13px;color:#475569;margin-left:6px;"></span>
-            <span id="selectedLessonLabel" style="font-size:13px;color:#0f766e;font-weight:700;"></span>
-          </div>
-          <div class="level-pills" id="darajaLevelPills">
-            <button type="button" class="lvl-btn active" data-lvl="A1">A1</button>
-            <button type="button" class="lvl-btn" data-lvl="A2">A2</button>
-            <button type="button" class="lvl-btn" data-lvl="B1">B1</button>
-            <button type="button" class="lvl-btn" data-lvl="B2">B2</button>
-            <button type="button" class="lvl-btn" data-lvl="C1">C1</button>
-            <button type="button" class="lvl-btn" data-lvl="C2">C2</button>
-          </div>
-        </div>
-
-        <div id="sec-tarjima" class="section-view active"><div id="oqishApp"></div></div>
-        <div id="sec-tinglash" class="section-view"><div id="examTinglashApp"></div><div id="tinglashApp"></div></div>
-        <div id="sec-gapirish" class="section-view"><div id="gapirishApp"></div></div>
-        <div id="sec-kitaba" class="section-view"><div id="yozishApp"></div></div>
-        <div id="sec-grammatika" class="section-view"><div id="grammatikaApp"></div></div>
-
-        <div id="sec-lugat" class="section-view">
-          <div style="margin-bottom:12px;">
-            <button type="button" id="backFromVocabBtn" class="btn-ghost">← Bosh sahifaga qaytish</button>
-          </div>
-          <div id="lugatApp"></div>
-        </div>
-
-        <div id="sec-sozlamalar" class="section-view">
-          <div class="card" id="aiSettingsCard">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
-              <h3 style="margin:0;">Bepul AI ulanishlari</h3>
-              <button type="button" id="backFromAiSettingsBtn" class="btn-ghost">← Ortga</button>
-            </div>
-            <label class="field-label" for="activeAiSelect">Faol AI tanlash:</label>
-            <select id="activeAiSelect" class="field-input">
-              <option value="groq" selected>Groq AI (Whisper + Tezkor Matn)</option>
-              <option value="gemini">Google Gemini AI</option>
-              <option value="cohere">Cohere - Command AI</option>
-              <option value="openrouter">OpenRouter AI</option>
-            </select>
-
-            <label class="field-label" for="groqKey">Groq API kalit (Ovoz va Matn):</label>
-            <input type="password" id="groqKey" class="field-input" placeholder="gsk_..." />
-
-            <label class="field-label" for="geminiKey">Gemini API kalit:</label>
-            <input type="password" id="geminiKey" class="field-input" placeholder="AIza..." />
-
-            <label class="field-label" for="cohereKey">Cohere API kalit:</label>
-            <input type="password" id="cohereKey" class="field-input" placeholder="Cohere API key..." />
-
-            <label class="field-label" for="openrouterKey">OpenRouter API kalit:</label>
-            <input type="password" id="openrouterKey" class="field-input" placeholder="sk-or-v1-..." />
-
-            <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
-              <button type="button" class="btn-primary" id="saveKeysBtn">Saqlash</button>
-              <button type="button" class="btn-secondary" id="testAiBtn">AI ni tekshirish</button>
-            </div>
-            <div id="aiTestResult" style="margin-top:12px;padding:12px 14px;border-radius:10px;display:none;font-weight:500;line-height:1.55;white-space:pre-wrap;"></div>
-          </div>
-        </div>
-      </main>
+  <aside style="display:none;">
+    <div class="brand"></div>
+    <div class="system-switcher">
+      <button type="button" class="sys-btn active" data-sys="cefr">Milliy CEFR</button>
+      <button type="button" class="sys-btn" data-sys="attanal">Attanal</button>
+      <button type="button" class="sys-btn" data-sys="darajaviy">Darajaviy</button>
     </div>
-  </div>
+    <select id="bookSelect"></select>
+    <button type="button" id="manageBookBtn"></button>
+    <select id="lessonSelect"></select>
+    <button type="button" id="manageLessonBtn"></button>
+    <nav class="nav-list">
+      <button type="button" class="nav-item" data-tab="tarjima"></button>
+      <button type="button" class="nav-item" data-tab="tinglash"></button>
+      <button type="button" class="nav-item" data-tab="gapirish"></button>
+      <button type="button" class="nav-item" data-tab="kitaba"></button>
+      <button type="button" class="nav-item" data-tab="grammatika"></button>
+      <button type="button" class="nav-item" data-tab="lugat" id="navVocabBtn"><span id="navVocabTitle"></span></button>
+      <button type="button" class="nav-item active" data-tab="sozlamalar"></button>
+    </nav>
+  </aside>
 
-  <!-- Yangi kitob / dars qo'shish modal oynasi -->
-  <div class="modal-backdrop" id="manageModal">
-    <div class="modal-card">
-      <h3 id="manageModalTitle" style="margin:0 0 12px;">Yangi dars qo‘shish</h3>
-      <div style="display:flex;gap:6px;margin-bottom:12px;">
-        <button type="button" class="btn-ghost modal-tab active" data-mtype="lesson">Yangi dars</button>
-        <button type="button" class="btn-ghost modal-tab" data-mtype="book">Yangi kitob</button>
-      </div>
-      <div id="manageInputWrap">
-        <input type="text" id="manageInput" class="field-input" placeholder="Masalan: 2-dars" />
-      </div>
-      <div id="manageError" style="color:#dc2626;font-size:13px;margin-top:6px;"></div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
-        <button type="button" class="btn-ghost" id="manageCancelBtn">Bekor qilish</button>
-        <button type="button" class="btn-primary" id="manageConfirmBtn">Qo‘shish</button>
+  <main>
+    <div class="topbar" style="display:none;">
+      <h1 id="pageTitle"></h1>
+      <span id="aiStatusBadge"></span>
+    </div>
+
+    <div class="level-bar-card" id="darajaLevelBar" style="display:none;">
+      <span id="selectedBookLabel"></span>
+      <span id="selectedLessonLabel"></span>
+      <div id="darajaLevelPills">
+        <button type="button" class="lvl-btn active" data-lvl="A1">A1</button>
+        <button type="button" class="lvl-btn" data-lvl="A2">A2</button>
+        <button type="button" class="lvl-btn" data-lvl="B1">B1</button>
+        <button type="button" class="lvl-btn" data-lvl="B2">B2</button>
+        <button type="button" class="lvl-btn" data-lvl="C1">C1</button>
+        <button type="button" class="lvl-btn" data-lvl="C2">C2</button>
       </div>
     </div>
+
+    <div id="sec-tarjima" class="section-view"><div id="oqishApp"></div></div>
+    <div id="sec-tinglash" class="section-view"><div id="examTinglashApp"></div><div id="tinglashApp"></div></div>
+    <div id="sec-gapirish" class="section-view"><div id="gapirishApp"></div></div>
+    <div id="sec-kitaba" class="section-view"><div id="yozishApp"></div></div>
+    <div id="sec-grammatika" class="section-view"><div id="grammatikaApp"></div></div>
+    <div id="sec-lugat" class="section-view">
+      <div style="margin-bottom:12px;">
+        <button type="button" id="backFromVocabBtn" class="btn-ghost">← Bosh sahifaga qaytish</button>
+      </div>
+      <div id="lugatApp"></div>
+    </div>
+
+    <div id="sec-sozlamalar" class="section-view">
+      <div class="card" id="aiSettingsCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">Bepul AI ulanishlari</h3>
+          <button type="button" id="backFromAiSettingsBtn" class="btn-ghost">← Ortga</button>
+        </div>
+        <label class="field-label" for="activeAiSelect">Faol AI tanlash:</label>
+        <select id="activeAiSelect" class="field-input">
+          <option value="groq" selected>Groq AI (Whisper + Tezkor Matn)</option>
+          <option value="gemini">Google Gemini Ai</option>
+          <option value="cohere">Cohere - Command Ai</option>
+          <option value="openrouter">OpenRouter Ai</option>
+        </select>
+
+        <label class="field-label" for="groqKey">Groq API kalit (Ovoz va Matn):</label>
+        <input type="password" id="groqKey" class="field-input" placeholder="gsk_..." />
+
+        <label class="field-label" for="geminiKey">Gemini API kalit:</label>
+        <input type="password" id="geminiKey" class="field-input" placeholder="AIza..." />
+
+        <label class="field-label" for="cohereKey">Cohere API kalit:</label>
+        <input type="password" id="cohereKey" class="field-input" placeholder="Cohere API key..." />
+
+        <label class="field-label" for="openrouterKey">OpenRouter API kalit:</label>
+        <input type="password" id="openrouterKey" class="field-input" placeholder="sk-or-v1-..." />
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+          <button type="button" class="btn-primary" id="saveKeysBtn">Saqlash</button>
+          <button type="button" class="btn-secondary" id="testAiBtn">AI ni tekshirish</button>
+        </div>
+        <div id="aiTestResult" style="margin-top:12px;padding:12px 14px;border-radius:10px;display:none;font-weight:500;line-height:1.55;white-space:pre-wrap;"></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="manageModal" style="display:none;">
+    <span id="manageModalTitle"></span>
+    <div id="manageInputWrap"><input type="text" id="manageInput" /></div>
+    <p id="manageDeleteMsg"></p>
+    <div id="manageError"></div>
+    <button type="button" id="manageCancelBtn"></button>
+    <button type="button" id="manageConfirmBtn"></button>
   </div>
 
-  <script src="app.js"></script>
+  <script src="modules/ai.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+  <script src="modules/student_auth.js?v=2"></script>
   <script>
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(function () {});
+  (function () {
+    function syncGroqKey() {
+      var el = document.getElementById("groqKey");
+      if (!el) return;
+      var saved = localStorage.getItem("arab_key_groq") || "";
+      if (saved && !el.value) el.value = saved;
+      var saveBtn = document.getElementById("saveKeysBtn");
+      if (saveBtn) {
+        saveBtn.addEventListener("click", function () {
+          var v = el.value.trim();
+          if (v) localStorage.setItem("arab_key_groq", v);
+          else localStorage.removeItem("arab_key_groq");
+        });
+      }
     }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", syncGroqKey);
+    } else {
+      syncGroqKey();
+    }
+  })();
   </script>
 </body>
 </html>
