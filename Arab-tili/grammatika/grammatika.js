@@ -1,46 +1,38 @@
 (function () {
-  // =========================================================================
-  // MARKAZIY SOZLAMALAR (CEFR vs Attanal Eshitib tushunish strategiyalari)
-  // =========================================================================
-  const STRATEGIES = {
-    cefr: {
-      name: "Milliy CEFR strategiyasi",
-      examDurationMinutes: 35,
-      maxScore: 75,
-      audioPlaysLimit: 1,
-      thresholds: [
-        { minPercent: 86, level: "C1 (Yuqori daraja)" },
-        { minPercent: 65, level: "B2 (Mustaqil foydalanuvchi)" },
-        { minPercent: 45, level: "B1 (O‘rta daraja)" },
-        { minPercent: 25, level: "A2 (Boshlang‘ichdan yuqori)" },
-        { minPercent: 0,  level: "A1 (Boshlang‘ich)" }
-      ]
-    },
-    attanal: {
-      name: "Attanal al-Arobiy strategiyasi",
-      examDurationMinutes: 35,
-      maxScore: 100,
-      audioPlaysLimit: 2,
-      thresholds: [
-        { minPercent: 85, level: "مُتَقَدِّمٌ جِدًّا (C1 — Oliy daraja)" },
-        { minPercent: 70, level: "مُتَقَدِّمٌ (B2 — Yuqori o‘rta)" },
-        { minPercent: 55, level: "مُتَوَسِّطٌ (B1 — O‘rta daraja)" },
-        { minPercent: 40, level: "أَسَاسِيٌّ (A2 — Boshlang‘ichdan yuqori)" },
-        { minPercent: 0,  level: "مُبْتَدِئٌ (A1 — Boshlang‘ich)" }
-      ]
+  const CONFIG = {
+    examDurationMinutes: 30,
+    maxScore: 100,
+    defaultFontSizeRem: 1.24,
+    showTashkilByDefault: true,
+
+    attanalLevels: [
+      { minPercent: 85, level: "مُتَقَدِّمٌ جِدًّا (C1 — Oliy daraja)" },
+      { minPercent: 70, level: "مُتَقَدِّمٌ (B2 — Yuqori o‘rta)" },
+      { minPercent: 55, level: "مُتَوَسِّطٌ (B1 — O‘rta daraja)" },
+      { minPercent: 40, level: "أَسَاسِيٌّ (A2 — Boshlang‘ichdan yuqori)" },
+      { minPercent: 0,  level: "مُبْتَدِئٌ (A1 — Boshlang‘ich)" }
+    ],
+
+    darajaviyLevels: [
+      { minPercent: 85, level: "Daraja C2" },
+      { minPercent: 72, level: "Daraja C1" },
+      { minPercent: 58, level: "Daraja B2" },
+      { minPercent: 44, level: "Daraja B1" },
+      { minPercent: 28, level: "Daraja A2" },
+      { minPercent: 0,  level: "Daraja A1" }
+    ],
+
+    labels: {
+      tashkilOn: "Harakatlar: Yoniq",
+      tashkilOff: "Harakatlar: O‘chiq",
+      finishBtn: "Grammatika testini yakunlash (100 ball)",
+      resetBtn: "Qayta ishlash",
+      selectPlaceholder: "-- Mos shaklni tanlang --",
+      aiTabLabel: "🤖 AI E’rob va Sarf tahlili"
     }
   };
 
-  const TF_OPTIONS = [
-    { val: "T", label: "صَحِيحٌ (To‘g‘ri)" },
-    { val: "F", label: "خَطَأٌ (Noto‘g‘ri)" },
-    { val: "NI", label: "لَا مَعْلُومَاتَ (Berilmagan)" }
-  ];
-
-  const STORAGE_PREFIX = "exam_tinglash_results_v3_";
-  const DB_NAME = "exam_tinglash_audio_db";
-  const STORE_NAME = "audios";
-  let currentAudioUrl = null;
+  const STORAGE_PREFIX = "grammatika_results_v2_";
   let timerInterval = null;
 
   function getUserStorageKey() {
@@ -65,39 +57,10 @@
   function hasActiveExamAttempt() {
     try {
       const att = JSON.parse(localStorage.getItem("arab_active_attempt_v20") || "null");
-      return !!(att && att.sectionKey === "tinglash");
+      return !!(att && att.sectionKey === "grammatika");
     } catch (e) {
       return false;
     }
-  }
-
-  function openAudioDB() {
-    return new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  }
-
-  async function saveAudioBlob(key, blob) {
-    const db = await openAudioDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      tx.objectStore(STORE_NAME).put(blob, key);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  }
-
-  async function loadAudioBlob(key) {
-    const db = await openAudioDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readonly");
-      const req = tx.objectStore(STORE_NAME).get(key);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
   }
 
   function stripTashkil(text) {
@@ -109,9 +72,16 @@
   }
 
   function formatTime(sec) {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    const s = Math.max(0, sec);
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return String(m).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+  }
+
+  function getGradeLevel(percent, sysMode) {
+    const list = sysMode === "darajaviy" ? CONFIG.darajaviyLevels : CONFIG.attanalLevels;
+    const found = list.find(t => percent >= t.minPercent);
+    return found ? found.level : "A1";
   }
 
   function loadAllResults() {
@@ -123,115 +93,108 @@
     localStorage.setItem(getUserStorageKey(), JSON.stringify(obj));
   }
 
-  function findListeningExam(sysMode, bookName, lessonName) {
-    const root = window.EXAM_TINGLASH_LESSONS || {};
-    const sysObj = root[sysMode] || {};
-    const tBook = (bookName || "").trim().toLowerCase();
-    const tLesson = (lessonName || "").trim().toLowerCase();
+  function findGrammarData(sysMode, bookName, lessonName) {
+    const root = window.GRAMMATIKA_LESSONS || {};
+    const pools = [root[sysMode], root.darajaviy, root.attanal, root.cefr, root];
+    const targetBook = (bookName || "").trim().toLowerCase();
+    const targetLesson = (lessonName || "").trim().toLowerCase();
 
-    let bKey = Object.keys(sysObj).find(k => k.trim().toLowerCase() === tBook);
-    let container = sysObj;
-
-    if (!bKey) {
-      bKey = Object.keys(root).find(k => k.trim().toLowerCase() === tBook);
-      container = root;
+    for (let i = 0; i < pools.length; i++) {
+      const p = pools[i];
+      if (!p || typeof p !== "object") continue;
+      const bKey = Object.keys(p).find(k => k.trim().toLowerCase() === targetBook);
+      if (bKey && p[bKey]) {
+        const lessons = p[bKey];
+        const lKey = Object.keys(lessons).find(k => k.trim().toLowerCase() === targetLesson);
+        if (lKey && lessons[lKey] && lessons[lKey].parts) return lessons[lKey];
+      }
     }
-    if (!bKey) return null;
 
-    const lObj = container[bKey] || {};
-    const lKey = Object.keys(lObj).find(k => k.trim().toLowerCase() === tLesson);
-    return lKey ? lObj[lKey] : null;
+    // Agar Darajaviy uchun alohida kitob hali qo'shilmagan bo'lsa, mavjud bazadagi birinchi darsni olish
+    if (sysMode === "darajaviy") {
+      const fallbackBookKey = Object.keys(root).find(
+        k => k !== "cefr" && k !== "attanal" && k !== "darajaviy" && root[k] && typeof root[k] === "object"
+      );
+      if (fallbackBookKey) {
+        const lessons = root[fallbackBookKey];
+        const firstLessonKey = Object.keys(lessons)[0];
+        if (firstLessonKey && lessons[firstLessonKey] && lessons[firstLessonKey].parts) {
+          return lessons[firstLessonKey];
+        }
+      }
+    }
+
+    return null;
   }
 
   function collectQuestions(parts) {
     const list = [];
     (parts || []).forEach((p, pIdx) => {
-      (p.questions || []).forEach(q => list.push({ partIndex: pIdx, ...q }));
+      (p.questions || []).forEach(q => {
+        list.push({ partIndex: pIdx, partType: p.type, ...q });
+      });
     });
     return list;
   }
 
-  function formatAnswerLabel(q, showTashkil) {
-    const raw = String(q.answer);
-    if (q.qType === "tfni") {
-      const found = TF_OPTIONS.find(o => o.val === raw);
-      if (found) return formatText(found.label, showTashkil);
-    }
-    return formatText(raw, showTashkil);
+  function renderErrorSentence(rawSentence, showTashkil) {
+    const formatted = formatText(rawSentence, showTashkil);
+    return formatted.replace(/\{([A-D]):([^}]+)\}/g, (_, letter, word) => {
+      return `<span class="gr-err-word">${word}<span class="gr-err-tag">(${letter})</span></span>`;
+    });
   }
 
-  // =========================================================================
-  // ASOSIY RENDER FUNKSIYASI
-  // =========================================================================
-  window.renderExamTinglash = function (containerEl, bookName, lessonName, opts) {
+  function extractErrorWord(rawSentence, letter) {
+    const m = (rawSentence || "").match(new RegExp("\\{" + letter + ":([^}]+)\\}"));
+    return m ? m[1] : "";
+  }
+
+  window.renderGrammatika = function (containerEl, bookName, lessonName, opts) {
     if (timerInterval) {
       clearInterval(timerInterval);
       timerInterval = null;
     }
 
-    const sysMode = (opts && opts.system === "attanal") ? "attanal" : "cefr";
-    const strategy = STRATEGIES[sysMode];
-    const exam = findListeningExam(sysMode, bookName, lessonName);
-
+    const sysMode = (opts && opts.system) || "attanal";
+    const exam = findGrammarData(sysMode, bookName, lessonName);
     if (!exam || !exam.parts || !exam.parts.length) {
-      containerEl.innerHTML = `<div class="et-card"><b>${bookName}</b> — <b>${lessonName}</b> uchun <b>${strategy.name}</b> tinglash testi hali qo‘shilmagan.</div>`;
+      containerEl.innerHTML = `<div class="gr-card"><b>${bookName}</b> — <b>${lessonName}</b> uchun grammatika topshiriqlari hali qo‘shilmagan.</div>`;
       return;
     }
 
-    const storageKey = `${sysMode}__${bookName.trim().toLowerCase()}__${lessonName.trim().toLowerCase()}`;
+    const lessonKey = `${sysMode}__${bookName.trim().toLowerCase()}__${lessonName.trim().toLowerCase()}`;
     const allQuestions = collectQuestions(exam.parts);
     const allSaved = loadAllResults();
-    let saved = allSaved[storageKey];
+    let saved = allSaved[lessonKey];
 
-    // Yangi faol imtihon boshlanganda avvalgi yakunlangan holatni tozalash
+    // Yangi faol imtihon boshlanganda oldingi yakunlangan holatni tozalash
     if (saved && saved.submitted && hasActiveExamAttempt()) {
-      delete allSaved[storageKey];
+      delete allSaved[lessonKey];
       saveAllResults(allSaved);
       saved = null;
     }
 
-    const isAdmin = isAdminUser();
-    let activePart = 0;
-    let showTashkil = true;
-    let fontSize = 1.2;
+    let activeTab = 0;
+    let showTashkil = CONFIG.showTashkilByDefault;
+    let fontSize = CONFIG.defaultFontSizeRem;
     let userAnswers = (saved && saved.answers) ? saved.answers : {};
     let isSubmitted = Boolean(saved && saved.submitted && !hasActiveExamAttempt());
-    let showTranscript = false;
-    let secondsLeft = (exam.durationMinutes || strategy.examDurationMinutes) * 60;
+    let secondsLeft = (exam.durationMinutes || CONFIG.examDurationMinutes) * 60;
+
+    let aiInputText = localStorage.getItem("gram_ai_text::" + lessonKey) || "";
+    let aiResultText = "";
+    let aiIsErr = false;
+    let aiLoading = false;
 
     function persistProgress(submittedFlag) {
       const all = loadAllResults();
-      all[storageKey] = {
+      all[lessonKey] = {
         answers: userAnswers,
         submitted: !!submittedFlag,
         date: Date.now()
       };
       saveAllResults(all);
     }
-
-    // Doimiy skelet: audio pleyer javob belgilanganda qayta chizilmaydi va uzilmaydi
-    containerEl.innerHTML = `
-      <div class="et-wrap">
-        <div id="et-topbar-slot"></div>
-        <div id="et-result-slot"></div>
-        <div id="et-tabs-slot"></div>
-        <div class="et-card">
-          <div id="et-instruction-slot"></div>
-          <div class="t-audio-box">
-            <div class="t-audio-upload-row">
-              <label class="t-upload-label" style="${isAdmin ? "" : "display:none;"}">
-                <span id="et-upload-text">🎧 1-qism audiosini yuklash (.mp3)</span>
-                <input type="file" id="et-audio-file" accept="audio/*" style="display:none">
-              </label>
-              <span class="t-upload-status" id="et-audio-status">Standart: ${strategy.audioPlaysLimit} marta tinglash</span>
-            </div>
-            <audio id="et-audio-el" controls></audio>
-          </div>
-          <div id="et-body-slot"></div>
-        </div>
-        <div id="et-bottom-slot"></div>
-      </div>
-    `;
 
     function startTimer() {
       if (isSubmitted || secondsLeft <= 0) return;
@@ -241,23 +204,50 @@
           timerInterval = null;
           return;
         }
-        const sec = document.getElementById("sec-tinglash");
+        const sec = document.getElementById("sec-grammatika");
         if (sec && !sec.classList.contains("active")) return;
 
         secondsLeft--;
-        const tEl = document.getElementById("et-timer-el");
+        const tEl = document.getElementById("gr-timer-el");
         if (tEl) {
           tEl.textContent = "⏱️ " + formatTime(Math.max(0, secondsLeft));
-          if (secondsLeft <= 180) tEl.classList.add("danger");
+          if (secondsLeft <= 300) tEl.classList.add("danger");
         }
         if (secondsLeft <= 0) {
           clearInterval(timerInterval);
           timerInterval = null;
-          isSubmitted = true;
-          persistProgress(true);
-          renderDynamic();
+          submitExam(true);
         }
       }, 1000);
+    }
+
+    function submitExam(isAuto) {
+      if (isSubmitted) return;
+      if (!isAuto && !hasActiveExamAttempt()) {
+        const unanswered = allQuestions.filter(q => !userAnswers[q.num]).length;
+        if (unanswered > 0 && !confirm(`Hali ${unanswered} ta savolga javob berilmadi. Yakunlaysizmi?`)) {
+          return;
+        }
+      }
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      isSubmitted = true;
+      persistProgress(true);
+      render();
+    }
+
+    function resetExam() {
+      const all = loadAllResults();
+      delete all[lessonKey];
+      saveAllResults(all);
+      userAnswers = {};
+      isSubmitted = false;
+      activeTab = 0;
+      secondsLeft = (exam.durationMinutes || CONFIG.examDurationMinutes) * 60;
+      render();
+      startTimer();
     }
 
     function calculateGrade() {
@@ -267,343 +257,297 @@
       });
       const total = allQuestions.length || 1;
       const percent = Math.round((correct / total) * 100);
-      const scaled = Math.round((correct / total) * strategy.maxScore * 10) / 10;
-      const lvlObj = strategy.thresholds.find(t => percent >= t.minPercent);
-      return { correct, total, percent, scaled, level: lvlObj ? lvlObj.level : "A1" };
+      const score = Math.round((correct / total) * CONFIG.maxScore * 10) / 10;
+      return { correct, total, percent, score, level: getGradeLevel(percent, sysMode) };
     }
 
-    async function loadPartAudio(partIdx) {
-      const fileInp = document.getElementById("et-audio-file");
-      const audioEl = document.getElementById("et-audio-el");
-      const statusEl = document.getElementById("et-audio-status");
-      const uploadTextEl = document.getElementById("et-upload-text");
-      if (!audioEl) return;
+    function renderExplanation(q, partType) {
+      if (!isSubmitted) return "";
+      const isOk = String(userAnswers[q.num]) === String(q.answer);
+      if (isOk && !q.explanation) return "";
 
-      if (uploadTextEl) {
-        uploadTextEl.textContent = `🎧 ${partIdx + 1}-qism audiosini yuklash (.mp3)`;
-      }
-
-      audioEl.pause();
-      if (fileInp) fileInp.value = "";
-
-      if (currentAudioUrl) {
-        URL.revokeObjectURL(currentAudioUrl);
-        currentAudioUrl = null;
-      }
-
-      const partData = exam.parts[partIdx];
-      if (partData && partData.audioUrl) {
-        audioEl.src = partData.audioUrl;
-        statusEl.textContent = `Audio tayyor ✓ (Maksimal: ${strategy.audioPlaysLimit} marta tinglash)`;
-      } else {
-        const audioKey = `${storageKey}_part_${partIdx}`;
-        let blob = null;
-        try {
-          blob = await loadAudioBlob(audioKey);
-        } catch (e) {}
-        if (activePart !== partIdx) return;
-
-        if (blob) {
-          currentAudioUrl = URL.createObjectURL(blob);
-          audioEl.src = currentAudioUrl;
-          statusEl.textContent = `Audio tayyor ✓ (Maksimal: ${strategy.audioPlaysLimit} marta tinglash)`;
-        } else {
-          audioEl.removeAttribute("src");
-          audioEl.load();
-          statusEl.textContent = isAdmin
-            ? `Audio tanlanmagan (Standart: ${strategy.audioPlaysLimit} marta tinglash)`
-            : `Audio fayli biriktirilmagan (Standart: ${strategy.audioPlaysLimit} marta tinglash)`;
+      let ansDisplay = formatText(String(q.answer), showTashkil);
+      const letters = ["A", "B", "C", "D"];
+      if (partType === "mcq" && Array.isArray(q.options)) {
+        const idx = letters.indexOf(String(q.answer));
+        if (idx !== -1 && q.options[idx]) {
+          ansDisplay = `${q.answer}) ${formatText(q.options[idx], showTashkil)}`;
         }
+      } else if (partType === "error_id") {
+        const w = extractErrorWord(q.text, String(q.answer));
+        if (w) ansDisplay = `${q.answer}) ${formatText(w, showTashkil)}`;
       }
 
-      if (fileInp && isAdmin) {
-        fileInp.onchange = async e => {
-          const f = e.target.files[0];
-          if (!f) return;
-          if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
-          currentAudioUrl = URL.createObjectURL(f);
-          audioEl.src = currentAudioUrl;
-          statusEl.textContent = `${f.name} (saqlandi ✓)`;
-          try {
-            await saveAudioBlob(`${storageKey}_part_${partIdx}`, f);
-          } catch (err) {}
-        };
-      }
+      return `
+        <div class="gr-explain">
+          ${!isOk ? `<div>❌ To‘g‘ri javob: <b>${ansDisplay}</b></div>` : ""}
+          ${q.explanation ? `<div>📘 Qoida izohi: ${q.explanation}</div>` : ""}
+        </div>
+      `;
     }
 
-    function renderGapSummary(rawText) {
-      const formatted = formatText(rawText, showTashkil);
-      return formatted.replace(/\[(\d+)\]/g, (_, numStr) => {
-        const num = Number(numStr);
-        const chosen = userAnswers[num];
-        const display = chosen ? formatText(chosen, showTashkil) : `(${num})`;
-        return `<span class="et-inline-gap ${chosen ? "filled" : ""}">${display}</span>`;
-      });
-    }
-
-    function renderDynamic() {
-      const part = exam.parts[activePart];
-      const grade = isSubmitted ? calculateGrade() : null;
+    function renderPartContent(part) {
       const letters = ["A", "B", "C", "D"];
 
-      // 1. Topbar
-      const topbarSlot = document.getElementById("et-topbar-slot");
-      if (topbarSlot) {
-        topbarSlot.innerHTML = `
-          <div class="et-topbar">
-            <div class="et-exam-title">${formatText(exam.title, showTashkil)}</div>
-            <div class="et-controls">
-              <span class="sys-pill">${strategy.name} • ${strategy.maxScore} ball</span>
-              <button type="button" class="et-tool-btn ${showTashkil ? "active" : ""}" id="et-tashkil">
-                ${showTashkil ? "Harakatlar: Yoniq" : "Harakatlar: O‘chiq"}
-              </button>
-              <button type="button" class="et-tool-btn" id="et-fdec">A-</button>
-              <button type="button" class="et-tool-btn" id="et-finc">A+</button>
-              ${!isSubmitted && secondsLeft > 0 ? `<div class="et-timer ${secondsLeft <= 180 ? "danger" : ""}" id="et-timer-el">⏱️ ${formatTime(secondsLeft)}</div>` : ""}
-            </div>
-          </div>
-        `;
-      }
+      if (part.type === "mcq" || part.type === "error_id") {
+        return `
+          <div class="gr-card">
+            <div class="gr-instruction">${formatText(part.instruction, showTashkil)}</div>
+            ${part.ruleSummary ? `<div class="gr-rule-box"><b>📌 القَاعِدَةُ (Qisqa qoida):</b><br/>${formatText(part.ruleSummary, showTashkil)}</div>` : ""}
 
-      // 2. Natija kartochkasi
-      const resultSlot = document.getElementById("et-result-slot");
-      if (resultSlot) {
-        resultSlot.innerHTML = isSubmitted ? `
-          <div class="et-result-card">
-            <div>
-              <div class="et-result-score">Natija: ${grade.correct} / ${grade.total} to‘g‘ri (${grade.scaled} / ${strategy.maxScore} ball • ${grade.percent}%)</div>
-              <div style="font-size:0.9rem;color:#334155;margin-top:4px;">Barcha savollar ostida to‘g‘ri javob va izohlar ochildi.</div>
-            </div>
-            <div class="et-cefr-badge">${grade.level}</div>
-          </div>
-        ` : "";
-      }
+            ${part.questions.map(q => {
+              const statusCls = isSubmitted
+                ? (String(userAnswers[q.num]) === String(q.answer) ? "correct" : "wrong")
+                : "";
+              const sentenceHtml = part.type === "error_id"
+                ? renderErrorSentence(q.text, showTashkil)
+                : formatText(q.text, showTashkil);
 
-      // 3. Qismlar tablari
-      const tabsSlot = document.getElementById("et-tabs-slot");
-      if (tabsSlot) {
-        tabsSlot.innerHTML = `
-          <div class="et-part-tabs">
-            ${exam.parts.map((p, idx) => {
-              const qList = p.questions || [];
-              const done = qList.filter(q => !!userAnswers[q.num]).length;
               return `
-                <button type="button" class="et-part-tab ${idx === activePart ? "active" : ""}" data-pidx="${idx}">
-                  <span>${p.title}</span>
-                  <span class="et-part-count">${done}/${qList.length}</span>
-                </button>
+                <div class="gr-q-item ${statusCls}">
+                  <div class="gr-q-title" style="font-size:${fontSize}rem">
+                    <span class="gr-q-num">${q.num}</span> ${sentenceHtml}
+                  </div>
+                  <div class="gr-options">
+                    ${(q.options || []).map((opt, idx) => {
+                      const letter = letters[idx];
+                      const checked = userAnswers[q.num] === letter ? "checked" : "";
+                      let optLabelHtml = `<b>${letter})</b> ${formatText(opt, showTashkil)}`;
+                      if (part.type === "error_id" && String(opt).trim() === letter) {
+                        const errWord = extractErrorWord(q.text, letter);
+                        optLabelHtml = errWord
+                          ? `<b>${letter})</b> ${formatText(errWord, showTashkil)}`
+                          : `<b>${letter}</b>`;
+                      }
+                      return `
+                        <label class="gr-opt-label" style="font-size:${fontSize * 0.92}rem">
+                          <input type="radio" name="gr-q-${q.num}" value="${letter}" ${checked} ${isSubmitted ? "disabled" : ""}>
+                          <span>${optLabelHtml}</span>
+                        </label>
+                      `;
+                    }).join("")}
+                  </div>
+                  ${renderExplanation(q, part.type)}
+                </div>
               `;
             }).join("")}
           </div>
         `;
       }
 
-      // 4. Yo'riqnoma
-      const instrSlot = document.getElementById("et-instruction-slot");
-      if (instrSlot) {
-        instrSlot.innerHTML = `<div class="et-instruction">${formatText(part.instruction, showTashkil)}</div>`;
+      const bankOpts = (part.wordBank || []).map(w =>
+        `<option value="${w}">${formatText(w, showTashkil)}</option>`
+      ).join("");
+
+      return `
+        <div class="gr-card">
+          <div class="gr-instruction">${formatText(part.instruction, showTashkil)}</div>
+          ${part.questions.map(q => {
+            const statusCls = isSubmitted
+              ? (String(userAnswers[q.num]) === String(q.answer) ? "correct" : "wrong")
+              : "";
+            return `
+              <div class="gr-q-item ${statusCls}">
+                <div class="gr-q-title" style="font-size:${fontSize}rem">
+                  <span class="gr-q-num">${q.num}</span> ${formatText(q.text, showTashkil)}
+                </div>
+                <select class="gr-select" data-qnum="${q.num}" ${isSubmitted ? "disabled" : ""}>
+                  <option value="">${CONFIG.labels.selectPlaceholder}</option>
+                  ${bankOpts}
+                </select>
+                ${renderExplanation(q, part.type)}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderAiWorkshop() {
+      return `
+        <div class="gr-card">
+          <div class="gr-instruction">اُكْتُبْ جُمْلَةً أَوْ نَصًّا عَرَبِيًّا لِتَحْلِيلِهِ نَحْوِيًّا (الإِعْرَابُ) وَ صَرْفِيًّا:</div>
+          <textarea
+            id="gr-ai-input"
+            class="gr-ai-textarea"
+            style="font-size:${fontSize}rem"
+            placeholder="E’rob va sarf tahlili qilinadigan arabcha gapni kiriting..."
+          >${aiInputText}</textarea>
+          <button type="button" class="gr-btn-finish" id="gr-run-ai-btn" ${aiLoading ? "disabled" : ""}>
+            ${aiLoading ? "AI tahlil qilmoqda..." : "AI bilan E’rob va Sarf tahlili"}
+          </button>
+          ${aiResultText ? `<div class="gr-ai-out ${aiIsErr ? "error" : ""}">${aiResultText}</div>` : ""}
+        </div>
+      `;
+    }
+
+    async function runAiGrammarAnalysis() {
+      const val = (aiInputText || "").trim();
+      if (!val) {
+        aiResultText = "Avval tahlil qilinadigan arabcha gapni kiriting.";
+        aiIsErr = true;
+        render();
+        return;
+      }
+      if (typeof window.askAI !== "function") {
+        aiResultText = "Xato: AI moduli ulanmagan.";
+        aiIsErr = true;
+        render();
+        return;
       }
 
-      // 5. Transcript (faqat admin uchun) va Savollar
-      const matchingBankHtml = (part.type === "matching" && part.optionsBank) ? `
-        <div class="et-headings-bank">
-          ${part.optionsBank.map(opt => `
-            <div class="et-heading-opt"><b>${opt.letter})</b>${formatText(opt.text, showTashkil)}</div>
-          `).join("")}
-        </div>
-      ` : "";
+      aiLoading = true;
+      aiIsErr = false;
+      aiResultText = "AI nahviy (e’rob) va sarfiy tahlil tayyorlamoqda...";
+      render();
 
-      const summaryBoxHtml = (part.type === "gap_fill" && part.summaryPassage) ? `
-        <div class="et-passage-text" style="font-size:${fontSize * 0.96}rem;margin-bottom:14px;background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #e2e8f0;">
-          ${renderGapSummary(part.summaryPassage)}
-        </div>
-      ` : "";
+      const prompt = [
+        "Quyidagi arabcha gapni Attanal al-Arobiy grammatika mutaxassisi sifatida o‘zbek tilida batafsil tahlil qil:",
+        "1. Gapdagi barcha so‘zlarga to‘liq harakat (tashkil) qo‘y.",
+        "2. Har bir so‘zning Nahviy tahlilini (الإِعْرَابُ — mubtado, xabar, fe’l, foil, maf’ul, izofa, harfi jar va h.k.) tushuntir.",
+        "3. Asosiy fe’l va ismlarning Sarfiy tahlilini (o‘zak harflari, bobi, zamoni, birlik-ko‘pligi) ko‘rsat.",
+        "",
+        val
+      ].join("\n");
 
-      const questionsHtml = (part.questions || []).map(q => {
-        const isOk = isSubmitted && String(userAnswers[q.num]) === String(q.answer);
-        const isBad = isSubmitted && String(userAnswers[q.num]) !== String(q.answer);
-        const cls = isOk ? "correct" : (isBad ? "wrong" : "");
+      try {
+        aiResultText = await window.askAI(prompt);
+        aiIsErr = false;
+      } catch (err) {
+        aiResultText = "Xato: " + (err && err.message ? err.message : String(err));
+        aiIsErr = true;
+      } finally {
+        aiLoading = false;
+        render();
+      }
+    }
 
-        let inputHtml = "";
-        if (part.type === "matching") {
-          const opts = (part.optionsBank || []).map(o =>
-            `<option value="${o.letter}">${o.letter} — ${formatText(o.text, showTashkil)}</option>`
-          ).join("");
-          inputHtml = `
-            <select class="et-select" data-qnum="${q.num}" ${isSubmitted ? "disabled" : ""}>
-              <option value="">-- Mos variantni tanlang --</option>
-              ${opts}
-            </select>
-          `;
-        } else if (part.type === "gap_fill") {
-          const opts = (part.wordBank || []).map(w =>
-            `<option value="${w}">${formatText(w, showTashkil)}</option>`
-          ).join("");
-          inputHtml = `
-            <select class="et-select" data-qnum="${q.num}" ${isSubmitted ? "disabled" : ""}>
-              <option value="">-- So‘zni tanlang --</option>
-              ${opts}
-            </select>
-          `;
-        } else if (q.qType === "tfni") {
-          inputHtml = `
-            <div class="et-tfni-group">
-              ${TF_OPTIONS.map(opt => `
-                <button type="button" class="et-tfni-btn ${userAnswers[q.num] === opt.val ? "selected" : ""}" data-qnum="${q.num}" data-val="${opt.val}" ${isSubmitted ? "disabled" : ""}>
-                  ${formatText(opt.label, showTashkil)}
-                </button>
-              `).join("")}
-            </div>
-          `;
-        } else {
-          inputHtml = `
-            <div class="et-options">
-              ${(q.options || []).map((opt, i) => {
-                const l = letters[i];
-                const chk = userAnswers[q.num] === l ? "checked" : "";
-                return `
-                  <label class="et-opt-label">
-                    <input type="radio" name="et-q-${q.num}" value="${l}" ${chk} ${isSubmitted ? "disabled" : ""}>
-                    <span><b>${l})</b>${formatText(opt, showTashkil)}</span>
-                  </label>
-                `;
-              }).join("")}
-            </div>
-          `;
-        }
+    function render() {
+      const grade = isSubmitted ? calculateGrade() : null;
+      const showAiTab = isAdminUser();
+      const resultPrefix = sysMode === "darajaviy" ? "Darajaviy Natija" : "Attanal Natija";
 
-        const explainHtml = (isSubmitted && (isBad || q.explanation)) ? `
-          <div class="et-explain">
-            ${isBad ? `<div>❌ To‘g‘ri javob: <b>${formatAnswerLabel(q, showTashkil)}</b></div>` : ""}
-            ${q.explanation ? `<div>💡 ${q.explanation}</div>` : ""}
-          </div>
-        ` : "";
-
+      const tabsHtml = exam.parts.map((p, idx) => {
+        const qList = p.questions || [];
+        const done = qList.filter(q => !!userAnswers[q.num]).length;
         return `
-          <div class="et-q-item ${cls}">
-            <div class="et-q-title" style="font-size:${fontSize}rem">
-              <span class="et-q-num">${q.num}</span> ${formatText(q.text, showTashkil)}
-            </div>
-            ${inputHtml}
-            ${explainHtml}
-          </div>
+          <button type="button" class="gr-part-tab ${activeTab === idx ? "active" : ""}" data-tab-idx="${idx}">
+            <span>${p.title}</span>
+            <span class="gr-part-count">${done}/${qList.length}</span>
+          </button>
         `;
-      }).join("");
+      }).join("") + (showAiTab ? `
+        <button type="button" class="gr-part-tab ${activeTab === "ai" ? "active" : ""}" data-tab-idx="ai">
+          <span>${CONFIG.labels.aiTabLabel}</span>
+        </button>
+      ` : "");
 
-      const bodySlot = document.getElementById("et-body-slot");
-      if (bodySlot) {
-        bodySlot.innerHTML = `
-          ${(part.transcript && isAdmin) ? `
-            <div style="margin-bottom:12px;">
-              <button type="button" class="et-tool-btn" id="et-toggle-transcript">
-                ${showTranscript ? "📜 Audio matnini (Transcript) yashirish" : "📜 Audio matnini (Transcript) ko‘rish"}
+      const mainBody = (activeTab === "ai" && showAiTab)
+        ? renderAiWorkshop()
+        : renderPartContent(exam.parts[activeTab] || exam.parts[0]);
+
+      containerEl.innerHTML = `
+        <div class="grammatika-wrap">
+          <div class="gr-topbar">
+            <div class="gr-exam-title">${formatText(exam.title, showTashkil)}</div>
+            <div class="gr-controls">
+              <button type="button" class="gr-tool-btn ${showTashkil ? "active" : ""}" id="gr-toggle-tashkil">
+                ${showTashkil ? CONFIG.labels.tashkilOn : CONFIG.labels.tashkilOff}
               </button>
-              ${showTranscript ? `
-                <div class="et-passage-text" style="font-size:${fontSize * 0.95}rem;margin-top:8px;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;white-space:pre-wrap;">
-                  ${formatText(part.transcript, showTashkil)}
-                </div>
-              ` : ""}
+              <button type="button" class="gr-tool-btn" id="gr-font-dec">A-</button>
+              <button type="button" class="gr-tool-btn" id="gr-font-inc">A+</button>
+              ${!isSubmitted && secondsLeft > 0 ? `<div class="gr-timer" id="gr-timer-el">⏱️ ${formatTime(secondsLeft)}</div>` : ""}
+            </div>
+          </div>
+
+          ${isSubmitted ? `
+            <div class="gr-result-card">
+              <div>
+                <div class="gr-result-score">${resultPrefix}: ${grade.correct} / ${grade.total} to‘g‘ri (${grade.score} / ${CONFIG.maxScore} ball • ${grade.percent}%)</div>
+                <div style="font-size:0.9rem;color:#334155;margin-top:4px;">Barcha savollar ostida grammatik qoida izohlari ko‘rsatildi.</div>
+              </div>
+              <div class="gr-level-badge">${grade.level}</div>
             </div>
           ` : ""}
-          ${matchingBankHtml}
-          ${summaryBoxHtml}
-          ${questionsHtml}
-        `;
-      }
 
-      // 6. Pastki tugmalar
-      const bottomSlot = document.getElementById("et-bottom-slot");
-      if (bottomSlot) {
-        bottomSlot.innerHTML = `
-          <div class="et-bottom-bar">
-            <div class="et-submit-row">
-              ${!isSubmitted
-                ? `<button type="button" class="et-btn-finish" id="et-finish-btn">Tinglash testini yakunlash (${strategy.maxScore} ball)</button>`
-                : `<button type="button" class="et-btn-reset" id="et-reset-btn">Qayta topshirish</button>`
-              }
+          <div class="gr-part-tabs">${tabsHtml}</div>
+
+          ${mainBody}
+
+          ${activeTab !== "ai" ? `
+            <div class="gr-bottom-bar">
+              <div class="gr-submit-row">
+                ${!isSubmitted
+                  ? `<button type="button" class="gr-btn-finish" id="gr-finish-btn">${CONFIG.labels.finishBtn}</button>`
+                  : `<button type="button" class="gr-btn-reset" id="gr-reset-btn">${CONFIG.labels.resetBtn}</button>`
+                }
+              </div>
             </div>
-          </div>
-        `;
-      }
+          ` : ""}
+        </div>
+      `;
 
-      // Hodisalarni bog'lash
-      document.getElementById("et-tashkil").onclick = () => { showTashkil = !showTashkil; renderDynamic(); };
-      document.getElementById("et-fdec").onclick = () => { fontSize = Math.max(0.95, Math.round((fontSize - 0.1) * 100) / 100); renderDynamic(); };
-      document.getElementById("et-finc").onclick = () => { fontSize = Math.min(1.85, Math.round((fontSize + 0.1) * 100) / 100); renderDynamic(); };
+      document.getElementById("gr-toggle-tashkil").onclick = () => {
+        showTashkil = !showTashkil;
+        render();
+      };
 
-      const trBtn = document.getElementById("et-toggle-transcript");
-      if (trBtn) trBtn.onclick = () => { showTranscript = !showTranscript; renderDynamic(); };
+      document.getElementById("gr-font-dec").onclick = () => {
+        fontSize = Math.max(0.95, Math.round((fontSize - 0.1) * 100) / 100);
+        render();
+      };
 
-      containerEl.querySelectorAll(".et-part-tab").forEach(btn => {
+      document.getElementById("gr-font-inc").onclick = () => {
+        fontSize = Math.min(1.85, Math.round((fontSize + 0.1) * 100) / 100);
+        render();
+      };
+
+      containerEl.querySelectorAll(".gr-part-tab").forEach(btn => {
         btn.onclick = () => {
-          const nextPart = Number(btn.dataset.pidx);
-          if (nextPart === activePart) return;
-          activePart = nextPart;
-          showTranscript = false;
-          renderDynamic();
-          loadPartAudio(activePart);
+          const val = btn.dataset.tabIdx;
+          activeTab = val === "ai" ? "ai" : Number(val);
+          render();
         };
       });
 
       containerEl.querySelectorAll("input[type='radio']").forEach(rad => {
         rad.onchange = () => {
-          const num = Number(rad.name.replace("et-q-", ""));
-          userAnswers[num] = rad.value;
+          const qnum = Number(rad.name.replace("gr-q-", ""));
+          userAnswers[qnum] = rad.value;
           persistProgress(false);
-          renderDynamic();
+          render();
         };
       });
 
-      containerEl.querySelectorAll(".et-tfni-btn").forEach(btn => {
-        btn.onclick = () => {
-          const num = Number(btn.dataset.qnum);
-          userAnswers[num] = btn.dataset.val;
-          persistProgress(false);
-          renderDynamic();
-        };
-      });
-
-      containerEl.querySelectorAll(".et-select").forEach(sel => {
-        const num = Number(sel.dataset.qnum);
-        if (userAnswers[num]) sel.value = userAnswers[num];
+      containerEl.querySelectorAll(".gr-select").forEach(sel => {
+        const qnum = Number(sel.dataset.qnum);
+        if (userAnswers[qnum]) sel.value = userAnswers[qnum];
         sel.onchange = () => {
-          userAnswers[num] = sel.value;
+          userAnswers[qnum] = sel.value;
           persistProgress(false);
-          renderDynamic();
+          render();
         };
       });
 
-      const finBtn = document.getElementById("et-finish-btn");
-      if (finBtn) {
-        finBtn.onclick = () => {
-          if (!hasActiveExamAttempt()) {
-            const unanswered = allQuestions.filter(q => !userAnswers[q.num]).length;
-            if (unanswered > 0 && !confirm(`Hali ${unanswered} ta savolga javob berilmadi. Yakunlaysizmi?`)) return;
-          }
-          if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-          isSubmitted = true;
-          persistProgress(true);
-          renderDynamic();
+      const aiTa = document.getElementById("gr-ai-input");
+      if (aiTa) {
+        aiTa.oninput = () => {
+          aiInputText = aiTa.value;
+          localStorage.setItem("gram_ai_text::" + lessonKey, aiInputText);
         };
       }
 
-      const rstBtn = document.getElementById("et-reset-btn");
-      if (rstBtn) {
-        rstBtn.onclick = () => {
-          const all = loadAllResults();
-          delete all[storageKey];
-          saveAllResults(all);
-          userAnswers = {};
-          isSubmitted = false;
-          secondsLeft = (exam.durationMinutes || strategy.examDurationMinutes) * 60;
-          renderDynamic();
-          startTimer();
-        };
-      }
+      const runAiBtn = document.getElementById("gr-run-ai-btn");
+      if (runAiBtn) runAiBtn.onclick = runAiGrammarAnalysis;
+
+      const finBtn = document.getElementById("gr-finish-btn");
+      if (finBtn) finBtn.onclick = () => submitExam(false);
+
+      const rstBtn = document.getElementById("gr-reset-btn");
+      if (rstBtn) rstBtn.onclick = resetExam;
     }
 
-    renderDynamic();
-    loadPartAudio(activePart);
+    render();
     startTimer();
   };
 })();
