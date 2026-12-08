@@ -1,21 +1,19 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0f766e">
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CEFR IMTIXONI — Arab Tili</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@500;600;700&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arab tili — Milliy CEFR, Attanal va Darajaviy testlar</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f766e" />
   <style>
     :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-soft: #f0fdfa;
       --bg: #f1f5f9;
       --card: #ffffff;
-      --primary: #0f766e;
       --text: #0f172a;
-      --muted: #64748b;
       --border: #e2e8f0;
     }
 
@@ -84,11 +82,123 @@
       font-weight: 700;
       cursor: pointer;
       font-size: 14px;
+      transition: all 0.15s ease;
     }
     .btn-primary { background: var(--primary); color: #fff; border: none; }
+    .btn-primary:hover { background: var(--primary-dark); }
     .btn-secondary { background: #0284c7; color: #fff; border: none; }
     .btn-danger { background: #dc2626; color: #fff; border: none; }
-    .btn-ghost { background: var(--bg); color: #334155; border: 1px solid #cbd5e1; }
+    .btn-ghost { background: #ffffff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-ghost:hover { background: #f8fafc; }
+
+    /* =====================================================================
+       YUQORI PANEL: TIZIMLARGA QAYTISH VA FAOL TIZIM TABLOSI (BADGE)
+       ===================================================================== */
+    .global-sys-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .global-sys-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .active-sys-tablo {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
+      border: 1.5px solid #5eead4;
+      color: #0f766e;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.08);
+    }
+
+    .active-sys-tablo .tablo-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #0f766e;
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.22);
+      flex-shrink: 0;
+    }
+
+    /* Bo'limlar va Kitob/Dars tanlash qatori */
+    .nav-pills-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .skill-tab-btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .skill-tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .skill-tab-btn.hidden-by-sys {
+      display: none !important;
+    }
+
+    .book-lesson-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 560px) {
+      .book-lesson-bar { grid-template-columns: 1fr; }
+    }
+
+    /* Bosh sahifa: 3 ta tizim tanlash kartochkalari */
+    .sys-home-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .sys-choice-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 18px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .sys-choice-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(15, 118, 110, 0.1);
+    }
 
     .section-view { display: none; }
     .section-view.active { display: block; }
@@ -161,128 +271,180 @@
   </style>
 </head>
 <body>
-  <aside style="display:none;">
-    <div class="brand"></div>
-    <div class="system-switcher">
-      <button type="button" class="sys-btn active" data-sys="cefr">Milliy CEFR</button>
-      <button type="button" class="sys-btn" data-sys="attanal">Attanal</button>
-      <button type="button" class="sys-btn" data-sys="darajaviy">Darajaviy</button>
-    </div>
-    <select id="bookSelect"></select>
-    <button type="button" id="manageBookBtn"></button>
-    <select id="lessonSelect"></select>
-    <button type="button" id="manageLessonBtn"></button>
-    <nav class="nav-list">
-      <button type="button" class="nav-item" data-tab="tarjima"></button>
-      <button type="button" class="nav-item" data-tab="tinglash"></button>
-      <button type="button" class="nav-item" data-tab="gapirish"></button>
-      <button type="button" class="nav-item" data-tab="kitaba"></button>
-      <button type="button" class="nav-item" data-tab="grammatika"></button>
-      <button type="button" class="nav-item" data-tab="lugat" id="navVocabBtn"><span id="navVocabTitle"></span></button>
-      <button type="button" class="nav-item active" data-tab="sozlamalar"></button>
-    </nav>
-  </aside>
-
   <main>
-    <div class="topbar" style="display:none;">
-      <h1 id="pageTitle"></h1>
-      <span id="aiStatusBadge"></span>
-    </div>
+    <!-- 1. TIZIM TANLASH EKRANI (BOSH SAHIFA) -->
+    <div id="systemHomeScreen" style="display:none;">
+      <div class="card" style="text-align:center;">
+        <h2 style="margin:0 0 6px;color:#0f766e;">🕌 Arab tili imtihon va o‘quv platformasi</h2>
+        <p style="margin:0;color:#475569;font-size:14px;">O‘zingizga kerakli imtihon yoki o‘quv tizimini tanlang:</p>
+      </div>
 
-    <div class="level-bar-card" id="darajaLevelBar" style="display:none;">
-      <span id="selectedBookLabel"></span>
-      <span id="selectedLessonLabel"></span>
-      <div id="darajaLevelPills">
-        <button type="button" class="lvl-btn active" data-lvl="A1">A1</button>
-        <button type="button" class="lvl-btn" data-lvl="A2">A2</button>
-        <button type="button" class="lvl-btn" data-lvl="B1">B1</button>
-        <button type="button" class="lvl-btn" data-lvl="B2">B2</button>
-        <button type="button" class="lvl-btn" data-lvl="C1">C1</button>
-        <button type="button" class="lvl-btn" data-lvl="C2">C2</button>
+      <div class="sys-home-grid">
+        <div class="sys-choice-card" data-pick-sys="cefr">
+          <div>
+            <div style="font-size:22px;margin-bottom:6px;">🇺🇿</div>
+            <h3 style="margin:0 0 6px;color:#0f172a;">Milliy CEFR (Multilevel)</h3>
+            <p style="margin:0;font-size:13.5px;color:#475569;line-height:1.5;">
+              4 ta ko‘nikma (O‘qish, Tinglash, Gapirish, Yozish), har biri 75 balldan — jami 300 ballik rasmiy format.
+            </p>
+          </div>
+          <button type="button" class="btn-primary" style="width:100%;">Tanlash →</button>
+        </div>
+
+        <div class="sys-choice-card" data-pick-sys="attanal">
+          <div>
+            <div style="font-size:22px;margin-bottom:6px;">🇸🇦</div>
+            <h3 style="margin:0 0 6px;color:#0f172a;">Attanal al-Arobiy (التَّنَالُ الْعَرَبِيُّ)</h3>
+            <p style="margin:0;font-size:13.5px;color:#475569;line-height:1.5;">
+              Xalqaro standart asosidagi fusho, grammatika (Nahv/Sarf) va akademik arab tili testlari (100 ballik).
+            </p>
+          </div>
+          <button type="button" class="btn-primary" style="width:100%;">Tanlash →</button>
+        </div>
+
+        <div class="sys-choice-card" data-pick-sys="darajaviy">
+          <div>
+            <div style="font-size:22px;margin-bottom:6px;">🎯</div>
+            <h3 style="margin:0 0 6px;color:#0f172a;">Darajaviy testlar (A1 – B2)</h3>
+            <p style="margin:0;font-size:13.5px;color:#475569;line-height:1.5;">
+              Boshlang‘ichdan yuqori darajagacha bosqichma-bosqich mashqlar va lug‘at boyligini oshirish.
+            </p>
+          </div>
+          <button type="button" class="btn-primary" style="width:100%;">Tanlash →</button>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;text-align:right;">
+        <button type="button" id="openAiSettingsHomeBtn" class="btn-ghost">⚙️ AI API Sozlamalari</button>
       </div>
     </div>
 
-    <div id="sec-tarjima" class="section-view"><div id="oqishApp"></div></div>
-    <div id="sec-tinglash" class="section-view"><div id="examTinglashApp"></div><div id="tinglashApp"></div></div>
-    <div id="sec-gapirish" class="section-view"><div id="gapirishApp"></div></div>
-    <div id="sec-kitaba" class="section-view"><div id="yozishApp"></div></div>
-    <div id="sec-grammatika" class="section-view"><div id="grammatikaApp"></div></div>
-    <div id="sec-lugat" class="section-view">
-      <div style="margin-bottom:12px;">
-        <button type="button" id="backFromVocabBtn" class="btn-ghost">← Bosh sahifaga qaytish</button>
+    <!-- 2. ASOSIY ISHCHI OYNA (BARCHA BO'LIMLAR UCHUN) -->
+    <div id="workspaceScreen">
+      <!-- HAR BIR BO'LIMDA KO'RINADIGAN YUQORI PANEL: TABLO + TIZIMLARGA QAYTISH -->
+      <div class="global-sys-bar" id="globalSysBar">
+        <div class="global-sys-left">
+          <button type="button" id="backToSystemsBtn" class="btn-ghost">← Tizimlarga qaytish</button>
+          <div class="active-sys-tablo" id="activeSysTablo">
+            <span class="tablo-dot"></span>
+            <span id="activeSysTabloText">🇺🇿 Milliy CEFR (Multilevel)</span>
+          </div>
+        </div>
+        <button type="button" id="topAiSettingsBtn" class="btn-ghost" style="padding:8px 12px;font-size:13px;">⚙️ AI Sozlamalar</button>
       </div>
-      <div id="lugatApp"></div>
-    </div>
 
-    <div id="sec-sozlamalar" class="section-view">
-      <div class="card" id="aiSettingsCard">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <h3 style="margin:0;">Bepul AI ulanishlari</h3>
-          <button type="button" id="backFromAiSettingsBtn" class="btn-ghost">← Ortga</button>
+      <!-- CEFR QOIDALAR EKRANI (Faqat CEFR tanlanganda va o'qib chiqilmaganda chiqadi) -->
+      <div id="cefrRulesCard" class="card" style="display:none;">
+        <h3 style="margin:0 0 12px;color:#0f766e;">🇺🇿 Milliy CEFR (Multilevel) — Rasmiy qoidalar va baholash tartibi</h3>
+        <ul style="margin:0 0 16px;padding-left:20px;line-height:1.75;color:#1e293b;font-size:14.5px;">
+          <li><b>Imtihon tuzilmasi:</b> 4 ta bo‘limdan iborat — <b>O‘qish (60 daq), Tinglash (35 daq), Gapirish (15 daq)</b> va <b>Yozuv (45 daq)</b>.</li>
+          <li><b>Yangilangan baholash tizimi (75 ballik shkala):</b> Har bir ko‘nikma alohida <b>0 dan 75 ballgacha</b> baholanadi, jami maksimal ball — <b>300 ball</b>.</li>
+          <li><b>Umumiy daraja mezonlari (4 ta bo‘lim yig‘indisi):</b>
+            <ul style="margin:4px 0;padding-left:18px;">
+              <li><b>C1 daraja:</b> 255 – 300 ball</li>
+              <li><b>B2 daraja:</b> 195 – 254 ball</li>
+              <li><b>B1 daraja:</b> 135 – 194 ball</li>
+              <li><b>A2 daraja:</b> 75 – 134 ball</li>
+              <li><b>A1:</b> 0 – 74 ball</li>
+            </ul>
+          </li>
+          <li><b>Qat’iy rasmiy tartib:</b> Barcha vaqt va ball mezonlari o‘zgarmas Milliy CEFR dasturi asosida ishlaydi.</li>
+        </ul>
+        <button type="button" id="confirmCefrRulesBtn" class="btn-primary" style="width:100%;padding:12px;font-size:15px;">
+          ✅ O‘qib chiqdim — Bo‘limlarga o‘tish
+        </button>
+      </div>
+
+      <!-- BO'LIMLAR VA KITOB/DARS TANLASH QISMI -->
+      <div id="skillsMainArea">
+        <!-- Darajaviy test tanlanganda A1-B2 tugmalari -->
+        <div id="darajaSubBar" class="card" style="display:none;padding:10px 14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <span style="font-weight:700;font-size:13.5px;color:#334155;">Darajani tanlang:</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="lvl-btn btn-ghost" data-lvl="A1" style="padding:6px 12px;">A1</button>
+              <button type="button" class="lvl-btn btn-ghost" data-lvl="A2" style="padding:6px 12px;">A2</button>
+              <button type="button" class="lvl-btn btn-ghost" data-lvl="B1" style="padding:6px 12px;">B1</button>
+              <button type="button" class="lvl-btn btn-ghost" data-lvl="B2" style="padding:6px 12px;">B2</button>
+            </div>
+          </div>
         </div>
-        <label class="field-label" for="activeAiSelect">Faol AI tanlash:</label>
-        <select id="activeAiSelect" class="field-input">
-          <option value="groq" selected>Groq AI (Whisper + Tezkor Matn)</option>
-          <option value="gemini">Google Gemini Ai</option>
-          <option value="cohere">Cohere - Command Ai</option>
-          <option value="openrouter">OpenRouter Ai</option>
-        </select>
 
-        <label class="field-label" for="groqKey">Groq API kalit (Ovoz va Matn):</label>
-        <input type="password" id="groqKey" class="field-input" placeholder="gsk_..." />
-
-        <label class="field-label" for="geminiKey">Gemini API kalit:</label>
-        <input type="password" id="geminiKey" class="field-input" placeholder="AIza..." />
-
-        <label class="field-label" for="cohereKey">Cohere API kalit:</label>
-        <input type="password" id="cohereKey" class="field-input" placeholder="Cohere API key..." />
-
-        <label class="field-label" for="openrouterKey">OpenRouter API kalit:</label>
-        <input type="password" id="openrouterKey" class="field-input" placeholder="sk-or-v1-..." />
-
-        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
-          <button type="button" class="btn-primary" id="saveKeysBtn">Saqlash</button>
-          <button type="button" class="btn-secondary" id="testAiBtn">AI ni tekshirish</button>
+        <!-- 5 yoki 6 ta bo'lim tugmalari -->
+        <div class="nav-pills-bar" id="skillTabsBar">
+          <button type="button" class="nav-item skill-tab-btn" data-tab="tarjima" data-sys-group="all_skills">
+            <span class="uz-title">1. O‘qish</span>
+          </button>
+          <button type="button" class="nav-item skill-tab-btn" data-tab="tinglash" data-sys-group="all_skills">
+            <span class="uz-title">2. Tinglash</span>
+          </button>
+          <button type="button" class="nav-item skill-tab-btn" data-tab="gapirish" data-sys-group="all_skills">
+            <span class="uz-title">3. Gapirish</span>
+          </button>
+          <button type="button" class="nav-item skill-tab-btn" data-tab="kitaba" data-sys-group="all_skills">
+            <span class="uz-title">4. Yozish</span>
+          </button>
+          <button type="button" class="nav-item skill-tab-btn" data-tab="grammatika" data-sys-group="attanal">
+            <span class="uz-title">5. Grammatika</span>
+          </button>
+          <button type="button" class="nav-item skill-tab-btn" data-tab="lugat" data-sys-group="all_skills">
+            <span class="uz-title" id="navVocabTitle">5. Lug‘atlar</span>
+          </button>
         </div>
-        <div id="aiTestResult" style="margin-top:12px;padding:12px 14px;border-radius:10px;display:none;font-weight:500;line-height:1.55;white-space:pre-wrap;"></div>
+
+        <!-- Kitob va Dars tanlash -->
+        <div class="book-lesson-bar" id="bookLessonControls">
+          <select id="bookSelect" class="field-input"></select>
+          <select id="lessonSelect" class="field-input"></select>
+        </div>
+
+        <!-- BO'LIMLAR KONTENERLARI -->
+        <div id="sec-tarjima" class="section-view"><div id="oqishApp"></div></div>
+        <div id="sec-tinglash" class="section-view"><div id="examTinglashApp"></div><div id="tinglashApp"></div></div>
+        <div id="sec-gapirish" class="section-view"><div id="gapirishApp"></div></div>
+        <div id="sec-kitaba" class="section-view"><div id="yozishApp"></div></div>
+        <div id="sec-grammatika" class="section-view"><div id="grammatikaApp"></div></div>
+        <div id="sec-lugat" class="section-view"><div id="lugatApp"></div></div>
+      </div>
+
+      <!-- AI SOZLAMALAR BO'LIMI -->
+      <div id="sec-sozlamalar" class="section-view">
+        <div class="card" id="aiSettingsCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <h3 style="margin:0;">Bepul AI ulanishlari</h3>
+            <button type="button" id="backFromAiSettingsBtn" class="btn-ghost">← Ortga</button>
+          </div>
+          <label class="field-label" for="activeAiSelect">Faol AI tanlash:</label>
+          <select id="activeAiSelect" class="field-input">
+            <option value="groq" selected>Groq AI (Whisper + Tezkor Matn)</option>
+            <option value="gemini">Google Gemini Ai</option>
+            <option value="cohere">Cohere - Command Ai</option>
+            <option value="openrouter">OpenRouter Ai</option>
+          </select>
+
+          <label class="field-label" for="groqKey">Groq API kalit (Ovoz va Matn):</label>
+          <input type="password" id="groqKey" class="field-input" placeholder="gsk_..." />
+
+          <label class="field-label" for="geminiKey">Gemini API kalit:</label>
+          <input type="password" id="geminiKey" class="field-input" placeholder="AIza..." />
+
+          <label class="field-label" for="cohereKey">Cohere API kalit:</label>
+          <input type="password" id="cohereKey" class="field-input" placeholder="Cohere API key..." />
+
+          <label class="field-label" for="openrouterKey">OpenRouter API kalit:</label>
+          <input type="password" id="openrouterKey" class="field-input" placeholder="sk-or-v1-..." />
+
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;">
+            <button type="button" class="btn-primary" id="saveKeysBtn">Saqlash</button>
+            <button type="button" class="btn-secondary" id="testAiBtn">AI ni tekshirish</button>
+          </div>
+          <div id="aiTestResult" style="margin-top:12px;padding:12px 14px;border-radius:10px;display:none;font-weight:500;line-height:1.55;white-space:pre-wrap;"></div>
+        </div>
       </div>
     </div>
   </main>
 
-  <div id="manageModal" style="display:none;">
-    <span id="manageModalTitle"></span>
-    <div id="manageInputWrap"><input type="text" id="manageInput" /></div>
-    <p id="manageDeleteMsg"></p>
-    <div id="manageError"></div>
-    <button type="button" id="manageCancelBtn"></button>
-    <button type="button" id="manageConfirmBtn"></button>
-  </div>
-
-  <script src="modules/ai.js?v=2"></script>
-  <script src="app.js?v=2"></script>
-  <script src="modules/student_auth.js?v=2"></script>
-  <script>
-  (function () {
-    function syncGroqKey() {
-      var el = document.getElementById("groqKey");
-      if (!el) return;
-      var saved = localStorage.getItem("arab_key_groq") || "";
-      if (saved && !el.value) el.value = saved;
-      var saveBtn = document.getElementById("saveKeysBtn");
-      if (saveBtn) {
-        saveBtn.addEventListener("click", function () {
-          var v = el.value.trim();
-          if (v) localStorage.setItem("arab_key_groq", v);
-          else localStorage.removeItem("arab_key_groq");
-        });
-      }
-    }
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", syncGroqKey);
-    } else {
-      syncGroqKey();
-    }
-  })();
-  </script>
+  <script src="modules/ai.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
