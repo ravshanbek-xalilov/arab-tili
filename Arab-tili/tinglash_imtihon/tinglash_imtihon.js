@@ -1,7 +1,4 @@
 (function () {
-  // =========================================================================
-  // MARKAZIY SOZLAMALAR (CEFR vs Attanal Eshitib tushunish strategiyalari)
-  // =========================================================================
   const STRATEGIES = {
     cefr: {
       name: "Milliy CEFR strategiyasi",
@@ -157,12 +154,14 @@
       const found = TF_OPTIONS.find(o => o.val === raw);
       if (found) return formatText(found.label, showTashkil);
     }
+    const letters = ["A", "B", "C", "D", "E", "F"];
+    const idx = letters.indexOf(raw);
+    if (idx !== -1 && Array.isArray(q.options) && q.options[idx]) {
+      return `${raw}) ${formatText(q.options[idx], showTashkil)}`;
+    }
     return formatText(raw, showTashkil);
   }
 
-  // =========================================================================
-  // ASOSIY RENDER FUNKSIYASI
-  // =========================================================================
   window.renderExamTinglash = function (containerEl, bookName, lessonName, opts) {
     if (timerInterval) {
       clearInterval(timerInterval);
@@ -172,6 +171,7 @@
     const sysMode = (opts && opts.system === "attanal") ? "attanal" : "cefr";
     const strategy = STRATEGIES[sysMode];
     const exam = findListeningExam(sysMode, bookName, lessonName);
+    const isAdmin = isAdminUser();
 
     if (!exam || !exam.parts || !exam.parts.length) {
       containerEl.innerHTML = `<div class="et-card"><b>${bookName}</b> — <b>${lessonName}</b> uchun <b>${strategy.name}</b> tinglash testi hali qo‘shilmagan.</div>`;
@@ -183,23 +183,22 @@
     const allSaved = loadAllResults();
     let saved = allSaved[storageKey];
 
-    // Yangi faol imtihon boshlanganda avvalgi yakunlangan holatni tozalash
-    if (saved && saved.submitted && hasActiveExamAttempt()) {
+    if (!isAdmin && saved && saved.submitted && hasActiveExamAttempt()) {
       delete allSaved[storageKey];
       saveAllResults(allSaved);
       saved = null;
     }
 
-    const isAdmin = isAdminUser();
     let activePart = 0;
-    let showTashkil = true;
+    let showTashkil = localStorage.getItem("arab_admin_harakat_enabled") !== "0";
     let fontSize = 1.2;
     let userAnswers = (saved && saved.answers) ? saved.answers : {};
-    let isSubmitted = Boolean(saved && saved.submitted && !hasActiveExamAttempt());
-    let showTranscript = false;
+    let isSubmitted = isAdmin ? false : Boolean(saved && saved.submitted && !hasActiveExamAttempt());
+    let showTranscript = isAdmin ? true : false;
     let secondsLeft = (exam.durationMinutes || strategy.examDurationMinutes) * 60;
 
     function persistProgress(submittedFlag) {
+      if (isAdmin) return;
       const all = loadAllResults();
       all[storageKey] = {
         answers: userAnswers,
@@ -209,7 +208,6 @@
       saveAllResults(all);
     }
 
-    // Doimiy skelet: audio pleyer javob belgilanganda qayta chizilmaydi va uzilmaydi
     containerEl.innerHTML = `
       <div class="et-wrap">
         <div id="et-topbar-slot"></div>
@@ -234,7 +232,7 @@
     `;
 
     function startTimer() {
-      if (isSubmitted || secondsLeft <= 0) return;
+      if (isAdmin || isSubmitted || secondsLeft <= 0) return;
       timerInterval = setInterval(() => {
         if (!document.body.contains(containerEl)) {
           clearInterval(timerInterval);
@@ -335,8 +333,9 @@
       const formatted = formatText(rawText, showTashkil);
       return formatted.replace(/\[(\d+)\]/g, (_, numStr) => {
         const num = Number(numStr);
-        const chosen = userAnswers[num];
-        const display = chosen ? formatText(chosen, showTashkil) : `(${num})`;
+        const qObj = allQuestions.find(item => Number(item.num) === num);
+        const chosen = isAdmin ? (qObj ? qObj.answer : "") : userAnswers[num];
+        const display = chosen ? formatText(String(chosen), showTashkil) : `(${num})`;
         return `<span class="et-inline-gap ${chosen ? "filled" : ""}">${display}</span>`;
       });
     }
@@ -344,9 +343,9 @@
     function renderDynamic() {
       const part = exam.parts[activePart];
       const grade = isSubmitted ? calculateGrade() : null;
-      const letters = ["A", "B", "C", "D"];
+      const letters = ["A", "B", "C", "D", "E", "F"];
+      const locked = isAdmin || isSubmitted;
 
-      // 1. Topbar
       const topbarSlot = document.getElementById("et-topbar-slot");
       if (topbarSlot) {
         topbarSlot.innerHTML = `
@@ -359,16 +358,15 @@
               </button>
               <button type="button" class="et-tool-btn" id="et-fdec">A-</button>
               <button type="button" class="et-tool-btn" id="et-finc">A+</button>
-              ${!isSubmitted && secondsLeft > 0 ? `<div class="et-timer ${secondsLeft <= 180 ? "danger" : ""}" id="et-timer-el">⏱️ ${formatTime(secondsLeft)}</div>` : ""}
+              ${!isAdmin && !isSubmitted && secondsLeft > 0 ? `<div class="et-timer ${secondsLeft <= 180 ? "danger" : ""}" id="et-timer-el">⏱️ ${formatTime(secondsLeft)}</div>` : ""}
             </div>
           </div>
         `;
       }
 
-      // 2. Natija kartochkasi
       const resultSlot = document.getElementById("et-result-slot");
       if (resultSlot) {
-        resultSlot.innerHTML = isSubmitted ? `
+        resultSlot.innerHTML = (!isAdmin && isSubmitted) ? `
           <div class="et-result-card">
             <div>
               <div class="et-result-score">Natija: ${grade.correct} / ${grade.total} to‘g‘ri (${grade.scaled} / ${strategy.maxScore} ball • ${grade.percent}%)</div>
@@ -379,14 +377,13 @@
         ` : "";
       }
 
-      // 3. Qismlar tablari
       const tabsSlot = document.getElementById("et-tabs-slot");
       if (tabsSlot) {
         tabsSlot.innerHTML = `
           <div class="et-part-tabs">
             ${exam.parts.map((p, idx) => {
               const qList = p.questions || [];
-              const done = qList.filter(q => !!userAnswers[q.num]).length;
+              const done = isAdmin ? qList.length : qList.filter(q => !!userAnswers[q.num]).length;
               return `
                 <button type="button" class="et-part-tab ${idx === activePart ? "active" : ""}" data-pidx="${idx}">
                   <span>${p.title}</span>
@@ -398,13 +395,11 @@
         `;
       }
 
-      // 4. Yo'riqnoma
       const instrSlot = document.getElementById("et-instruction-slot");
       if (instrSlot) {
         instrSlot.innerHTML = `<div class="et-instruction">${formatText(part.instruction, showTashkil)}</div>`;
       }
 
-      // 5. Transcript (faqat admin uchun) va Savollar
       const matchingBankHtml = (part.type === "matching" && part.optionsBank) ? `
         <div class="et-headings-bank">
           ${part.optionsBank.map(opt => `
@@ -420,27 +415,37 @@
       ` : "";
 
       const questionsHtml = (part.questions || []).map(q => {
-        const isOk = isSubmitted && String(userAnswers[q.num]) === String(q.answer);
-        const isBad = isSubmitted && String(userAnswers[q.num]) !== String(q.answer);
+        const ansCode = String(q.answer || "");
+        const currentVal = isAdmin ? ansCode : userAnswers[q.num];
+        const isOk = isAdmin || (isSubmitted && String(userAnswers[q.num]) === ansCode);
+        const isBad = !isAdmin && isSubmitted && String(userAnswers[q.num]) !== ansCode;
         const cls = isOk ? "correct" : (isBad ? "wrong" : "");
 
         let inputHtml = "";
         if (part.type === "matching") {
-          const opts = (part.optionsBank || []).map(o =>
-            `<option value="${o.letter}">${o.letter} — ${formatText(o.text, showTashkil)}</option>`
-          ).join("");
+          const opts = (part.optionsBank || []).map(o => {
+            const isSel = String(currentVal) === String(o.letter);
+            return `<option value="${o.letter}" ${isSel ? "selected" : ""}>${o.letter} — ${formatText(o.text, showTashkil)}</option>`;
+          }).join("");
           inputHtml = `
-            <select class="et-select" data-qnum="${q.num}" ${isSubmitted ? "disabled" : ""}>
+            <select class="et-select" data-qnum="${q.num}" ${locked ? "disabled" : ""}
+              style="${isAdmin ? "border-color:#16a34a;background:#f0fdf4;font-weight:700;" : ""}">
               <option value="">-- Mos variantni tanlang --</option>
               ${opts}
             </select>
           `;
         } else if (part.type === "gap_fill") {
-          const opts = (part.wordBank || []).map(w =>
-            `<option value="${w}">${formatText(w, showTashkil)}</option>`
-          ).join("");
+          const matchedWord = (part.wordBank || []).find(w =>
+            w === ansCode || stripTashkil(w) === stripTashkil(ansCode)
+          ) || ansCode;
+          const selVal = isAdmin ? matchedWord : (currentVal || "");
+          const opts = (part.wordBank || []).map(w => {
+            const isSel = (selVal === w || stripTashkil(selVal) === stripTashkil(w));
+            return `<option value="${w}" ${isSel ? "selected" : ""}>${formatText(w, showTashkil)}</option>`;
+          }).join("");
           inputHtml = `
-            <select class="et-select" data-qnum="${q.num}" ${isSubmitted ? "disabled" : ""}>
+            <select class="et-select" data-qnum="${q.num}" ${locked ? "disabled" : ""}
+              style="${isAdmin ? "border-color:#16a34a;background:#f0fdf4;font-weight:700;" : ""}">
               <option value="">-- So‘zni tanlang --</option>
               ${opts}
             </select>
@@ -448,11 +453,16 @@
         } else if (q.qType === "tfni") {
           inputHtml = `
             <div class="et-tfni-group">
-              ${TF_OPTIONS.map(opt => `
-                <button type="button" class="et-tfni-btn ${userAnswers[q.num] === opt.val ? "selected" : ""}" data-qnum="${q.num}" data-val="${opt.val}" ${isSubmitted ? "disabled" : ""}>
-                  ${formatText(opt.label, showTashkil)}
-                </button>
-              `).join("")}
+              ${TF_OPTIONS.map(opt => {
+                const isRightOpt = isAdmin && ansCode === opt.val;
+                const selCls = (currentVal === opt.val || isRightOpt) ? "selected" : "";
+                const rightStyle = isRightOpt ? ' style="background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:800;"' : "";
+                return `
+                  <button type="button" class="et-tfni-btn ${selCls}" data-qnum="${q.num}" data-val="${opt.val}" ${locked ? "disabled" : ""}${rightStyle}>
+                    ${formatText(opt.label, showTashkil)}
+                  </button>
+                `;
+              }).join("")}
             </div>
           `;
         } else {
@@ -460,10 +470,12 @@
             <div class="et-options">
               ${(q.options || []).map((opt, i) => {
                 const l = letters[i];
-                const chk = userAnswers[q.num] === l ? "checked" : "";
+                const isRightChoice = isAdmin && ansCode === l;
+                const chk = isAdmin ? isRightChoice : (currentVal === l);
+                const rowStyle = isRightChoice ? ' style="background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:700;"' : "";
                 return `
-                  <label class="et-opt-label">
-                    <input type="radio" name="et-q-${q.num}" value="${l}" ${chk} ${isSubmitted ? "disabled" : ""}>
+                  <label class="et-opt-label"${rowStyle}>
+                    <input type="radio" name="et-q-${q.num}" value="${l}" ${chk ? "checked" : ""} ${locked ? "disabled" : ""}>
                     <span><b>${l})</b>${formatText(opt, showTashkil)}</span>
                   </label>
                 `;
@@ -472,12 +484,22 @@
           `;
         }
 
-        const explainHtml = (isSubmitted && (isBad || q.explanation)) ? `
-          <div class="et-explain">
-            ${isBad ? `<div>❌ To‘g‘ri javob: <b>${formatAnswerLabel(q, showTashkil)}</b></div>` : ""}
-            ${q.explanation ? `<div>💡 ${q.explanation}</div>` : ""}
-          </div>
-        ` : "";
+        let explainHtml = "";
+        if (isAdmin) {
+          explainHtml = `
+            <div class="et-explain" style="background:#f0fdf4;border-color:#86efac;color:#166534;">
+              <div>✅ To‘g‘ri javob: <b>${formatAnswerLabel(q, showTashkil)}</b></div>
+              ${q.explanation ? `<div>💡 ${q.explanation}</div>` : ""}
+            </div>
+          `;
+        } else if (isSubmitted && (isBad || q.explanation)) {
+          explainHtml = `
+            <div class="et-explain">
+              ${isBad ? `<div>❌ To‘g‘ri javob: <b>${formatAnswerLabel(q, showTashkil)}</b></div>` : ""}
+              ${q.explanation ? `<div>💡 ${q.explanation}</div>` : ""}
+            </div>
+          `;
+        }
 
         return `
           <div class="et-q-item ${cls}">
@@ -511,10 +533,9 @@
         `;
       }
 
-      // 6. Pastki tugmalar
       const bottomSlot = document.getElementById("et-bottom-slot");
       if (bottomSlot) {
-        bottomSlot.innerHTML = `
+        bottomSlot.innerHTML = !isAdmin ? `
           <div class="et-bottom-bar">
             <div class="et-submit-row">
               ${!isSubmitted
@@ -523,10 +544,9 @@
               }
             </div>
           </div>
-        `;
+        ` : "";
       }
 
-      // Hodisalarni bog'lash
       document.getElementById("et-tashkil").onclick = () => { showTashkil = !showTashkil; renderDynamic(); };
       document.getElementById("et-fdec").onclick = () => { fontSize = Math.max(0.95, Math.round((fontSize - 0.1) * 100) / 100); renderDynamic(); };
       document.getElementById("et-finc").onclick = () => { fontSize = Math.min(1.85, Math.round((fontSize + 0.1) * 100) / 100); renderDynamic(); };
@@ -539,39 +559,41 @@
           const nextPart = Number(btn.dataset.pidx);
           if (nextPart === activePart) return;
           activePart = nextPart;
-          showTranscript = false;
+          showTranscript = isAdmin ? true : false;
           renderDynamic();
           loadPartAudio(activePart);
         };
       });
 
-      containerEl.querySelectorAll("input[type='radio']").forEach(rad => {
-        rad.onchange = () => {
-          const num = Number(rad.name.replace("et-q-", ""));
-          userAnswers[num] = rad.value;
-          persistProgress(false);
-          renderDynamic();
-        };
-      });
+      if (!isAdmin) {
+        containerEl.querySelectorAll("input[type='radio']").forEach(rad => {
+          rad.onchange = () => {
+            const num = Number(rad.name.replace("et-q-", ""));
+            userAnswers[num] = rad.value;
+            persistProgress(false);
+            renderDynamic();
+          };
+        });
 
-      containerEl.querySelectorAll(".et-tfni-btn").forEach(btn => {
-        btn.onclick = () => {
-          const num = Number(btn.dataset.qnum);
-          userAnswers[num] = btn.dataset.val;
-          persistProgress(false);
-          renderDynamic();
-        };
-      });
+        containerEl.querySelectorAll(".et-tfni-btn").forEach(btn => {
+          btn.onclick = () => {
+            const num = Number(btn.dataset.qnum);
+            userAnswers[num] = btn.dataset.val;
+            persistProgress(false);
+            renderDynamic();
+          };
+        });
 
-      containerEl.querySelectorAll(".et-select").forEach(sel => {
-        const num = Number(sel.dataset.qnum);
-        if (userAnswers[num]) sel.value = userAnswers[num];
-        sel.onchange = () => {
-          userAnswers[num] = sel.value;
-          persistProgress(false);
-          renderDynamic();
-        };
-      });
+        containerEl.querySelectorAll(".et-select").forEach(sel => {
+          const num = Number(sel.dataset.qnum);
+          if (userAnswers[num]) sel.value = userAnswers[num];
+          sel.onchange = () => {
+            userAnswers[num] = sel.value;
+            persistProgress(false);
+            renderDynamic();
+          };
+        });
+      }
 
       const finBtn = document.getElementById("et-finish-btn");
       if (finBtn) {
