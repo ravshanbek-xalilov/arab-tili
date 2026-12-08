@@ -90,6 +90,7 @@
   }
 
   function saveAllResults(obj) {
+    if (isAdminUser()) return;
     localStorage.setItem(getUserStorageKey(), JSON.stringify(obj));
   }
 
@@ -110,7 +111,6 @@
       }
     }
 
-    // Agar Darajaviy uchun alohida kitob hali qo'shilmagan bo'lsa, mavjud bazadagi birinchi darsni olish
     if (sysMode === "darajaviy") {
       const fallbackBookKey = Object.keys(root).find(
         k => k !== "cefr" && k !== "attanal" && k !== "darajaviy" && root[k] && typeof root[k] === "object"
@@ -157,6 +157,8 @@
 
     const sysMode = (opts && opts.system) || "attanal";
     const exam = findGrammarData(sysMode, bookName, lessonName);
+    const isAdmin = isAdminUser();
+
     if (!exam || !exam.parts || !exam.parts.length) {
       containerEl.innerHTML = `<div class="gr-card"><b>${bookName}</b> — <b>${lessonName}</b> uchun grammatika topshiriqlari hali qo‘shilmagan.</div>`;
       return;
@@ -167,18 +169,17 @@
     const allSaved = loadAllResults();
     let saved = allSaved[lessonKey];
 
-    // Yangi faol imtihon boshlanganda oldingi yakunlangan holatni tozalash
-    if (saved && saved.submitted && hasActiveExamAttempt()) {
+    if (!isAdmin && saved && saved.submitted && hasActiveExamAttempt()) {
       delete allSaved[lessonKey];
       saveAllResults(allSaved);
       saved = null;
     }
 
     let activeTab = 0;
-    let showTashkil = CONFIG.showTashkilByDefault;
+    let showTashkil = localStorage.getItem("arab_admin_harakat_enabled") !== "0";
     let fontSize = CONFIG.defaultFontSizeRem;
     let userAnswers = (saved && saved.answers) ? saved.answers : {};
-    let isSubmitted = Boolean(saved && saved.submitted && !hasActiveExamAttempt());
+    let isSubmitted = isAdmin ? false : Boolean(saved && saved.submitted && !hasActiveExamAttempt());
     let secondsLeft = (exam.durationMinutes || CONFIG.examDurationMinutes) * 60;
 
     let aiInputText = localStorage.getItem("gram_ai_text::" + lessonKey) || "";
@@ -187,6 +188,7 @@
     let aiLoading = false;
 
     function persistProgress(submittedFlag) {
+      if (isAdmin) return;
       const all = loadAllResults();
       all[lessonKey] = {
         answers: userAnswers,
@@ -197,7 +199,7 @@
     }
 
     function startTimer() {
-      if (isSubmitted || secondsLeft <= 0) return;
+      if (isAdmin || isSubmitted || secondsLeft <= 0) return;
       timerInterval = setInterval(() => {
         if (!document.body.contains(containerEl)) {
           clearInterval(timerInterval);
@@ -222,7 +224,7 @@
     }
 
     function submitExam(isAuto) {
-      if (isSubmitted) return;
+      if (isAdmin || isSubmitted) return;
       if (!isAuto && !hasActiveExamAttempt()) {
         const unanswered = allQuestions.filter(q => !userAnswers[q.num]).length;
         if (unanswered > 0 && !confirm(`Hali ${unanswered} ta savolga javob berilmadi. Yakunlaysizmi?`)) {
@@ -262,21 +264,31 @@
     }
 
     function renderExplanation(q, partType) {
-      if (!isSubmitted) return "";
-      const isOk = String(userAnswers[q.num]) === String(q.answer);
-      if (isOk && !q.explanation) return "";
-
-      let ansDisplay = formatText(String(q.answer), showTashkil);
+      const ansCode = String(q.answer || "");
+      let ansDisplay = formatText(ansCode, showTashkil);
       const letters = ["A", "B", "C", "D"];
       if (partType === "mcq" && Array.isArray(q.options)) {
-        const idx = letters.indexOf(String(q.answer));
+        const idx = letters.indexOf(ansCode);
         if (idx !== -1 && q.options[idx]) {
-          ansDisplay = `${q.answer}) ${formatText(q.options[idx], showTashkil)}`;
+          ansDisplay = `${ansCode}) ${formatText(q.options[idx], showTashkil)}`;
         }
       } else if (partType === "error_id") {
-        const w = extractErrorWord(q.text, String(q.answer));
-        if (w) ansDisplay = `${q.answer}) ${formatText(w, showTashkil)}`;
+        const w = extractErrorWord(q.text, ansCode);
+        if (w) ansDisplay = `${ansCode}) ${formatText(w, showTashkil)}`;
       }
+
+      if (isAdmin) {
+        return `
+          <div class="gr-explain" style="background:#f0fdf4;border-color:#86efac;color:#166534;">
+            <div>✅ To‘g‘ri javob: <b>${ansDisplay}</b></div>
+            ${q.explanation ? `<div>📘 Qoida izohi: ${q.explanation}</div>` : ""}
+          </div>
+        `;
+      }
+
+      if (!isSubmitted) return "";
+      const isOk = String(userAnswers[q.num]) === ansCode;
+      if (isOk && !q.explanation) return "";
 
       return `
         <div class="gr-explain">
@@ -288,6 +300,7 @@
 
     function renderPartContent(part) {
       const letters = ["A", "B", "C", "D"];
+      const locked = isAdmin || isSubmitted;
 
       if (part.type === "mcq" || part.type === "error_id") {
         return `
@@ -296,9 +309,11 @@
             ${part.ruleSummary ? `<div class="gr-rule-box"><b>📌 القَاعِدَةُ (Qisqa qoida):</b><br/>${formatText(part.ruleSummary, showTashkil)}</div>` : ""}
 
             ${part.questions.map(q => {
-              const statusCls = isSubmitted
-                ? (String(userAnswers[q.num]) === String(q.answer) ? "correct" : "wrong")
-                : "";
+              const ansCode = String(q.answer || "");
+              const currentVal = isAdmin ? ansCode : userAnswers[q.num];
+              const statusCls = isAdmin
+                ? "correct"
+                : (isSubmitted ? (String(userAnswers[q.num]) === ansCode ? "correct" : "wrong") : "");
               const sentenceHtml = part.type === "error_id"
                 ? renderErrorSentence(q.text, showTashkil)
                 : formatText(q.text, showTashkil);
@@ -311,7 +326,9 @@
                   <div class="gr-options">
                     ${(q.options || []).map((opt, idx) => {
                       const letter = letters[idx];
-                      const checked = userAnswers[q.num] === letter ? "checked" : "";
+                      const isRight = isAdmin && ansCode === letter;
+                      const checked = isAdmin ? isRight : (currentVal === letter);
+                      const rowStyle = isRight ? ' style="background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:700;"' : "";
                       let optLabelHtml = `<b>${letter})</b> ${formatText(opt, showTashkil)}`;
                       if (part.type === "error_id" && String(opt).trim() === letter) {
                         const errWord = extractErrorWord(q.text, letter);
@@ -320,8 +337,8 @@
                           : `<b>${letter}</b>`;
                       }
                       return `
-                        <label class="gr-opt-label" style="font-size:${fontSize * 0.92}rem">
-                          <input type="radio" name="gr-q-${q.num}" value="${letter}" ${checked} ${isSubmitted ? "disabled" : ""}>
+                        <label class="gr-opt-label" style="font-size:${fontSize * 0.92}rem"${rowStyle}>
+                          <input type="radio" name="gr-q-${q.num}" value="${letter}" ${checked ? "checked" : ""} ${locked ? "disabled" : ""}>
                           <span>${optLabelHtml}</span>
                         </label>
                       `;
@@ -335,23 +352,30 @@
         `;
       }
 
-      const bankOpts = (part.wordBank || []).map(w =>
-        `<option value="${w}">${formatText(w, showTashkil)}</option>`
-      ).join("");
-
       return `
         <div class="gr-card">
           <div class="gr-instruction">${formatText(part.instruction, showTashkil)}</div>
           ${part.questions.map(q => {
-            const statusCls = isSubmitted
-              ? (String(userAnswers[q.num]) === String(q.answer) ? "correct" : "wrong")
-              : "";
+            const ansCode = String(q.answer || "");
+            const matchedWord = (part.wordBank || []).find(w =>
+              w === ansCode || stripTashkil(w) === stripTashkil(ansCode)
+            ) || ansCode;
+            const selVal = isAdmin ? matchedWord : (userAnswers[q.num] || "");
+            const statusCls = isAdmin
+              ? "correct"
+              : (isSubmitted ? (String(userAnswers[q.num]) === ansCode ? "correct" : "wrong") : "");
+            const bankOpts = (part.wordBank || []).map(w => {
+              const isSel = (selVal === w || stripTashkil(selVal) === stripTashkil(w));
+              return `<option value="${w}" ${isSel ? "selected" : ""}>${formatText(w, showTashkil)}</option>`;
+            }).join("");
+
             return `
               <div class="gr-q-item ${statusCls}">
                 <div class="gr-q-title" style="font-size:${fontSize}rem">
                   <span class="gr-q-num">${q.num}</span> ${formatText(q.text, showTashkil)}
                 </div>
-                <select class="gr-select" data-qnum="${q.num}" ${isSubmitted ? "disabled" : ""}>
+                <select class="gr-select" data-qnum="${q.num}" ${locked ? "disabled" : ""}
+                  style="${isAdmin ? "background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:700;" : ""}">
                   <option value="">${CONFIG.labels.selectPlaceholder}</option>
                   ${bankOpts}
                 </select>
@@ -423,13 +447,13 @@
     }
 
     function render() {
-      const grade = isSubmitted ? calculateGrade() : null;
-      const showAiTab = isAdminUser();
+      const grade = !isAdmin && isSubmitted ? calculateGrade() : null;
+      const showAiTab = isAdmin;
       const resultPrefix = sysMode === "darajaviy" ? "Darajaviy Natija" : "Attanal Natija";
 
       const tabsHtml = exam.parts.map((p, idx) => {
         const qList = p.questions || [];
-        const done = qList.filter(q => !!userAnswers[q.num]).length;
+        const done = isAdmin ? qList.length : qList.filter(q => !!userAnswers[q.num]).length;
         return `
           <button type="button" class="gr-part-tab ${activeTab === idx ? "active" : ""}" data-tab-idx="${idx}">
             <span>${p.title}</span>
@@ -456,11 +480,11 @@
               </button>
               <button type="button" class="gr-tool-btn" id="gr-font-dec">A-</button>
               <button type="button" class="gr-tool-btn" id="gr-font-inc">A+</button>
-              ${!isSubmitted && secondsLeft > 0 ? `<div class="gr-timer" id="gr-timer-el">⏱️ ${formatTime(secondsLeft)}</div>` : ""}
+              ${!isAdmin && !isSubmitted && secondsLeft > 0 ? `<div class="gr-timer" id="gr-timer-el">⏱️ ${formatTime(secondsLeft)}</div>` : ""}
             </div>
           </div>
 
-          ${isSubmitted ? `
+          ${!isAdmin && isSubmitted ? `
             <div class="gr-result-card">
               <div>
                 <div class="gr-result-score">${resultPrefix}: ${grade.correct} / ${grade.total} to‘g‘ri (${grade.score} / ${CONFIG.maxScore} ball • ${grade.percent}%)</div>
@@ -474,7 +498,7 @@
 
           ${mainBody}
 
-          ${activeTab !== "ai" ? `
+          ${!isAdmin && activeTab !== "ai" ? `
             <div class="gr-bottom-bar">
               <div class="gr-submit-row">
                 ${!isSubmitted
@@ -510,24 +534,26 @@
         };
       });
 
-      containerEl.querySelectorAll("input[type='radio']").forEach(rad => {
-        rad.onchange = () => {
-          const qnum = Number(rad.name.replace("gr-q-", ""));
-          userAnswers[qnum] = rad.value;
-          persistProgress(false);
-          render();
-        };
-      });
+      if (!isAdmin) {
+        containerEl.querySelectorAll("input[type='radio']").forEach(rad => {
+          rad.onchange = () => {
+            const qnum = Number(rad.name.replace("gr-q-", ""));
+            userAnswers[qnum] = rad.value;
+            persistProgress(false);
+            render();
+          };
+        });
 
-      containerEl.querySelectorAll(".gr-select").forEach(sel => {
-        const qnum = Number(sel.dataset.qnum);
-        if (userAnswers[qnum]) sel.value = userAnswers[qnum];
-        sel.onchange = () => {
-          userAnswers[qnum] = sel.value;
-          persistProgress(false);
-          render();
-        };
-      });
+        containerEl.querySelectorAll(".gr-select").forEach(sel => {
+          const qnum = Number(sel.dataset.qnum);
+          if (userAnswers[qnum]) sel.value = userAnswers[qnum];
+          sel.onchange = () => {
+            userAnswers[qnum] = sel.value;
+            persistProgress(false);
+            render();
+          };
+        });
+      }
 
       const aiTa = document.getElementById("gr-ai-input");
       if (aiTa) {
