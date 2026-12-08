@@ -207,6 +207,35 @@
     }
   };
 
+  // Har bir tizim uchun olingan ball bo'yicha darajani hisoblash
+  function getEarnedLevelInfo(sysName, stObj) {
+    const total = Number((stObj && stObj.total) || 0);
+
+    if (sysName === "Milliy CEFR") {
+      if (total >= 255) return { code: "C1", label: "Daraja C1" };
+      if (total >= 195) return { code: "B2", label: "Daraja B2" };
+      if (total >= 135) return { code: "B1", label: "Daraja B1" };
+      if (total >= 75) return { code: "A2", label: "Daraja A2" };
+      return { code: "A1", label: "Daraja A1" };
+    }
+
+    if (sysName === "Attanal") {
+      if (total >= 425) return { code: "C1", label: "مُتَقَدِّم جِدًّا (C1+)" };
+      if (total >= 350) return { code: "B2", label: "مُتَقَدِّم (B2)" };
+      if (total >= 260) return { code: "B1", label: "مُتَوَسِّط (B1)" };
+      if (total >= 175) return { code: "A2", label: "أَسَاسِي (A2)" };
+      return { code: "A1", label: "مُبْتَدِئ (A1)" };
+    }
+
+    // Darajaviy Imtihon: o'quvchi tanloviga emas, to'plangan ballga qarab daraja chiqadi
+    if (total >= 450) return { code: "C2", label: "Daraja C2" };
+    if (total >= 385) return { code: "C1", label: "Daraja C1" };
+    if (total >= 310) return { code: "B2", label: "Daraja B2" };
+    if (total >= 230) return { code: "B1", label: "Daraja B1" };
+    if (total >= 140) return { code: "A2", label: "Daraja A2" };
+    return { code: "A1", label: "Daraja A1" };
+  }
+
   function getSectionMinutes(sysName, secKey, adminCfg) {
     if (FIXED_EXAM_STANDARDS[sysName]) {
       return Number(FIXED_EXAM_STANDARDS[sysName].minutes[secKey] || 30);
@@ -285,7 +314,7 @@
 
     document.querySelectorAll("button, a").forEach(el => {
       const txt = (el.innerText || "").trim();
-      if (/AI\s*Ekspert|E'rob va Sarf tahlili|Namuna javob|Namuna insho|Tayyor kirish-xulosa/i.test(txt)) {
+      if (/AI\s*Ekspert|E'rob va Sarf tahlili|Namuna javob|Namuna insho|Tayyor kirish-xulosa|Audio matnini|Transcript/i.test(txt)) {
         el.style.display = "none";
       }
     });
@@ -404,9 +433,8 @@
   }
 
   function buildSystemLevelRibbon(sysName, stObj) {
-    const rawLevel = String((stObj && stObj.level) || "A1").toUpperCase();
-    const m = rawLevel.match(/\b(C2|C1|B2|B1|A2|A1)\b/);
-    const code = m ? m[1] : "A1";
+    const info = getEarnedLevelInfo(sysName, stObj);
+    const code = info.code;
 
     if (code === "C1" || code === "C2") {
       return `
@@ -465,6 +493,7 @@
     const sess = getSession();
     if (!sess || !sess.systems) return;
     const st = sess.systems[sysName] || { oqish: 0, tinglash: 0, gapirish: 0, yozish: 0, grammatika: 0, total: 0, level: "A1" };
+    const earned = getEarnedLevelInfo(sysName, st);
     const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
     const dispName = getSystemDisplayName(sysName);
     const maxSec = sysName === "Milliy CEFR" ? 75 : 100;
@@ -498,7 +527,7 @@
 
         <div style="background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:12px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#0f766e;font-weight:900;">
           <span>Umumiy: ${st.total} / ${maxTot}</span>
-          <span>${st.level}</span>
+          <span>${earned.label}</span>
         </div>
       </div>
     `;
@@ -812,22 +841,16 @@
       if (btn.classList.contains("custom-exam-btn")) return;
       const txt = (btn.innerText || "").trim();
 
-      // Shrift va harakat tugmalari endi yuqoridagi ⚙️ sozlamalar oynasida
-      if (/^(A-|A\+)$/i.test(txt)) {
+      if (/^(A-|A\+)$/i.test(txt) || /Harakatlar/i.test(txt)) {
         btn.style.display = "none";
       }
-      if (/Harakatlar/i.test(txt)) {
+      if (/Taymerni boshlash|^\s*⏱️?\s*\d{1,2}:\d{2}\s*$/i.test(txt)) {
         btn.style.display = "none";
       }
-      // Ikkinchi ortiqcha taymer tugmasini yashirish
-      if (/Taymerni boshlash|^\s*\d{1,2}:\d{2}\s*$/i.test(txt)) {
+      if (/Imtihonni yakunlash|testini yakunlash|Qayta topshirish|Qayta mashq|Qayta ishlash/i.test(txt)) {
         btn.style.display = "none";
       }
-      // Ichki modulning ikkinchi yakunlash/tekshirish tugmalarini yashirish (pastda bitta yagona tugma qoladi)
-      if (/Imtihonni yakunlash|testini yakunlash|Qayta topshirish/i.test(txt)) {
-        btn.style.display = "none";
-      }
-      if (!isAdmin && /AI\s*Ekspert|E'rob va Sarf tahlili|Namuna javob|Namuna insho|Tayyor kirish-xulosa/i.test(txt)) {
+      if (!isAdmin && /AI\s*Ekspert|E'rob va Sarf tahlili|Namuna javob|Namuna insho|Tayyor kirish-xulosa|Audio matnini|Transcript|^Tekshirish\s*\(/i.test(txt)) {
         btn.style.display = "none";
       }
       if (/Barcha javoblarni tozalash|Matnlarni tozalash/i.test(txt)) {
@@ -835,17 +858,24 @@
       }
     });
 
-    // Karta ichidagi ortiqcha statik taymer pillini (⏱️ 44:59 / 39:47) yashirish
     secEl.querySelectorAll("span, div").forEach(el => {
       if (el.children.length === 0) {
         const t = (el.textContent || "").trim();
-        if (/^⏱?\s*\d{1,2}:\d{2}$/.test(t)) {
+        if (/^⏱️?\s*\d{1,2}:\d{2}$/.test(t)) {
           el.style.display = "none";
         }
       }
     });
 
     applyStudentRestrictedUI(sess);
+
+    secEl.querySelectorAll(".card, div").forEach(box => {
+      if (box.querySelector("input, textarea, select, audio, table, p, h1, h2, h3, h4, ul, ol")) return;
+      const btns = Array.from(box.querySelectorAll("button"));
+      if (btns.length > 0 && btns.every(b => b.style.display === "none")) {
+        box.style.display = "none";
+      }
+    });
 
     if (att.sectionKey === "gapirish" || att.sectionKey === "yozish") {
       secEl.querySelectorAll("textarea").forEach(ta => {
@@ -922,7 +952,6 @@
       secEl.addEventListener("change", saveFormAnswersToAttempt);
       secEl.addEventListener("input", saveFormAnswersToAttempt);
 
-      // Modul kechikib yuklanganda yoki qismlar almashganda ham interfeysni darhol tozalab turish
       sectionObserver = new MutationObserver(() => {
         const curAtt = getAttempt();
         if (curAtt) customizeActiveSectionDOM(curAtt, getSession());
@@ -1032,6 +1061,7 @@
 
     await new Promise(r => setTimeout(r, 350));
     const score = extractCurrentSectionScore(att.secId, att.system);
+    customizeActiveSectionDOM(att, sess);
 
     const bar = document.getElementById("activeExamTopBar");
     if (bar) bar.innerHTML = `<span style="font-weight:700;width:100%;text-align:center;">⏳ Natija Google Jadvalga saqlanmoqda...</span>`;
@@ -1078,6 +1108,7 @@
       document.body.appendChild(modal);
     }
     const sess = getSession();
+    const earnedInfo = getEarnedLevelInfo(sysName, st);
     const upperName = String((sess && sess.login) || "").replace(/_/g, " ").toUpperCase();
     const dispName = getSystemDisplayName(sysName);
     const maxSec = sysName === "Milliy CEFR" ? 75 : 100;
@@ -1104,7 +1135,7 @@
           <div style="font-size:14px;opacity:0.9;">UMUMIY BALL</div>
           <div style="font-size:34px;font-weight:900;margin:2px 0;">${st.total} / ${maxTot}</div>
           <div style="display:inline-block;background:#facc15;color:#0f172a;padding:5px 16px;border-radius:20px;font-size:16px;font-weight:900;margin-top:4px;">
-            DARAJA: ${st.level}
+            ${earnedInfo.label.toUpperCase()}
           </div>
         </div>
 
@@ -1148,8 +1179,10 @@
     const stDaraja = (sess.systems && sess.systems["Darajaviy"]) || {};
     const savedDarajaLock = localStorage.getItem(DARAJA_LOCK_KEY) || "";
     const hasCompletedDarajaAny = (stDaraja.completed && stDaraja.completed.length > 0);
+    const backendChosenMatch = String(stDaraja.subLevel || stDaraja.level || "").toUpperCase().match(/\b(C2|C1|B2|B1|A2|A1)\b/);
+    const backendChosenCode = backendChosenMatch ? backendChosenMatch[1] : "";
     const lockedDarajaLvl = hasCompletedDarajaAny
-      ? (stDaraja.subLevel || savedDarajaLock || "A1")
+      ? (backendChosenCode || savedDarajaLock || "A1")
       : (savedDarajaLock || "");
     const darajaLvl = selectedDaraja || lockedDarajaLvl || "A1";
 
@@ -1319,6 +1352,7 @@
     }
 
     const st = sess.systems[activeSys] || { completed: [], total: 0, level: "A1" };
+    const earnedInfo = getEarnedLevelInfo(activeSys, st);
     const sections = SYSTEM_SECTIONS[activeSys] || [];
     const headerTitle = getSystemDisplayName(activeSys).toUpperCase();
     const isLevelLocked = Boolean(lockedDarajaLvl);
@@ -1341,7 +1375,7 @@
             </button>
 
             <span style="background:#facc15;color:#0f172a;padding:7px 11px;border-radius:18px;font-weight:900;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:54%;text-align:center;">
-              ${st.level} (${st.total} ball)
+              ${earnedInfo.label} (${st.total} ball)
             </span>
           </div>
         </div>
