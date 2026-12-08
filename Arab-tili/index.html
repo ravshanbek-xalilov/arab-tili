@@ -213,14 +213,9 @@
     <button type="button" id="manageConfirmBtn"></button>
   </div>
 
-  <script>
-    (function() {
-      var v = Date.now();
-      document.write('<script src="modules/ai.js?v=' + v + '"><\/script>');
-      document.write('<script src="app.js?v=' + v + '"><\/script>');
-      document.write('<script src="modules/student_auth.js?v=' + v + '"><\/script>');
-    })();
-  </script>
+  <script src="modules/ai.js?v=1"></script>
+  <script src="app.js?v=1"></script>
+  <script src="modules/student_auth.js?v=1"></script>
   <script>
   (function () {
     function syncGroqKey() {
@@ -243,17 +238,6 @@
       syncGroqKey();
     }
   })();
-
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(function(regs) {
-      for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
-    });
-    if (window.caches) {
-      caches.keys().then(function(names) {
-        for (var j = 0; j < names.length; j++) { caches.delete(names[j]); }
-      });
-    }
-  }
   </script>
 </body>
 </html>
