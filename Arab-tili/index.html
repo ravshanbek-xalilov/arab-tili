@@ -44,7 +44,19 @@
       display: none !important;
     }
 
-    /* ADMIN BOSHQARUV MARKAZI (Faqat role-admin uchun) */
+    /* Admin rejimida barcha bo'limlardagi yuqori sarlavha/taymer va yakunlash panellarini yashirish */
+    body.role-admin .o-topbar,
+    body.role-admin .gr-topbar,
+    body.role-admin .et-topbar,
+    body.role-admin .g-controls,
+    body.role-admin .y-controls,
+    body.role-admin .o-bottom-bar,
+    body.role-admin .gr-bottom-bar,
+    body.role-admin .et-bottom-bar {
+      display: none !important;
+    }
+
+    /* ADMIN BOSHQARUV MARKAZI */
     #adminStudioShell {
       background: #ffffff;
       border-bottom: 2px solid #cbd5e1;
@@ -364,7 +376,6 @@
       <div class="adm-shell-top">
         <span class="adm-shell-badge" id="adminShellTitle">🛡️ ADMIN BOSHQARUV MARKAZI</span>
         <div class="adm-top-actions">
-          <button type="button" id="studioToggleHarakatBtn" class="adm-top-btn" style="background:#16a34a;color:#fff;">✍️ Harakatlar: Yoniq</button>
           <button type="button" id="studioInspectStudentBtn" class="adm-top-btn" style="background:#0284c7;color:#fff;">🔍 Test tekshirish (Login/Parol)</button>
           <button type="button" id="studioOpenAdminPanelBtn" class="adm-top-btn" style="background:#facc15;color:#0f172a;">⚙️ Admin Panel</button>
           <button type="button" id="studioLogoutBtn" class="adm-top-btn" style="background:rgba(255,255,255,0.18);color:#fff;">Chiqish</button>
@@ -397,7 +408,7 @@
         <button type="button" class="nav-item" data-sys-group="all" data-tab="kitaba">✍️ Yozuv</button>
         <button type="button" class="nav-item" data-sys-group="grammatika" data-tab="grammatika">📐 Grammatika</button>
         <button type="button" class="nav-item" data-sys-group="all" data-tab="lugat" id="navVocabBtn">📚 <span id="navVocabTitle">Lug‘atlar</span></button>
-        <button type="button" class="nav-item" data-sys-group="all" data-tab="sozlamalar">🔑 AI Kalitlar</button>
+        <button type="button" class="nav-item" data-sys-group="all" data-tab="sozlamalar" style="display:none;">🔑 AI Kalitlar</button>
       </nav>
 
       <div class="adm-selectors-grid">
@@ -486,9 +497,9 @@
     </div>
   </div>
 
-  <script src="modules/ai.js?v=5"></script>
-  <script src="app.js?v=5"></script>
-  <script src="modules/student_auth.js?v=5"></script>
+  <script src="modules/ai.js?v=7"></script>
+  <script src="app.js?v=7"></script>
+  <script src="modules/student_auth.js?v=7"></script>
   <script>
   (function () {
     function syncGroqKey() {
