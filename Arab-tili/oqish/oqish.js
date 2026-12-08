@@ -42,6 +42,15 @@
   var STORAGE_PREFIX = "arab_oqish_results_v2_";
   var timerInterval = null;
 
+  function isAdminUser() {
+    try {
+      var sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      return !!(sess && sess.isAdmin);
+    } catch (e) {
+      return false;
+    }
+  }
+
   function getUserStorageKey() {
     try {
       var sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
@@ -86,6 +95,11 @@
       if (ans === "F") return fmt("خَطَأٌ (Noto‘g‘ri)", showTashkil);
       if (ans === "NI") return fmt("لَا تُوجَدُ مَعْلُومَاتٌ (Ma’lumot yo‘q)", showTashkil);
     }
+    var letters = ["A", "B", "C", "D", "E", "F"];
+    var idx = letters.indexOf(ans);
+    if (idx !== -1 && Array.isArray(q.options) && q.options[idx]) {
+      return ans + ") " + fmt(q.options[idx], showTashkil);
+    }
     return fmt(ans, showTashkil);
   }
 
@@ -111,6 +125,7 @@
     var sysMode = (opts && opts.system) || "cefr";
     var strategy = STRATEGIES[sysMode] || STRATEGIES.cefr;
     var exam = findReadingData(sysMode, bookName, lessonName);
+    var isAdmin = isAdminUser();
 
     if (!exam) {
       containerEl.innerHTML =
@@ -123,27 +138,31 @@
     var allSaved = loadResults();
     var saved = allSaved[key];
 
-    // Yangi faol imtihon boshlanganda avvalgi yakunlangan holatni tozalash
-    if (saved && saved.submitted && hasActiveExamAttempt()) {
+    if (!isAdmin && saved && saved.submitted && hasActiveExamAttempt()) {
       delete allSaved[key];
       saveResults(allSaved);
       saved = null;
     }
 
     var activePart = 0;
-    var showTashkil = true;
+    var showTashkil = localStorage.getItem("arab_admin_harakat_enabled") !== "0";
     var fontSize = 1.24;
     var passageOpen = true;
     var userAnswers = (saved && saved.answers) ? saved.answers : {};
-    var isSubmitted = Boolean(saved && saved.submitted && !hasActiveExamAttempt());
+    var isSubmitted = isAdmin ? false : Boolean(saved && saved.submitted && !hasActiveExamAttempt());
     var secondsLeft = (exam.durationMinutes || strategy.durationMinutes) * 60;
 
     var allQuestions = [];
+    var answerByNum = {};
     exam.parts.forEach(function (p) {
-      (p.questions || []).forEach(function (q) { allQuestions.push(q); });
+      (p.questions || []).forEach(function (q) {
+        allQuestions.push(q);
+        answerByNum[q.num] = q.answer;
+      });
     });
 
     function persistProgress(submittedFlag) {
+      if (isAdmin) return;
       var all = loadResults();
       all[key] = {
         answers: userAnswers,
@@ -154,7 +173,7 @@
     }
 
     function startTimer() {
-      if (isSubmitted || secondsLeft <= 0) return;
+      if (isAdmin || isSubmitted || secondsLeft <= 0) return;
       timerInterval = setInterval(function () {
         if (!document.body.contains(containerEl)) { clearInterval(timerInterval); return; }
         var sec = document.getElementById("sec-tarjima");
@@ -184,7 +203,7 @@
 
       var tabsHtml = exam.parts.map(function (p, idx) {
         var qs = p.questions || [];
-        var done = qs.filter(function (q) { return !!userAnswers[q.num]; }).length;
+        var done = isAdmin ? qs.length : qs.filter(function (q) { return !!userAnswers[q.num]; }).length;
         return '<button type="button" class="o-part-tab ' + (idx === activePart ? "active" : "") + '" data-pidx="' + idx + '">' +
           "<span>" + p.title + "</span>" +
           '<span class="o-part-count">' + done + "/" + qs.length + "</span></button>";
@@ -193,7 +212,7 @@
       var passageHtml = "";
       if (part.passage) {
         var pFormatted = fmt(part.passage, showTashkil).replace(/\[(\d+)\]/g, function (_, n) {
-          var val = userAnswers[Number(n)];
+          var val = isAdmin ? answerByNum[Number(n)] : userAnswers[Number(n)];
           return '<span class="o-inline-gap ' + (val ? "filled" : "") + '">' + (val ? fmt(val, showTashkil) : "(" + n + ")") + "</span>";
         });
         passageHtml =
@@ -206,10 +225,13 @@
           "</div>";
       }
 
-      var letters = ["A", "B", "C", "D"];
+      var letters = ["A", "B", "C", "D", "E", "F"];
       var questionsHtml = (part.questions || []).map(function (q) {
-        var ok = isSubmitted && String(userAnswers[q.num]) === String(q.answer);
-        var bad = isSubmitted && String(userAnswers[q.num]) !== String(q.answer);
+        var ansCode = String(q.answer || "");
+        var currentVal = isAdmin ? ansCode : userAnswers[q.num];
+        var ok = isAdmin || (isSubmitted && String(userAnswers[q.num]) === ansCode);
+        var bad = !isAdmin && isSubmitted && String(userAnswers[q.num]) !== ansCode;
+        var locked = isAdmin || isSubmitted;
         var inputHtml = "";
 
         if (q.qType === "tfni") {
@@ -219,34 +241,54 @@
             { val: "NI", label: "لَا تُوجَدُ مَعْلُومَاتٌ (Ma’lumot yo‘q)" }
           ];
           inputHtml = '<div class="o-tfni-group">' + tfOpts.map(function (o) {
-            return '<button type="button" class="o-tfni-btn ' + (userAnswers[q.num] === o.val ? "selected" : "") +
-              '" data-qnum="' + q.num + '" data-val="' + o.val + '" ' + (isSubmitted ? "disabled" : "") + ">" +
+            var isRightOpt = isAdmin && ansCode === o.val;
+            var selClass = (currentVal === o.val || isRightOpt) ? "selected" : "";
+            var rightStyle = isRightOpt ? ' style="background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:800;"' : "";
+            return '<button type="button" class="o-tfni-btn ' + selClass +
+              '" data-qnum="' + q.num + '" data-val="' + o.val + '" ' + (locked ? "disabled" : "") + rightStyle + ">" +
               fmt(o.label, showTashkil) + "</button>";
           }).join("") + "</div>";
         } else if (part.wordBank) {
-          inputHtml = '<select class="o-select" data-qnum="' + q.num + '" ' + (isSubmitted ? "disabled" : "") + ' style="width:100%;padding:9px;border:1px solid #cbd5e1;direction:rtl;">' +
+          var matchedWord = part.wordBank.find(function (w) {
+            return w === ansCode || stripTashkil(w) === stripTashkil(ansCode);
+          }) || ansCode;
+          var selVal = isAdmin ? matchedWord : (currentVal || "");
+          inputHtml = '<select class="o-select" data-qnum="' + q.num + '" ' + (locked ? "disabled" : "") +
+            ' style="width:100%;padding:9px;border:1.5px solid ' + (isAdmin ? "#16a34a" : "#cbd5e1") + ';background:' + (isAdmin ? "#f0fdf4" : "#fff") + ';font-weight:' + (isAdmin ? "700" : "400") + ';direction:rtl;">' +
             '<option value="">-- So‘zni tanlang --</option>' +
             part.wordBank.map(function (w) {
-              return '<option value="' + w + '" ' + (userAnswers[q.num] === w ? "selected" : "") + ">" + fmt(w, showTashkil) + "</option>";
+              var isSel = (selVal === w || stripTashkil(selVal) === stripTashkil(w));
+              return '<option value="' + w + '" ' + (isSel ? "selected" : "") + ">" + fmt(w, showTashkil) + "</option>";
             }).join("") + "</select>";
         } else {
           inputHtml = '<div class="o-options">' + (q.options || []).map(function (opt, i) {
             var l = letters[i];
-            return '<label class="o-opt-label">' +
-              '<input type="radio" name="oq-' + q.num + '" value="' + l + '" ' + (userAnswers[q.num] === l ? "checked" : "") + " " + (isSubmitted ? "disabled" : "") + "/>" +
+            var isRightChoice = isAdmin && ansCode === l;
+            var isChecked = isAdmin ? isRightChoice : (currentVal === l);
+            var rowStyle = isRightChoice ? ' style="background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:700;"' : "";
+            return '<label class="o-opt-label"' + rowStyle + '>' +
+              '<input type="radio" name="oq-' + q.num + '" value="' + l + '" ' + (isChecked ? "checked" : "") + " " + (locked ? "disabled" : "") + "/>" +
               "<span><b>" + l + ")</b> " + fmt(opt, showTashkil) + "</span></label>";
           }).join("") + "</div>";
+        }
+
+        var explainBlock = "";
+        if (isAdmin) {
+          explainBlock = '<div class="o-explain" style="background:#f0fdf4;border-color:#86efac;color:#166534;">' +
+            "<div>✅ To‘g‘ri javob: <b>" + formatCorrectAnswer(q, showTashkil) + "</b></div>" +
+            (q.explanation ? "<div>📘 Izoh: " + q.explanation + "</div>" : "") +
+            "</div>";
+        } else if (isSubmitted && (bad || q.explanation)) {
+          explainBlock = '<div class="o-explain">' +
+            (bad ? "<div>❌ To‘g‘ri javob: <b>" + formatCorrectAnswer(q, showTashkil) + "</b></div>" : "") +
+            (q.explanation ? "<div>📘 Izoh: " + q.explanation + "</div>" : "") +
+            "</div>";
         }
 
         return '<div class="o-q-item ' + (ok ? "correct" : bad ? "wrong" : "") + '">' +
           '<div class="o-q-title" style="font-size:' + fontSize + 'rem;font-weight:700;margin-bottom:8px;">' + q.num + ". " + fmt(q.text, showTashkil) + "</div>" +
           inputHtml +
-          (isSubmitted && (bad || q.explanation)
-            ? '<div class="o-explain">' +
-              (bad ? "<div>❌ To‘g‘ri javob: <b>" + formatCorrectAnswer(q, showTashkil) + "</b></div>" : "") +
-              (q.explanation ? "<div>📘 Izoh: " + q.explanation + "</div>" : "") +
-              "</div>"
-            : "") +
+          explainBlock +
           "</div>";
       }).join("");
 
@@ -254,14 +296,16 @@
         '<div class="oqish-wrap">' +
           '<div class="o-topbar">' +
             '<div class="o-exam-title" style="font-weight:800;font-size:1.1rem;direction:rtl;">' + fmt(exam.title, showTashkil) + "</div>" +
-            '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">' +
-              '<button type="button" class="o-tool-btn ' + (showTashkil ? "active" : "") + '" id="o-tashkil">' + (showTashkil ? "Harakatlar: Yoniq" : "Harakatlar: O‘chiq") + "</button>" +
-              '<button type="button" class="o-tool-btn" id="o-fdec">A-</button>' +
-              '<button type="button" class="o-tool-btn" id="o-finc">A+</button>' +
-              (!isSubmitted ? '<span id="o-timer-el" style="background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e;padding:6px 11px;border-radius:8px;font-weight:800;">⏱️ ' + formatTime(secondsLeft) + "</span>" : "") +
-            "</div>" +
+            (!isAdmin ? (
+              '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;">' +
+                '<button type="button" class="o-tool-btn ' + (showTashkil ? "active" : "") + '" id="o-tashkil">' + (showTashkil ? "Harakatlar: Yoniq" : "Harakatlar: O‘chiq") + "</button>" +
+                '<button type="button" class="o-tool-btn" id="o-fdec">A-</button>' +
+                '<button type="button" class="o-tool-btn" id="o-finc">A+</button>' +
+                (!isSubmitted ? '<span id="o-timer-el" style="background:#f0fdfa;border:1px solid #99f6e4;color:#0f766e;padding:6px 11px;border-radius:8px;font-weight:800;">⏱️ ' + formatTime(secondsLeft) + "</span>" : "") +
+              "</div>"
+            ) : "") +
           "</div>" +
-          (isSubmitted
+          (!isAdmin && isSubmitted
             ? '<div class="o-result-card"><div><div class="o-result-score">Natija: ' + correctCount + " / " + total + " (" + scaled + " / " + strategy.maxScore + " ball • " + percent + '%)</div></div><div class="o-cefr-badge">' + (lvlObj ? lvlObj.level : "A1") + "</div></div>"
             : "") +
           '<div class="o-part-tabs">' + tabsHtml + "</div>" +
@@ -272,43 +316,50 @@
               questionsHtml +
             "</div>" +
           "</div>" +
-          '<div class="o-bottom-bar">' +
-            (!isSubmitted
-              ? '<button type="button" class="btn-primary" id="o-finish-btn">O‘qish testini yakunlash (' + strategy.maxScore + " ball)</button>"
-              : '<button type="button" class="btn-ghost" id="o-reset-btn">Qayta topshirish</button>') +
-          "</div>" +
+          (!isAdmin ? (
+            '<div class="o-bottom-bar">' +
+              (!isSubmitted
+                ? '<button type="button" class="btn-primary" id="o-finish-btn">O‘qish testini yakunlash (' + strategy.maxScore + " ball)</button>"
+                : '<button type="button" class="btn-ghost" id="o-reset-btn">Qayta topshirish</button>') +
+            "</div>"
+          ) : "") +
         "</div>";
 
-      document.getElementById("o-tashkil").onclick = function () { showTashkil = !showTashkil; render(); };
-      document.getElementById("o-fdec").onclick = function () { fontSize = Math.max(0.95, fontSize - 0.1); render(); };
-      document.getElementById("o-finc").onclick = function () { fontSize = Math.min(1.85, fontSize + 0.1); render(); };
+      var tshBtn = document.getElementById("o-tashkil");
+      if (tshBtn) tshBtn.onclick = function () { showTashkil = !showTashkil; render(); };
+      var fdBtn = document.getElementById("o-fdec");
+      if (fdBtn) fdBtn.onclick = function () { fontSize = Math.max(0.95, fontSize - 0.1); render(); };
+      var fiBtn = document.getElementById("o-finc");
+      if (fiBtn) fiBtn.onclick = function () { fontSize = Math.min(1.85, fontSize + 0.1); render(); };
       var tpBtn = document.getElementById("o-toggle-passage");
       if (tpBtn) tpBtn.onclick = function () { passageOpen = !passageOpen; render(); };
 
       containerEl.querySelectorAll(".o-part-tab").forEach(function (b) {
         b.onclick = function () { activePart = Number(b.dataset.pidx); render(); };
       });
-      containerEl.querySelectorAll("input[type='radio']").forEach(function (r) {
-        r.onchange = function () {
-          userAnswers[Number(r.name.replace("oq-", ""))] = r.value;
-          persistProgress(false);
-          render();
-        };
-      });
-      containerEl.querySelectorAll(".o-tfni-btn").forEach(function (b) {
-        b.onclick = function () {
-          userAnswers[Number(b.dataset.qnum)] = b.dataset.val;
-          persistProgress(false);
-          render();
-        };
-      });
-      containerEl.querySelectorAll(".o-select").forEach(function (s) {
-        s.onchange = function () {
-          userAnswers[Number(s.dataset.qnum)] = s.value;
-          persistProgress(false);
-          render();
-        };
-      });
+      if (!isAdmin) {
+        containerEl.querySelectorAll("input[type='radio']").forEach(function (r) {
+          r.onchange = function () {
+            userAnswers[Number(r.name.replace("oq-", ""))] = r.value;
+            persistProgress(false);
+            render();
+          };
+        });
+        containerEl.querySelectorAll(".o-tfni-btn").forEach(function (b) {
+          b.onclick = function () {
+            userAnswers[Number(b.dataset.qnum)] = b.dataset.val;
+            persistProgress(false);
+            render();
+          };
+        });
+        containerEl.querySelectorAll(".o-select").forEach(function (s) {
+          s.onchange = function () {
+            userAnswers[Number(s.dataset.qnum)] = s.value;
+            persistProgress(false);
+            render();
+          };
+        });
+      }
 
       var fin = document.getElementById("o-finish-btn");
       if (fin) {
