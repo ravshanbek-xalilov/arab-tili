@@ -29,15 +29,22 @@
   const CONFIG = {
     defaultFontSizeRem: 1.22,
     showTashkilByDefault: true,
+    speechLang: "ar-SA",
     labels: {
       tashkilOn: "Harakatlar: Yoniq",
       tashkilOff: "Harakatlar: O‘chiq",
+      micStartBtn: "🎙️ Ovoz yozish (Gapirish)",
+      micStopBtn: "⏹️ To‘xtatish va matnga o‘girish",
       resetBtn: "Barcha javoblarni tozalash",
-      textareaPlaceholder: "Javobingizni arab tilida shu yerga yozing"
+      textareaPlaceholder: "Mikrofon tugmasini bosib arabcha gapiring yoki javobingizni shu yerga yozing"
     }
   };
 
   const STORAGE_PREFIX = "gapirish_state_v3_";
+  let activeMediaRecorder = null;
+  let activeSpeechRec = null;
+  let recordingKey = null;
+  let audioBlobsMap = {};
 
   function getUserStorageKey() {
     try {
@@ -106,30 +113,59 @@
     return null;
   }
 
-  function computeFallbackScore(exam, answers, maxScore) {
-    const p1 = exam.part1 || {};
-    const keys = [];
-    (p1.sub1 || []).forEach((_, i) => keys.push("p1_1_" + i));
-    (p1.sub2 || []).forEach((_, i) => keys.push("p1_2_" + i));
-    if (exam.part2) keys.push("p2_monologue");
-    if (exam.part3) keys.push("p3_discussion");
+  function cleanKey(val) {
+    return String(val || "").replace(/^Bearer\s+/i, "").replace(/\s+/g, "");
+  }
 
-    if (!keys.length) return 0;
+  function getKeyAnywhere(inputId, storageKey) {
+    const inp = document.getElementById(inputId);
+    const v = inp ? cleanKey(inp.value) : "";
+    return v || cleanKey(localStorage.getItem(storageKey));
+  }
 
-    let earnedRatio = 0;
-    keys.forEach(k => {
-      const txt = (answers[k] || "").trim();
-      if (!txt) return;
-      const words = txt.split(/\s+/).filter(Boolean).length;
-      const targetWords = (k === "p2_monologue" || k === "p3_discussion") ? 25 : 8;
-      const ratio = Math.min(1, Math.max(0.35, words / targetWords));
-      earnedRatio += ratio;
+  async function transcribeAudioOnlyGroq(blob, groqKey) {
+    if (!groqKey) {
+      throw new Error("Groq API kaliti topilmadi.");
+    }
+
+    const formData = new FormData();
+    const ext = (blob.type && blob.type.includes("mp4")) ? "audio.mp4" : "audio.webm";
+    formData.append("file", blob, ext);
+    formData.append("model", "whisper-large-v3");
+    formData.append("language", "ar");
+
+    const resp = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + groqKey
+      },
+      body: formData
     });
 
-    return Math.round((earnedRatio / keys.length) * maxScore * 10) / 10;
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.text || !data.text.trim()) {
+      throw new Error((data.error && data.error.message) || data.message || "Ovozni matnga o‘girib bo‘lmadi.");
+    }
+
+    return data.text.trim();
+  }
+
+  function stopMediaOnly() {
+    if (activeMediaRecorder && activeMediaRecorder.state !== "inactive") {
+      try { activeMediaRecorder.stop(); } catch (e) {}
+      activeMediaRecorder = null;
+    }
+    if (activeSpeechRec) {
+      try { activeSpeechRec.stop(); } catch (e) {}
+      activeSpeechRec = null;
+    }
+    recordingKey = null;
   }
 
   window.renderGapirish = function (containerEl, bookName, lessonName, opts) {
+    stopMediaOnly();
+    audioBlobsMap = {};
+
     const sysMode = (opts && opts.system === "attanal")
       ? "attanal"
       : (opts && opts.system === "darajaviy" ? "darajaviy" : "cefr");
@@ -159,19 +195,159 @@
     let showTashkil = localStorage.getItem("arab_admin_harakat_enabled") !== "0";
     let fontSize = CONFIG.defaultFontSizeRem;
     let answers = isAdmin ? {} : (saved.answers || {});
-    let aiEvaluation = isAdmin ? "" : (saved.aiEvaluation || "");
-    let computedExamScore = isAdmin ? null : (typeof saved.computedExamScore === "number" ? saved.computedExamScore : null);
-    let aiIsError = false;
-    let isGrading = false;
+    let micStatusMap = {};
 
     function persist(submittedFlag) {
       if (isAdmin) return;
       saveLessonState(lessonKey, {
         answers,
-        aiEvaluation,
-        computedExamScore,
         submitted: !!submittedFlag
       });
+    }
+
+    function startBrowserSpeechFallback(ansKey) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        micStatusMap[ansKey] = "⚠️ Qurilmada ovoz yozish qo‘llab-quvvatlanmaydi — javobni yozib kiriting.";
+        render();
+        return;
+      }
+
+      const rec = new SpeechRec();
+      rec.lang = CONFIG.speechLang;
+      rec.interimResults = false;
+      rec.continuous = true;
+      activeSpeechRec = rec;
+      recordingKey = ansKey;
+      micStatusMap[ansKey] = "🔴 Arabcha gapiring... Tugagach «To‘xtatish» tugmasini bosing";
+      render();
+
+      rec.onresult = event => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            transcript += " " + event.results[i][0].transcript;
+          }
+        }
+        transcript = transcript.trim();
+        if (transcript) {
+          const prev = (answers[ansKey] || "").trim();
+          answers[ansKey] = prev ? prev + " " + transcript : transcript;
+          persist(false);
+          micStatusMap[ansKey] = "✅ Ovoz matnga o‘girildi!";
+          render();
+        }
+      };
+
+      rec.onerror = () => {
+        recordingKey = null;
+        activeSpeechRec = null;
+        micStatusMap[ansKey] = "⚠️ Ovoz aniqlanmadi, qayta urinib ko‘ring yoki yozib kiriting.";
+        render();
+      };
+
+      rec.onend = () => {
+        if (recordingKey === ansKey) {
+          recordingKey = null;
+          activeSpeechRec = null;
+          if (!micStatusMap[ansKey] || micStatusMap[ansKey].startsWith("🔴")) {
+            micStatusMap[ansKey] = "✅ Ovoz yozish yakunlandi.";
+          }
+          render();
+        }
+      };
+
+      try {
+        rec.start();
+      } catch (e) {
+        recordingKey = null;
+        activeSpeechRec = null;
+        micStatusMap[ansKey] = "⚠️ Mikrofonni ishga tushirib bo‘lmadi.";
+        render();
+      }
+    }
+
+    async function toggleMicRecording(ansKey) {
+      if (recordingKey === ansKey) {
+        if (activeMediaRecorder && activeMediaRecorder.state !== "inactive") {
+          activeMediaRecorder.stop();
+          recordingKey = null;
+          micStatusMap[ansKey] = "⏳ Ovoz arabcha matnga o‘girilmoqda...";
+          render();
+          return;
+        }
+        if (activeSpeechRec) {
+          try { activeSpeechRec.stop(); } catch (e) {}
+          activeSpeechRec = null;
+          recordingKey = null;
+          micStatusMap[ansKey] = "✅ Ovoz yozish yakunlandi.";
+          render();
+          return;
+        }
+      }
+
+      stopMediaOnly();
+
+      const groqKey = getKeyAnywhere("groqKey", "arab_key_groq");
+      if (!groqKey) {
+        startBrowserSpeechFallback(ansKey);
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        micStatusMap[ansKey] = "❌ Brauzer mikrofonni qo‘llab-quvvatlamaydi.";
+        render();
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const chunks = [];
+        const mr = new MediaRecorder(stream);
+        activeMediaRecorder = mr;
+        recordingKey = ansKey;
+        micStatusMap[ansKey] = "🔴 Gapiring... Tugagach «To‘xtatish» tugmasini bosing";
+        render();
+
+        mr.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        mr.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          activeMediaRecorder = null;
+          recordingKey = null;
+
+          if (!chunks.length) {
+            micStatusMap[ansKey] = "⚠️ Ovoz yozilmadi, qayta urinib ko‘ring.";
+            render();
+            return;
+          }
+
+          const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
+          audioBlobsMap[ansKey] = URL.createObjectURL(blob);
+          micStatusMap[ansKey] = "⏳ Ovoz arabcha matnga o‘girilmoqda...";
+          render();
+
+          try {
+            const text = await transcribeAudioOnlyGroq(blob, groqKey);
+            if (text) {
+              const prev = (answers[ansKey] || "").trim();
+              answers[ansKey] = prev ? prev + " " + text : text;
+              persist(false);
+              micStatusMap[ansKey] = "✅ Ovoz matnga o‘girildi!";
+            } else {
+              micStatusMap[ansKey] = "⚠️ Matn aniqlanmadi.";
+            }
+          } catch (err) {
+            micStatusMap[ansKey] = "⚠️ " + (err.message || "Xato yuz berdi");
+          }
+          render();
+        };
+
+        mr.start();
+      } catch (err) {
+        recordingKey = null;
+        micStatusMap[ansKey] = "❌ Mikrofonga ruxsat berilmadi.";
+        render();
+      }
     }
 
     function renderAnswerControl(ansKey, modelAnswer) {
@@ -188,8 +364,21 @@
         `;
       }
 
+      const isRec = recordingKey === ansKey;
+      const audioUrl = audioBlobsMap[ansKey];
+      const statusText = micStatusMap[ansKey] || "Ovozli yoki yozma javob kiriting";
+
       return `
         <div class="g-answer-area">
+          <div class="g-mic-row">
+            <button type="button" class="g-mic-btn ${isRec ? "recording" : ""}" data-mic-key="${ansKey}">
+              ${isRec ? CONFIG.labels.micStopBtn : CONFIG.labels.micStartBtn}
+            </button>
+            <span class="g-mic-status" id="g-mic-status-${ansKey}">${statusText}</span>
+          </div>
+
+          ${audioUrl ? `<audio class="g-audio-preview" controls src="${audioUrl}"></audio>` : ""}
+
           <textarea
             id="g-ta-${ansKey}"
             class="g-textarea"
@@ -338,8 +527,6 @@
           </div>
 
           ${partHtml}
-
-          <div class="g-bottom-bar" style="display:none;"></div>
         </div>
       `;
 
@@ -349,12 +536,17 @@
 
       containerEl.querySelectorAll(".g-part-tab").forEach(btn => {
         btn.onclick = () => {
+          stopMediaOnly();
           activePart = Number(btn.dataset.part);
           render();
         };
       });
 
       if (!isAdmin) {
+        containerEl.querySelectorAll(".g-mic-btn").forEach(btn => {
+          btn.onclick = () => toggleMicRecording(btn.dataset.micKey);
+        });
+
         containerEl.querySelectorAll(".g-textarea").forEach(ta => {
           const key = ta.id.replace("g-ta-", "");
           ta.oninput = () => { answers[key] = ta.value; persist(false); };
