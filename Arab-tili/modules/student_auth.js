@@ -75,10 +75,10 @@
       ]
     },
     "Attanal": {
-      title: "🇸🇦 Attanal al-Arobiy (التَّنَالُ الْعَرَبِيُّ) — Rasmiy qoidalar va baholash tartibi",
+      title: '🇸🇦 Attanal al-Arobiy <span dir="rtl" lang="ar">(التَّنَالُ الْعَرَبِيُّ)</span> — Rasmiy qoidalar va baholash tartibi',
       criteria: [
         "<b>Xalqaro standart:</b> 5 ta bo‘limdan iborat — <b>O‘qish (50 daq)</b>, <b>Tinglash (35 daq)</b>, <b>Gapirish (15 daq)</b>, <b>Yozuv (45 daq)</b> va <b>Grammatika (30 daq)</b>.",
-        "<b>Baholash shkalasi (500 ball):</b> Har bir bo‘lim <b>100 balldan</b> baholanadi:<br>• <b>425 – 500 ball:</b> مُتَقَدِّم جِدًّا (C1+)<br>• <b>350 – 424 ball:</b> مُتَقَدِّم (B2)<br>• <b>260 – 349 ball:</b> مُتَوَسِّط (B1)<br>• <b>175 – 259 ball:</b> أَسَاسِي (A2)<br>• <b>0 – 174 ball:</b> مُبْتَدِئ (A1)",
+        '<b>Baholash shkalasi (500 ball):</b> Har bir bo‘lim <b>100 balldan</b> baholanadi:<br>• <b>425 – 500 ball:</b> <span dir="rtl" lang="ar">مُتَقَدِّم جِدًّا</span> (C1+)<br>• <b>350 – 424 ball:</b> <span dir="rtl" lang="ar">مُتَقَدِّم</span> (B2)<br>• <b>260 – 349 ball:</b> <span dir="rtl" lang="ar">مُتَوَسِّط</span> (B1)<br>• <b>175 – 259 ball:</b> <span dir="rtl" lang="ar">أَسَاسِي</span> (A2)<br>• <b>0 – 174 ball:</b> <span dir="rtl" lang="ar">مُبْتَدِئ</span> (A1)',
         "<b>Qatʼiy rasmiy tartib:</b> Barcha vaqt va ball mezonlari o‘zgarmas xalqaro standart asosida ishlaydi."
       ]
     }
@@ -90,7 +90,7 @@
   const SECTION_RULES = {
     "Milliy CEFR": {
       oqish: {
-        title: "📖 O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Rasmiy qoida",
+        title: '📖 O‘qib tushunish <span dir="rtl" lang="ar">(فَهْمُ الْمَقْرُوءِ)</span> — Rasmiy qoida',
         items: [
           "<b>Ajratilgan vaqt:</b> 60 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 5 ta qismdan iborat, jami <b>35 ta test savoli</b> (bo‘shliqlarni to‘ldirish, moslashtirish, sarlavha tanlash, ko‘p tanlovli va To‘g‘ri/Noto‘g‘ri savollar).",
@@ -99,7 +99,7 @@
         ]
       },
       tinglash: {
-        title: "🎧 Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Rasmiy qoida",
+        title: '🎧 Eshitib tushunish <span dir="rtl" lang="ar">(فَهْمُ الْمَسْمُوعِ)</span> — Rasmiy qoida',
         items: [
           "<b>Ajratilgan vaqt:</b> 35 daqiqa (o‘zgarmas).",
           "<b>Audio qoidasi:</b> Har bir audio yozuv rasmiy imtihon tartibiga ko‘ra faqat <b>1 marta</b> eshittiriladi — diqqat bilan tinglang.",
@@ -108,7 +108,7 @@
         ]
       },
       gapirish: {
-        title: "🎙️ Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Rasmiy qoida",
+        title: '🎙️ Gapirish mahorati <span dir="rtl" lang="ar">(مَهَارَةُ التَّحَدُّثِ)</span> — Rasmiy qoida',
         items: [
           "<b>Ajratilgan vaqt:</b> 15 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 3 bosqichli suhbat va monolog (qisqa savol-javob, rasm/vaziyat tasviri, muammoli mavzu muhokamasi).",
@@ -117,7 +117,7 @@
         ]
       },
       yozish: {
-        title: "✍️ Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Rasmiy qoida",
+        title: '✍️ Yozuv mahorati <span dir="rtl" lang="ar">(مَهَارَةُ الْكِتَابَةِ)</span> — Rasmiy qoida',
         items: [
           "<b>Ajratilgan vaqt:</b> 45 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 2 ta topshiriq — 1-topshiriq: Xat/murojaat (80–100 so‘z); 2-topshiriq: Tahliliy insho/esse (150–200 so‘z).",
@@ -128,7 +128,7 @@
     },
     "Attanal": {
       oqish: {
-        title: "📖 O‘qib tushunish (فَهْمُ الْمَقْرُوءِ) — Attanal al-Arobiy rasmiy qoidasi",
+        title: '📖 O‘qib tushunish <span dir="rtl" lang="ar">(فَهْمُ الْمَقْرُوءِ)</span> — Attanal al-Arobiy rasmiy qoidasi',
         items: [
           "<b>Ajratilgan vaqt:</b> 50 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> 30 ta savol. Maksimal ball — <b>100 ball</b>.",
@@ -136,7 +136,7 @@
         ]
       },
       tinglash: {
-        title: "🎧 Eshitib tushunish (فَهْمُ الْمَسْمُوعِ) — Attanal al-Arobiy rasmiy qoidasi",
+        title: '🎧 Eshitib tushunish <span dir="rtl" lang="ar">(فَهْمُ الْمَسْمُوعِ)</span> — Attanal al-Arobiy rasmiy qoidasi',
         items: [
           "<b>Ajratilgan vaqt:</b> 35 daqiqa (o‘zgarmas).",
           "<b>Audio qoidasi:</b> Audio yozuv faqat <b>2 marta</b> tinglanadi. Maksimal ball — <b>100 ball</b>.",
@@ -144,15 +144,15 @@
         ]
       },
       gapirish: {
-        title: "🎙️ Gapirish mahorati (مَهَارَةُ التَّحَدُّثِ) — Attanal al-Arobiy rasmiy qoidasi",
+        title: '🎙️ Gapirish mahorati <span dir="rtl" lang="ar">(مَهَارَةُ التَّحَدُّثِ)</span> — Attanal al-Arobiy rasmiy qoidasi',
         items: [
           "<b>Ajratilgan vaqt:</b> 15 daqiqa (o‘zgarmas).",
-          "<b>Talab:</b> Adabiy arab tilida (الفُصْحَى) javob berish. Maksimal ball — <b>100 ball</b>.",
+          '<b>Talab:</b> Adabiy arab tilida <span dir="rtl" lang="ar">(الفُصْحَى)</span> javob berish. Maksimal ball — <b>100 ball</b>.',
           STRICT_ENTRY_RULE
         ]
       },
       yozish: {
-        title: "✍️ Yozuv mahorati (مَهَارَةُ الْكِتَابَةِ) — Attanal al-Arobiy rasmiy qoidasi",
+        title: '✍️ Yozuv mahorati <span dir="rtl" lang="ar">(مَهَارَةُ الْكِتَابَةِ)</span> — Attanal al-Arobiy rasmiy qoidasi',
         items: [
           "<b>Ajratilgan vaqt:</b> 45 daqiqa (o‘zgarmas).",
           "<b>Topshiriqlar:</b> Rasmiy xat va tahliliy maqola. Maksimal ball — <b>100 ball</b>.",
@@ -160,7 +160,7 @@
         ]
       },
       grammatika: {
-        title: "📐 Grammatika (الْقَوَاعِدُ) — Attanal al-Arobiy rasmiy qoidasi",
+        title: '📐 Grammatika <span dir="rtl" lang="ar">(الْقَوَاعِدُ)</span> — Attanal al-Arobiy rasmiy qoidasi',
         items: [
           "<b>Ajratilgan vaqt:</b> 30 daqiqa (o‘zgarmas).",
           "<b>Tuzilmasi:</b> Nahv va Sarf qoidalari bo‘yicha 30 ta savol. Maksimal ball — <b>100 ball</b>.",
@@ -256,6 +256,20 @@
     else localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
   }
 
+  // Brauzerning standart confirm() oynasini faol imtihon paytida o'chirish
+  const nativeConfirm = window.confirm.bind(window);
+  let bypassConfirmOnce = false;
+  window.confirm = function (msg) {
+    if (bypassConfirmOnce) {
+      bypassConfirmOnce = false;
+      return true;
+    }
+    if (getAttempt()) {
+      return true;
+    }
+    return nativeConfirm(msg);
+  };
+
   async function apiCall(payload) {
     const resp = await fetch(SHEET_API_URL, {
       method: "POST",
@@ -324,7 +338,7 @@
           <button type="button" id="closeAdmErobBtn" style="border:none;background:#f1f5f9;padding:6px 12px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
         </div>
 
-        <p lang="ar" style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f766e;">
+        <p lang="ar" dir="rtl" style="margin:0 0 10px;font-size:15px;font-weight:700;color:#0f766e;">
           أَكْتُبْ جُمْلَةً أَوْ نَصًّا عَرَبِيًّا لِتَحْلِيلِهِ نَحْوِيًّا (الْإِعْرَابَ) وَ صَرْفِيًّا:
         </p>
 
@@ -634,6 +648,27 @@
     }
   }
 
+  function isHarakatEnabledInPage() {
+    const att = getAttempt();
+    if (!att) return localStorage.getItem(HARAKAT_ADMIN_KEY) !== "0";
+    const secEl = document.getElementById(att.secId);
+    if (!secEl) return true;
+    const hBtn = Array.from(secEl.querySelectorAll("button")).find(b => /Harakatlar/i.test(b.innerText || ""));
+    if (!hBtn) return true;
+    return !/O‘chiq|O'chiq/i.test(hBtn.innerText || "");
+  }
+
+  function toggleHarakatInPage() {
+    const att = getAttempt();
+    if (!att) return;
+    const secEl = document.getElementById(att.secId);
+    if (!secEl) return;
+    const hBtn = Array.from(secEl.querySelectorAll("button")).find(b => /Harakatlar/i.test(b.innerText || ""));
+    if (hBtn) {
+      try { hBtn.click(); } catch (e) {}
+    }
+  }
+
   function openStudentSettingsModal() {
     let modal = document.getElementById("studentSettingsModal");
     if (!modal) {
@@ -644,9 +679,11 @@
       document.body.appendChild(modal);
     }
     const curScale = Number(localStorage.getItem(FONT_SIZE_KEY) || 100);
+    const harakatOn = isHarakatEnabledInPage();
+
     modal.style.display = "flex";
     modal.innerHTML = `
-      <div style="background:#fff;border-radius:18px;max-width:360px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);box-sizing:border-box;">
+      <div style="background:#fff;border-radius:18px;max-width:370px;width:100%;padding:22px;box-shadow:0 20px 45px rgba(0,0,0,.3);box-sizing:border-box;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
           <h3 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">⚙️ Test sozlamalari</h3>
           <button type="button" id="closeStuSetBtn" style="border:none;background:#f1f5f9;border-radius:8px;padding:6px 11px;font-weight:800;cursor:pointer;">✕</button>
@@ -661,7 +698,15 @@
           </div>
         </div>
 
-        <button type="button" id="doneStuSetBtn" style="width:100%;padding:11px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-size:15px;font-weight:800;cursor:pointer;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:11px 13px;margin-bottom:18px;">
+          <span style="font-size:14px;font-weight:800;color:#0f172a;">✍️ Arabcha harakatlar:</span>
+          <button type="button" id="stuToggleHarakatBtn"
+            style="padding:7px 14px;border:none;border-radius:9px;font-size:13.5px;font-weight:800;cursor:pointer;background:${harakatOn ? "#0f766e" : "#64748b"};color:#fff;">
+            ${harakatOn ? "✅ Yoniq" : "⭕ O‘chiq"}
+          </button>
+        </div>
+
+        <button type="button" id="doneStuSetBtn" style="width:100%;padding:12px;border:none;border-radius:11px;background:#0f766e;color:#fff;font-size:15px;font-weight:800;cursor:pointer;">
           Saqlash va yopish
         </button>
       </div>
@@ -682,6 +727,13 @@
       applyExamFontScale(next);
       valEl.textContent = next + "%";
     };
+    document.getElementById("stuToggleHarakatBtn").onclick = () => {
+      toggleHarakatInPage();
+      const nowOn = isHarakatEnabledInPage();
+      const btn = document.getElementById("stuToggleHarakatBtn");
+      btn.style.background = nowOn ? "#0f766e" : "#64748b";
+      btn.textContent = nowOn ? "✅ Yoniq" : "⭕ O‘chiq";
+    };
     document.getElementById("closeStuSetBtn").onclick = () => { modal.style.display = "none"; };
     document.getElementById("doneStuSetBtn").onclick = () => { modal.style.display = "none"; };
     modal.onclick = (e) => { if (e.target === modal) modal.style.display = "none"; };
@@ -693,7 +745,7 @@
       modal = document.createElement("div");
       modal.id = "examExitWarnModal";
       modal.style.cssText =
-        "position:fixed;inset:0;background:rgba(15,23,42,.92);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:99998;";
+        "position:fixed;inset:0;background:rgba(15,23,42,.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:99998;";
       document.body.appendChild(modal);
     }
 
@@ -760,13 +812,19 @@
       if (btn.classList.contains("custom-exam-btn")) return;
       const txt = (btn.innerText || "").trim();
 
+      // Shrift va harakat tugmalari endi yuqoridagi ⚙️ sozlamalar oynasida
       if (/^(A-|A\+)$/i.test(txt)) {
         btn.style.display = "none";
       }
       if (/Harakatlar/i.test(txt)) {
         btn.style.display = "none";
       }
-      if (/Taymerni boshlash/i.test(txt)) {
+      // Ikkinchi ortiqcha taymer tugmasini yashirish
+      if (/Taymerni boshlash|^\s*\d{1,2}:\d{2}\s*$/i.test(txt)) {
+        btn.style.display = "none";
+      }
+      // Ichki modulning ikkinchi yakunlash/tekshirish tugmalarini yashirish (pastda bitta yagona tugma qoladi)
+      if (/Imtihonni yakunlash|testini yakunlash|Qayta topshirish/i.test(txt)) {
         btn.style.display = "none";
       }
       if (!isAdmin && /AI\s*Ekspert|E'rob va Sarf tahlili|Namuna javob|Namuna insho|Tayyor kirish-xulosa/i.test(txt)) {
@@ -774,6 +832,16 @@
       }
       if (/Barcha javoblarni tozalash|Matnlarni tozalash/i.test(txt)) {
         btn.style.display = "none";
+      }
+    });
+
+    // Karta ichidagi ortiqcha statik taymer pillini (⏱️ 44:59 / 39:47) yashirish
+    secEl.querySelectorAll("span, div").forEach(el => {
+      if (el.children.length === 0) {
+        const t = (el.textContent || "").trim();
+        if (/^⏱?\s*\d{1,2}:\d{2}$/.test(t)) {
+          el.style.display = "none";
+        }
       }
     });
 
@@ -788,7 +856,7 @@
         clearBtn.className = "custom-exam-btn";
         clearBtn.textContent = "🧹 Matnni tozalash";
         clearBtn.style.cssText =
-          "margin-top:6px;margin-bottom:6px;padding:6px 12px;border:1.5px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#475569;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;";
+          "margin-top:8px;margin-bottom:6px;padding:7px 13px;border:1.5px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#475569;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;";
         clearBtn.onclick = () => {
           ta.value = "";
           ta.dispatchEvent(new Event("input", { bubbles: true }));
@@ -808,7 +876,7 @@
     }
     bottomWrap.innerHTML = `
       <button type="button" id="bottomFinishExamBtn" class="custom-exam-btn"
-        style="width:100%;max-width:420px;padding:15px 24px;border:none;border-radius:16px;background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;font-size:17px;font-weight:900;letter-spacing:0.5px;cursor:pointer;box-shadow:0 8px 22px rgba(15,118,110,0.32);">
+        style="width:100%;max-width:440px;padding:15px 24px;border:none;border-radius:16px;background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;font-size:17px;font-weight:900;letter-spacing:0.5px;cursor:pointer;box-shadow:0 8px 22px rgba(15,118,110,0.32);">
         ✅ Testni yakunlash
       </button>
     `;
@@ -824,8 +892,12 @@
   }
 
   let timerInterval = null;
+  let sectionObserver = null;
+
   function startAttemptRunner() {
     if (timerInterval) clearInterval(timerInterval);
+    if (sectionObserver) sectionObserver.disconnect();
+
     const att = getAttempt();
     if (!att) return;
 
@@ -849,10 +921,21 @@
     if (secEl) {
       secEl.addEventListener("change", saveFormAnswersToAttempt);
       secEl.addEventListener("input", saveFormAnswersToAttempt);
+
+      // Modul kechikib yuklanganda yoki qismlar almashganda ham interfeysni darhol tozalab turish
+      sectionObserver = new MutationObserver(() => {
+        const curAtt = getAttempt();
+        if (curAtt) customizeActiveSectionDOM(curAtt, getSession());
+      });
+      sectionObserver.observe(secEl, { childList: true, subtree: true });
+
       setTimeout(() => {
         restoreFormAnswersFromAttempt();
         customizeActiveSectionDOM(att, sess);
-      }, 450);
+      }, 300);
+      setTimeout(() => {
+        customizeActiveSectionDOM(att, sess);
+      }, 1100);
     }
 
     let bar = document.getElementById("activeExamTopBar");
@@ -874,7 +957,7 @@
     bar.innerHTML = `
       <div style="width:100%;text-align:center;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.15);">
         <div style="font-size:20px;font-weight:900;color:#ffffff;line-height:1.25;letter-spacing:0.6px;text-transform:uppercase;">${upperSectionTitle}</div>
-        ${arTitle ? `<div lang="ar" style="font-size:22px;font-weight:800;color:#fde047;margin-top:3px;line-height:1.35;">${arTitle}</div>` : ""}
+        ${arTitle ? `<div lang="ar" dir="rtl" style="font-size:22px;font-weight:800;color:#fde047;margin-top:3px;line-height:1.35;">${arTitle}</div>` : ""}
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;min-width:0;">
@@ -932,6 +1015,7 @@
     if (!att || !sess) return;
 
     if (timerInterval) clearInterval(timerInterval);
+    if (sectionObserver) sectionObserver.disconnect();
 
     const secEl = document.getElementById(att.secId);
     if (secEl) {
@@ -939,7 +1023,10 @@
         /tekshirish|yakunlash|baholash/i.test(b.innerText || "") && !b.classList.contains("custom-exam-btn")
       );
       if (checkBtn && !checkBtn.disabled) {
-        try { checkBtn.click(); } catch (e) {}
+        try {
+          bypassConfirmOnce = true;
+          checkBtn.click();
+        } catch (e) {}
       }
     }
 
@@ -1105,7 +1192,7 @@
           <button type="button" id="openVocabStandaloneBtn"
             style="width:100%;box-sizing:border-box;background:#fff;border:2px solid #99f6e4;border-radius:16px;padding:15px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;">
             <div style="text-align:left;">
-              <div style="font-size:16px;font-weight:900;color:#0f766e;">📚 Lug‘atlar (الْمُفْرَدَاتُ)</div>
+              <div style="font-size:16px;font-weight:900;color:#0f766e;">📚 Lug‘atlar <span dir="rtl" lang="ar">(الْمُفْرَدَاتُ)</span></div>
               <div style="font-size:13px;color:#64748b;">Imtihondan mustaqil so‘z yodlash va mashqlar</div>
             </div>
             <span style="font-size:20px;">➡️</span>
@@ -1160,8 +1247,8 @@
             </button>
           </div>
 
-          <div style="background:#fff;border-radius:18px;padding:20px;border:1.5px solid #cbd5e1;box-shadow:0 6px 20px rgba(0,0,0,0.06);box-sizing:border-box;">
-            <h2 style="margin:0 0 16px;font-size:19.5px;font-weight:900;color:#0f766e;">${ruleObj.title}</h2>
+          <div style="background:#fff;border-radius:18px;padding:22px;border:1.5px solid #cbd5e1;box-shadow:0 6px 20px rgba(0,0,0,0.06);box-sizing:border-box;">
+            <h2 style="margin:0 0 16px;font-size:19.5px;font-weight:900;color:#0f766e;line-height:1.4;">${ruleObj.title}</h2>
             <ul style="margin:0 0 22px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
               ${ruleObj.criteria.map(line => `<li style="margin-bottom:11px;">${line}</li>`).join("")}
             </ul>
@@ -1193,11 +1280,11 @@
             </button>
           </div>
 
-          <div style="background:#fff;border-radius:18px;padding:20px;border:2px solid #0f766e;box-shadow:0 8px 24px rgba(15,118,110,0.12);box-sizing:border-box;">
-            <div style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;padding:5px 14px;border-radius:20px;font-size:13.5px;font-weight:800;margin-bottom:12px;">
+          <div style="background:#fff;border-radius:18px;padding:22px;border:2px solid #0f766e;box-shadow:0 8px 24px rgba(15,118,110,0.12);box-sizing:border-box;">
+            <div style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;padding:6px 14px;border-radius:20px;font-size:13.5px;font-weight:800;margin-bottom:12px;">
               ${getSystemDisplayName(activeSys)} • ⏱️ Ajratilgan vaqt: ${mins} daqiqa
             </div>
-            <h2 style="margin:0 0 16px;font-size:19px;font-weight:900;color:#0f172a;">${secRule.title}</h2>
+            <h2 style="margin:0 0 16px;font-size:19px;font-weight:900;color:#0f172a;line-height:1.4;">${secRule.title}</h2>
             <ul style="margin:0 0 22px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
               ${secRule.items.map(line => `<li style="margin-bottom:11px;">${line}</li>`).join("")}
             </ul>
