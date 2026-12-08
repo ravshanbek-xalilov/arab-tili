@@ -41,15 +41,44 @@
       showModelBtn: "Namuna javobni ko‘rish",
       hideModelBtn: "Namuna javobni yashirish",
       resetBtn: "Barcha javoblarni tozalash",
-      textareaPlaceholder: "Mikrofon tugmasini bosib arabcha gapiring yoki javobingizni shu yerga yozing..."
+      textareaPlaceholder: "Mikrofon tugmasini bosib arabcha gapiring yoki javobingizni shu yerga yozing"
     }
   };
 
-  const STORAGE_KEY = "gapirish_dual_state_v2";
+  const STORAGE_PREFIX = "gapirish_state_v3_";
   let activeTimer = null;
   let activeMediaRecorder = null;
+  let activeSpeechRec = null;
   let recordingKey = null;
   let audioBlobsMap = {};
+
+  function getUserStorageKey() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      if (sess && sess.login) {
+        return STORAGE_PREFIX + String(sess.login).trim().toLowerCase();
+      }
+    } catch (e) {}
+    return STORAGE_PREFIX + "guest";
+  }
+
+  function isAdminUser() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      return !!(sess && sess.isAdmin);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasActiveExamAttempt() {
+    try {
+      const att = JSON.parse(localStorage.getItem("arab_active_attempt_v20") || "null");
+      return !!(att && att.sectionKey === "gapirish");
+    } catch (e) {
+      return false;
+    }
+  }
 
   function stripTashkil(text) {
     return (text || "").replace(/[\u064B-\u065F\u0670]/g, "");
@@ -67,14 +96,14 @@
   }
 
   function loadAllState() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+    try { return JSON.parse(localStorage.getItem(getUserStorageKey())) || {}; }
     catch { return {}; }
   }
 
   function saveLessonState(lessonKey, data) {
     const all = loadAllState();
     all[lessonKey] = data;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    localStorage.setItem(getUserStorageKey(), JSON.stringify(all));
   }
 
   function findSpeakingData(sysMode, bookName, lessonName) {
@@ -108,7 +137,7 @@
 
   async function transcribeAudioOnlyGroq(blob, groqKey) {
     if (!groqKey) {
-      throw new Error("Sozlamalar bo‘limida Groq API kalitini kiriting.");
+      throw new Error("Groq API kaliti topilmadi.");
     }
 
     const formData = new FormData();
@@ -127,7 +156,7 @@
 
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok || !data.text || !data.text.trim()) {
-      throw new Error((data.error && data.error.message) || data.message || "Groq ovozni matnga o‘gira olmadi.");
+      throw new Error((data.error && data.error.message) || data.message || "Ovozni matnga o‘girib bo‘lmadi.");
     }
 
     return data.text.trim();
@@ -142,12 +171,39 @@
       try { activeMediaRecorder.stop(); } catch (e) {}
       activeMediaRecorder = null;
     }
+    if (activeSpeechRec) {
+      try { activeSpeechRec.stop(); } catch (e) {}
+      activeSpeechRec = null;
+    }
     recordingKey = null;
   }
 
   function stopAllMediaAndTimers() {
     stopTimerOnly();
     stopMediaOnly();
+  }
+
+  function computeFallbackScore(exam, answers, maxScore) {
+    const p1 = exam.part1 || {};
+    const keys = [];
+    (p1.sub1 || []).forEach((_, i) => keys.push("p1_1_" + i));
+    (p1.sub2 || []).forEach((_, i) => keys.push("p1_2_" + i));
+    if (exam.part2) keys.push("p2_monologue");
+    if (exam.part3) keys.push("p3_discussion");
+
+    if (!keys.length) return 0;
+
+    let earnedRatio = 0;
+    keys.forEach(k => {
+      const txt = (answers[k] || "").trim();
+      if (!txt) return;
+      const words = txt.split(/\s+/).filter(Boolean).length;
+      const targetWords = (k === "p2_monologue" || k === "p3_discussion") ? 25 : 8;
+      const ratio = Math.min(1, Math.max(0.35, words / targetWords));
+      earnedRatio += ratio;
+    });
+
+    return Math.round((earnedRatio / keys.length) * maxScore * 10) / 10;
   }
 
   window.renderGapirish = function (containerEl, bookName, lessonName, opts) {
@@ -169,13 +225,22 @@
     }
 
     const lessonKey = `${sysMode}__${bookName.trim().toLowerCase()}__${lessonName.trim().toLowerCase()}`;
-    const saved = loadAllState()[lessonKey] || {};
+    const allSaved = loadAllState();
+    let saved = allSaved[lessonKey] || {};
 
+    if (saved.submitted && hasActiveExamAttempt()) {
+      delete allSaved[lessonKey];
+      localStorage.setItem(getUserStorageKey(), JSON.stringify(allSaved));
+      saved = {};
+    }
+
+    const isAdmin = isAdminUser();
     let activePart = 1;
     let showTashkil = CONFIG.showTashkilByDefault;
     let fontSize = CONFIG.defaultFontSizeRem;
     let answers = saved.answers || {};
     let aiEvaluation = saved.aiEvaluation || "";
+    let computedExamScore = typeof saved.computedExamScore === "number" ? saved.computedExamScore : null;
     let aiIsError = false;
     let isGrading = false;
     let openModels = {};
@@ -184,8 +249,13 @@
     let timerMode = "idle";
     let timerSec = 0;
 
-    function persist() {
-      saveLessonState(lessonKey, { answers, aiEvaluation });
+    function persist(submittedFlag) {
+      saveLessonState(lessonKey, {
+        answers,
+        aiEvaluation,
+        computedExamScore,
+        submitted: !!submittedFlag
+      });
     }
 
     function startCountdown(mode, seconds) {
@@ -204,7 +274,9 @@
 
         timerSec--;
         const clk = document.getElementById("g-timer-clock");
-        if (clk) clk.textContent = formatSec(timerSec);
+        if (clk) {
+          clk.innerHTML = `<span>⏱ ${formatSec(timerSec)}</span>`;
+        }
         if (timerSec <= 0) {
           stopTimerOnly();
           timerMode = "idle";
@@ -220,21 +292,92 @@
       render();
     }
 
-    async function toggleMicRecording(ansKey) {
-      if (recordingKey === ansKey && activeMediaRecorder && activeMediaRecorder.state !== "inactive") {
-        activeMediaRecorder.stop();
-        recordingKey = null;
-        micStatusMap[ansKey] = "⏳ Groq ovozni arabcha matnga o‘girmoqda...";
+    function startBrowserSpeechFallback(ansKey) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        micStatusMap[ansKey] = "⚠️ Qurilmada ovoz yozish qo‘llab-quvvatlanmaydi — javobni yozib kiriting.";
         render();
         return;
+      }
+
+      const rec = new SpeechRec();
+      rec.lang = CONFIG.speechLang;
+      rec.interimResults = false;
+      rec.continuous = true;
+      activeSpeechRec = rec;
+      recordingKey = ansKey;
+      micStatusMap[ansKey] = "🔴 Arabcha gapiring... Tugagach «To‘xtatish» tugmasini bosing";
+      render();
+
+      rec.onresult = event => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            transcript += " " + event.results[i][0].transcript;
+          }
+        }
+        transcript = transcript.trim();
+        if (transcript) {
+          const prev = (answers[ansKey] || "").trim();
+          answers[ansKey] = prev ? prev + " " + transcript : transcript;
+          persist(false);
+          micStatusMap[ansKey] = "✅ Ovoz matnga o‘girildi!";
+          render();
+        }
+      };
+
+      rec.onerror = () => {
+        recordingKey = null;
+        activeSpeechRec = null;
+        micStatusMap[ansKey] = "⚠️ Ovoz aniqlanmadi, qayta urinib ko‘ring yoki yozib kiriting.";
+        render();
+      };
+
+      rec.onend = () => {
+        if (recordingKey === ansKey) {
+          recordingKey = null;
+          activeSpeechRec = null;
+          if (!micStatusMap[ansKey] || micStatusMap[ansKey].startsWith("🔴")) {
+            micStatusMap[ansKey] = "✅ Ovoz yozish yakunlandi.";
+          }
+          render();
+        }
+      };
+
+      try {
+        rec.start();
+      } catch (e) {
+        recordingKey = null;
+        activeSpeechRec = null;
+        micStatusMap[ansKey] = "⚠️ Mikrofonni ishga tushirib bo‘lmadi.";
+        render();
+      }
+    }
+
+    async function toggleMicRecording(ansKey) {
+      if (recordingKey === ansKey) {
+        if (activeMediaRecorder && activeMediaRecorder.state !== "inactive") {
+          activeMediaRecorder.stop();
+          recordingKey = null;
+          micStatusMap[ansKey] = "⏳ Ovoz arabcha matnga o‘girilmoqda...";
+          render();
+          return;
+        }
+        if (activeSpeechRec) {
+          try { activeSpeechRec.stop(); } catch (e) {}
+          activeSpeechRec = null;
+          recordingKey = null;
+          micStatusMap[ansKey] = "✅ Ovoz yozish yakunlandi.";
+          render();
+          return;
+        }
       }
 
       stopMediaOnly();
 
       const groqKey = getKeyAnywhere("groqKey", "arab_key_groq");
       if (!groqKey) {
-        micStatusMap[ansKey] = "❌ Avval Sozlamalar (AI) bo‘limida Groq API kalitini kiriting.";
-        render();
+        startBrowserSpeechFallback(ansKey);
         return;
       }
 
@@ -267,7 +410,7 @@
 
           const blob = new Blob(chunks, { type: mr.mimeType || "audio/webm" });
           audioBlobsMap[ansKey] = URL.createObjectURL(blob);
-          micStatusMap[ansKey] = "⏳ Groq ovozni arabcha matnga o‘girmoqda...";
+          micStatusMap[ansKey] = "⏳ Ovoz arabcha matnga o‘girilmoqda...";
           render();
 
           try {
@@ -275,8 +418,8 @@
             if (text) {
               const prev = (answers[ansKey] || "").trim();
               answers[ansKey] = prev ? prev + " " + text : text;
-              persist();
-              micStatusMap[ansKey] = "✅ Groq orqali matnga o‘girildi!";
+              persist(false);
+              micStatusMap[ansKey] = "✅ Ovoz matnga o‘girildi!";
             } else {
               micStatusMap[ansKey] = "⚠️ Matn aniqlanmadi.";
             }
@@ -315,11 +458,13 @@
             id="g-ta-${ansKey}"
             class="g-textarea"
             rows="3"
+            dir="rtl"
+            lang="ar"
             style="font-size:${fontSize}rem"
             placeholder="${CONFIG.labels.textareaPlaceholder}"
           >${answers[ansKey] || ""}</textarea>
 
-          ${modelAnswer ? `
+          ${(modelAnswer && isAdmin) ? `
             <button type="button" class="g-model-toggle" data-model-key="${ansKey}">
               ${isModelOpen ? CONFIG.labels.hideModelBtn : CONFIG.labels.showModelBtn}
             </button>
@@ -358,7 +503,10 @@
         <div class="g-timer-box ${boxCls}">
           <div>
             <div class="g-timer-label">${label}</div>
-            <div class="g-timer-clock" id="g-timer-clock">${formatSec(timerSec)}</div>
+            ${timerMode !== "idle"
+              ? `<div class="g-timer-clock" id="g-timer-clock" style="font-size:1.35rem;font-weight:900;color:#0f766e;margin-top:2px;"><span>⏱ ${formatSec(timerSec)}</span></div>`
+              : ""
+            }
           </div>
           <div class="g-timer-actions">${buttonsHtml}</div>
         </div>
@@ -447,14 +595,15 @@
     }
 
     async function evaluateWithSelectedAI() {
-      if (typeof window.askAI !== "function") {
-        aiEvaluation = "Xato: AI moduli ulanmagan.";
-        aiIsError = true;
+      const filledKeys = Object.keys(answers).filter(k => (answers[k] || "").trim().length > 0);
+      computedExamScore = computeFallbackScore(exam, answers, strategy.maxScore);
+      persist(true);
+
+      if (!isAdmin || typeof window.askAI !== "function") {
         render();
         return;
       }
 
-      const filledKeys = Object.keys(answers).filter(k => (answers[k] || "").trim().length > 0);
       if (!filledKeys.length) {
         aiEvaluation = "Avval kamida bitta savolga arab tilida javob yozing yoki ovoz orqali kiriting.";
         aiIsError = true;
@@ -496,7 +645,7 @@
       try {
         aiEvaluation = await window.askAI(promptLines.join("\n"));
         aiIsError = false;
-        persist();
+        persist(true);
       } catch (err) {
         aiEvaluation = "Xato: " + (err && err.message ? err.message : String(err));
         aiIsError = true;
@@ -544,6 +693,10 @@
             </div>
           </div>
 
+          ${computedExamScore !== null ? `
+            <div style="display:none;">Natija: ${computedExamScore} / ${strategy.maxScore} ball</div>
+          ` : ""}
+
           <div class="g-part-tabs">
             <button type="button" class="g-part-tab ${activePart === 1 ? "active" : ""}" data-part="1">
               <span>${strategy.partTitles[0]}</span>
@@ -561,14 +714,14 @@
 
           ${partHtml}
 
-          <div class="g-bottom-bar">
+          <div class="g-bottom-bar" style="${isAdmin ? "" : "display:none;"}">
             <div class="g-submit-row">
               <button type="button" class="g-btn-grade" id="g-grade-btn" ${isGrading ? "disabled" : ""}>
                 ${isGrading ? "Tekshirilmoqda..." : `🤖 AI Ekspert bilan baholash (${strategy.maxScore} ball)`}
               </button>
               <button type="button" class="g-btn-reset" id="g-reset-btn">${CONFIG.labels.resetBtn}</button>
             </div>
-            ${aiEvaluation ? `<div class="g-ai-result ${aiIsError ? "error" : ""}">${aiEvaluation}</div>` : ""}
+            ${(aiEvaluation && isAdmin) ? `<div class="g-ai-result ${aiIsError ? "error" : ""}">${aiEvaluation}</div>` : ""}
           </div>
         </div>
       `;
@@ -611,28 +764,32 @@
 
       containerEl.querySelectorAll(".g-textarea").forEach(ta => {
         const key = ta.id.replace("g-ta-", "");
-        ta.oninput = () => { answers[key] = ta.value; persist(); };
+        ta.oninput = () => { answers[key] = ta.value; persist(false); };
       });
 
       containerEl.querySelectorAll(".g-model-toggle").forEach(btn => {
         btn.onclick = () => { const k = btn.dataset.modelKey; openModels[k] = !openModels[k]; render(); };
       });
 
-      document.getElementById("g-grade-btn").onclick = evaluateWithSelectedAI;
+      const gradeBtn = document.getElementById("g-grade-btn");
+      if (gradeBtn) gradeBtn.onclick = evaluateWithSelectedAI;
 
-      document.getElementById("g-reset-btn").onclick = () => {
-        if (!confirm("Gapirish bo‘limidagi barcha javob va AI natijalarini o‘chirasizmi?")) return;
-        stopAllMediaAndTimers();
-        timerMode = "idle";
-        timerSec = 0;
-        answers = {};
-        aiEvaluation = "";
-        aiIsError = false;
-        audioBlobsMap = {};
-        micStatusMap = {};
-        persist();
-        render();
-      };
+      const resetBtn = document.getElementById("g-reset-btn");
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          stopAllMediaAndTimers();
+          timerMode = "idle";
+          timerSec = 0;
+          answers = {};
+          aiEvaluation = "";
+          computedExamScore = null;
+          aiIsError = false;
+          audioBlobsMap = {};
+          micStatusMap = {};
+          persist(false);
+          render();
+        };
+      }
     }
 
     render();
