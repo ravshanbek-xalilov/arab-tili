@@ -429,6 +429,24 @@
     }
   }
 
+  function findMatchedLessonExam(rootObj, sysCode, bookName, lessonName) {
+    if (!rootObj || typeof rootObj !== "object") return null;
+    const pools = [rootObj[sysCode], rootObj.cefr, rootObj.attanal, rootObj.darajaviy, rootObj];
+    const bLow = String(bookName || "").trim().toLowerCase();
+    const lLow = String(lessonName || "").trim().toLowerCase();
+
+    for (let i = 0; i < pools.length; i++) {
+      const p = pools[i];
+      if (!p || typeof p !== "object") continue;
+      const bk = Object.keys(p).find(k => k.trim().toLowerCase() === bLow);
+      if (bk && p[bk]) {
+        const lk = Object.keys(p[bk]).find(k => k.trim().toLowerCase() === lLow);
+        if (lk && p[bk][lk]) return p[bk][lk];
+      }
+    }
+    return null;
+  }
+
   function collectStudentSectionAnswers(att, login) {
     const uLogin = normalizeName(login || (getSession() || {}).login || "guest");
     const sysCode = att.system === "Attanal" ? "attanal" : (att.system === "Darajaviy" ? "darajaviy" : "cefr");
@@ -567,6 +585,158 @@
     }
 
     return lines.join("\n");
+  }
+
+  // Barcha qismlar bo'yicha qolib ketgan oynalar va savollarni batafsil hisoblash
+  function analyzeSectionIncompleteDetails(secId, att) {
+    const curAtt = att || getAttempt();
+    const sess = getSession();
+    const uLogin = normalizeName((sess && sess.login) || "guest");
+    const sysCode = curAtt
+      ? (curAtt.system === "Attanal" ? "attanal" : (curAtt.system === "Darajaviy" ? "darajaviy" : "cefr"))
+      : "cefr";
+
+    const bookSel = document.getElementById("bookSelect");
+    const lessonSel = document.getElementById("lessonSelect");
+    const bName = bookSel ? bookSel.value : "";
+    const lName = lessonSel ? lessonSel.value : "";
+
+    const partBreakdown = [];
+    let totalMissing = 0;
+
+    function checkPartsExam(rootObj, storagePrefix) {
+      const exam = findMatchedLessonExam(rootObj, sysCode, bName, lName);
+      if (!exam || !Array.isArray(exam.parts) || !exam.parts.length) return false;
+
+      let ansMap = {};
+      try {
+        const store = JSON.parse(localStorage.getItem(storagePrefix + uLogin) || "{}");
+        const entryKey = Object.keys(store).find(k => k.startsWith(sysCode + "__")) || Object.keys(store)[0];
+        ansMap = (entryKey && store[entryKey] && store[entryKey].answers) || {};
+      } catch (e) {}
+
+      exam.parts.forEach((part, idx) => {
+        const qs = part.questions || [];
+        let missingInPart = 0;
+        qs.forEach(q => {
+          const val = ansMap[q.num];
+          if (val === undefined || val === null || String(val).trim() === "") {
+            missingInPart++;
+          }
+        });
+        if (missingInPart > 0) {
+          totalMissing += missingInPart;
+          partBreakdown.push({
+            partName: part.title || `${idx + 1}-qism`,
+            missingCount: missingInPart
+          });
+        }
+      });
+
+      return true;
+    }
+
+    if (curAtt && curAtt.sectionKey === "oqish") {
+      if (checkPartsExam(window.OQISH_LESSONS, "arab_oqish_results_v2_")) {
+        return { totalMissing, partsCount: partBreakdown.length, partBreakdown };
+      }
+    }
+
+    if (curAtt && curAtt.sectionKey === "tinglash" && sysCode !== "darajaviy") {
+      if (checkPartsExam(window.EXAM_TINGLASH_LESSONS, "exam_tinglash_results_v3_")) {
+        return { totalMissing, partsCount: partBreakdown.length, partBreakdown };
+      }
+    }
+
+    if (curAtt && curAtt.sectionKey === "grammatika") {
+      if (checkPartsExam(window.GRAMMATIKA_LESSONS, "grammatika_results_v2_")) {
+        return { totalMissing, partsCount: partBreakdown.length, partBreakdown };
+      }
+    }
+
+    if (curAtt && curAtt.sectionKey === "yozish") {
+      let texts = {};
+      try {
+        const store = JSON.parse(localStorage.getItem("yozish_state_v3_" + uLogin) || "{}");
+        const firstEntry = Object.values(store)[0] || {};
+        texts = firstEntry.texts || {};
+      } catch (e) {}
+
+      if (!String(texts.p1 || "").trim()) {
+        totalMissing += 1;
+        partBreakdown.push({ partName: "1-qism (Xat yozish)", missingCount: 1 });
+      }
+      if (!String(texts.p2 || "").trim()) {
+        totalMissing += 1;
+        partBreakdown.push({ partName: "2-qism (Esse / Insho)", missingCount: 1 });
+      }
+      return { totalMissing, partsCount: partBreakdown.length, partBreakdown };
+    }
+
+    if (curAtt && curAtt.sectionKey === "gapirish") {
+      const exam = findMatchedLessonExam(window.GAPIRISH_LESSONS, sysCode, bName, lName);
+      if (exam && exam.part1) {
+        let ansMap = {};
+        try {
+          const store = JSON.parse(localStorage.getItem("gapirish_state_v3_" + uLogin) || "{}");
+          const firstEntry = Object.values(store)[0] || {};
+          ansMap = firstEntry.answers || {};
+        } catch (e) {}
+
+        const p1Keys = [
+          ...(exam.part1.sub1 || []).map((_, i) => "p1_1_" + i),
+          ...(exam.part1.sub2 || []).map((_, i) => "p1_2_" + i)
+        ];
+        let p1Miss = 0;
+        p1Keys.forEach(k => { if (!String(ansMap[k] || "").trim()) p1Miss++; });
+        if (p1Miss > 0) {
+          totalMissing += p1Miss;
+          partBreakdown.push({ partName: "1-qism (Savol-javob)", missingCount: p1Miss });
+        }
+
+        if (exam.part2 && !String(ansMap["p2_monologue"] || "").trim()) {
+          totalMissing += 1;
+          partBreakdown.push({ partName: "2-qism (Monolog)", missingCount: 1 });
+        }
+        if (exam.part3 && !String(ansMap["p3_discussion"] || "").trim()) {
+          totalMissing += 1;
+          partBreakdown.push({ partName: "3-qism (Munozara)", missingCount: 1 });
+        }
+
+        return { totalMissing, partsCount: partBreakdown.length, partBreakdown };
+      }
+    }
+
+    // Zaxira usul: DOM elementlari bo'yicha sanash
+    const secEl = document.getElementById(secId);
+    if (!secEl) return { totalMissing: 0, partsCount: 0, partBreakdown: [] };
+
+    let domMiss = 0;
+    const radioGroups = new Set();
+    const checkedGroups = new Set();
+    secEl.querySelectorAll('input[type="radio"]').forEach(r => {
+      if (!r.name) return;
+      radioGroups.add(r.name);
+      if (r.checked) checkedGroups.add(r.name);
+    });
+    radioGroups.forEach(name => {
+      if (!checkedGroups.has(name)) domMiss++;
+    });
+
+    secEl.querySelectorAll("select").forEach(sel => {
+      if (sel.offsetParent === null) return;
+      if (!String(sel.value || "").trim()) domMiss++;
+    });
+
+    secEl.querySelectorAll('textarea, input[type="text"]').forEach(inp => {
+      if (inp.offsetParent === null) return;
+      if (!String(inp.value || "").trim()) domMiss++;
+    });
+
+    if (domMiss > 0) {
+      partBreakdown.push({ partName: "Joriy oyna", missingCount: domMiss });
+    }
+    return { totalMissing: domMiss, partsCount: partBreakdown.length, partBreakdown };
   }
 
   function openStudentInspectByCredentialsModal() {
@@ -1069,179 +1239,6 @@
     return single ? normalizeScoreToSystemStandard(sysName, Number(single[1]) || 0, 0) : 0;
   }
 
-  function findMatchedLessonExam(rootObj, sysCode, bookName, lessonName) {
-    if (!rootObj || typeof rootObj !== "object") return null;
-    const pools = [rootObj[sysCode], rootObj.cefr, rootObj.attanal, rootObj.darajaviy, rootObj];
-    const bLow = String(bookName || "").trim().toLowerCase();
-    const lLow = String(lessonName || "").trim().toLowerCase();
-
-    for (let i = 0; i < pools.length; i++) {
-      const p = pools[i];
-      if (!p || typeof p !== "object") continue;
-      const bk = Object.keys(p).find(k => k.trim().toLowerCase() === bLow);
-      if (bk && p[bk]) {
-        const lk = Object.keys(p[bk]).find(k => k.trim().toLowerCase() === lLow);
-        if (lk && p[bk][lk]) return p[bk][lk];
-      }
-    }
-    return null;
-  }
-
-  function countUnansweredQuestions(secId, att) {
-    const curAtt = att || getAttempt();
-    const sess = getSession();
-    const uLogin = normalizeName((sess && sess.login) || "guest");
-    const sysCode = curAtt
-      ? (curAtt.system === "Attanal" ? "attanal" : (curAtt.system === "Darajaviy" ? "darajaviy" : "cefr"))
-      : "cefr";
-
-    const bookSel = document.getElementById("bookSelect");
-    const lessonSel = document.getElementById("lessonSelect");
-    const bName = bookSel ? bookSel.value : "";
-    const lName = lessonSel ? lessonSel.value : "";
-
-    // 1. O'qish bo'limi: barcha qismlardagi (1-qism .. 5-qism) barcha savollarni sanash
-    if (curAtt && curAtt.sectionKey === "oqish") {
-      const exam = findMatchedLessonExam(window.OQISH_LESSONS, sysCode, bName, lName);
-      if (exam && Array.isArray(exam.parts)) {
-        const allQs = [];
-        exam.parts.forEach(part => {
-          (part.questions || []).forEach(q => allQs.push(q.num));
-        });
-        if (allQs.length > 0) {
-          try {
-            const store = JSON.parse(localStorage.getItem("arab_oqish_results_v2_" + uLogin) || "{}");
-            const entryKey = Object.keys(store).find(k => k.startsWith(sysCode + "__"));
-            const ansMap = (entryKey && store[entryKey] && store[entryKey].answers) || {};
-            let missing = 0;
-            allQs.forEach(num => {
-              const val = ansMap[num];
-              if (val === undefined || val === null || String(val).trim() === "") {
-                missing++;
-              }
-            });
-            return missing;
-          } catch (e) {}
-        }
-      }
-    }
-
-    // 2. Tinglash imtihon bo'limi: barcha qismlardagi barcha savollarni sanash
-    if (curAtt && curAtt.sectionKey === "tinglash" && sysCode !== "darajaviy") {
-      const exam = findMatchedLessonExam(window.EXAM_TINGLASH_LESSONS, sysCode, bName, lName);
-      if (exam && Array.isArray(exam.parts)) {
-        const allQs = [];
-        exam.parts.forEach(part => {
-          (part.questions || []).forEach(q => allQs.push(q.num));
-        });
-        if (allQs.length > 0) {
-          try {
-            const store = JSON.parse(localStorage.getItem("exam_tinglash_results_v3_" + uLogin) || "{}");
-            const entryKey = Object.keys(store).find(k => k.startsWith(sysCode + "__"));
-            const ansMap = (entryKey && store[entryKey] && store[entryKey].answers) || {};
-            let missing = 0;
-            allQs.forEach(num => {
-              const val = ansMap[num];
-              if (val === undefined || val === null || String(val).trim() === "") {
-                missing++;
-              }
-            });
-            return missing;
-          } catch (e) {}
-        }
-      }
-    }
-
-    // 3. Grammatika bo'limi: barcha qismlardagi barcha savollarni sanash
-    if (curAtt && curAtt.sectionKey === "grammatika") {
-      const exam = findMatchedLessonExam(window.GRAMMATIKA_LESSONS, sysCode, bName, lName);
-      if (exam && Array.isArray(exam.parts)) {
-        const allQs = [];
-        exam.parts.forEach(part => {
-          (part.questions || []).forEach(q => allQs.push(q.num));
-        });
-        if (allQs.length > 0) {
-          try {
-            const store = JSON.parse(localStorage.getItem("grammatika_results_v2_" + uLogin) || "{}");
-            const entryKey = Object.keys(store).find(k => k.startsWith(sysCode + "__"));
-            const ansMap = (entryKey && store[entryKey] && store[entryKey].answers) || {};
-            let missing = 0;
-            allQs.forEach(num => {
-              const val = ansMap[num];
-              if (val === undefined || val === null || String(val).trim() === "") {
-                missing++;
-              }
-            });
-            return missing;
-          } catch (e) {}
-        }
-      }
-    }
-
-    // 4. Yozuv bo'limi: 1-qism va 2-qism matnlarini tekshirish
-    if (curAtt && curAtt.sectionKey === "yozish") {
-      try {
-        const store = JSON.parse(localStorage.getItem("yozish_state_v3_" + uLogin) || "{}");
-        const firstEntry = Object.values(store)[0] || {};
-        const texts = firstEntry.texts || {};
-        let missing = 0;
-        if (!String(texts.p1 || "").trim()) missing++;
-        if (!String(texts.p2 || "").trim()) missing++;
-        return missing;
-      } catch (e) {}
-    }
-
-    // 5. Gapirish bo'limi: barcha qismlardagi javoblarni tekshirish
-    if (curAtt && curAtt.sectionKey === "gapirish") {
-      const exam = findMatchedLessonExam(window.GAPIRISH_LESSONS, sysCode, bName, lName);
-      if (exam && exam.part1) {
-        try {
-          const store = JSON.parse(localStorage.getItem("gapirish_state_v3_" + uLogin) || "{}");
-          const firstEntry = Object.values(store)[0] || {};
-          const ansMap = firstEntry.answers || {};
-          const keys = [];
-          (exam.part1.sub1 || []).forEach((_, i) => keys.push("p1_1_" + i));
-          (exam.part1.sub2 || []).forEach((_, i) => keys.push("p1_2_" + i));
-          if (exam.part2) keys.push("p2_monologue");
-          if (exam.part3) keys.push("p3_discussion");
-          let missing = 0;
-          keys.forEach(k => {
-            if (!String(ansMap[k] || "").trim()) missing++;
-          });
-          return missing;
-        } catch (e) {}
-      }
-    }
-
-    // Zaxira usul: joriy bo'lim DOM elementlari bo'yicha sanash
-    const secEl = document.getElementById(secId);
-    if (!secEl) return 0;
-    let unanswered = 0;
-
-    const radioGroups = new Set();
-    const checkedGroups = new Set();
-    secEl.querySelectorAll('input[type="radio"]').forEach(r => {
-      if (!r.name) return;
-      radioGroups.add(r.name);
-      if (r.checked) checkedGroups.add(r.name);
-    });
-    radioGroups.forEach(name => {
-      if (!checkedGroups.has(name)) unanswered++;
-    });
-
-    secEl.querySelectorAll("select").forEach(sel => {
-      if (sel.offsetParent === null) return;
-      if (!String(sel.value || "").trim()) unanswered++;
-    });
-
-    secEl.querySelectorAll('textarea, input[type="text"]').forEach(inp => {
-      if (inp.offsetParent === null) return;
-      if (!String(inp.value || "").trim()) unanswered++;
-    });
-
-    return unanswered;
-  }
-
   function applyExamFontScale(scale) {
     const s = Math.max(85, Math.min(135, Number(scale) || 100));
     localStorage.setItem(FONT_SIZE_KEY, String(s));
@@ -1307,7 +1304,7 @@
     modal.onclick = (e) => { if (e.target === modal) modal.style.display = "none"; };
   }
 
-  function showExamExitWarningModal(unansweredCount, isTimeout) {
+  function showExamExitWarningModal(details, isTimeout) {
     const sess = getSession();
     if (sess && sess.isAdmin) return;
     let modal = document.getElementById("examExitWarnModal");
@@ -1319,17 +1316,26 @@
       document.body.appendChild(modal);
     }
 
+    const info = details || { totalMissing: 0, partsCount: 0, partBreakdown: [] };
+    const listHtml = (info.partBreakdown || []).length
+      ? `<div style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:12px;padding:11px 14px;text-align:left;font-size:13.5px;line-height:1.7;color:#78350f;margin-bottom:14px;">
+           <div style="font-weight:900;margin-bottom:4px;">📋 Qolib ketgan oynalar / qismlar (${info.partsCount} ta oynada jami ${info.totalMissing} ta savol):</div>
+           ${info.partBreakdown.map(p => `<div>• <b>${p.partName}</b> — <b>${p.missingCount} ta</b> savol qolgan</div>`).join("")}
+         </div>`
+      : "";
+
     modal.style.display = "flex";
     if (isTimeout) {
       modal.innerHTML = `
-        <div style="background:#fff;border-radius:20px;max-width:440px;width:100%;padding:28px 24px;text-align:center;border:3px solid #dc2626;box-shadow:0 25px 60px rgba(0,0,0,.45);box-sizing:border-box;">
-          <div style="font-size:52px;margin-bottom:8px;">⏰⚠️</div>
-          <h2 style="margin:0 0 10px;font-size:22px;font-weight:900;color:#dc2626;">VAQTINGIZ TUGADI!</h2>
-          <p style="margin:0 0 20px;font-size:15.5px;line-height:1.65;color:#1e293b;">
-            ${unansweredCount > 0
-              ? `Hamma qismlarda jami <b>${unansweredCount} ta</b> savol javobsiz qolgan edi va ajratilgan vaqt tugadi. Hozirgacha belgilangan javoblaringiz avtomatik saqlanib, bo‘lim yopilmoqda.`
+        <div style="background:#fff;border-radius:20px;max-width:450px;width:100%;padding:26px 22px;text-align:center;border:3px solid #dc2626;box-shadow:0 25px 60px rgba(0,0,0,.45);box-sizing:border-box;">
+          <div style="font-size:50px;margin-bottom:8px;">⏰⚠️</div>
+          <h2 style="margin:0 0 10px;font-size:21px;font-weight:900;color:#dc2626;">VAQTINGIZ TUGADI!</h2>
+          <p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#1e293b;">
+            ${info.totalMissing > 0
+              ? `Jami <b>${info.partsCount} ta</b> oynada <b>${info.totalMissing} ta</b> savol javobsiz qolgan edi va ajratilgan vaqt tugadi. Javoblaringiz saqlanib, bo‘lim yopilmoqda.`
               : `Ajratilgan vaqtingiz tugadi. Barcha javoblaringiz avtomatik saqlanmoqda.`}
           </p>
+          ${listHtml}
           <button type="button" id="timeoutConfirmExitBtn"
             style="width:100%;padding:13px;border:none;border-radius:12px;background:#dc2626;color:#fff;font-size:16px;font-weight:900;cursor:pointer;">
             Natijani saqlash va chiqish
@@ -1344,13 +1350,14 @@
     }
 
     modal.innerHTML = `
-      <div style="background:#fff;border-radius:20px;max-width:440px;width:100%;padding:28px 24px;text-align:center;border:3px solid #f59e0b;box-shadow:0 25px 60px rgba(0,0,0,.45);box-sizing:border-box;">
-        <div style="font-size:50px;margin-bottom:8px;">⚠️</div>
-        <h2 style="margin:0 0 10px;font-size:21px;font-weight:900;color:#b45309;">QATʼIY OGOHLANTIRISH!</h2>
-        <p style="margin:0 0 12px;font-size:15.5px;line-height:1.65;color:#1e293b;">
-          Bu bo‘limdagi barcha qismlar to‘liq bajarilmadi — hali <b>${unansweredCount} ta</b> savol javobsiz turibdi!
+      <div style="background:#fff;border-radius:20px;max-width:450px;width:100%;padding:26px 22px;text-align:center;border:3px solid #f59e0b;box-shadow:0 25px 60px rgba(0,0,0,.45);box-sizing:border-box;">
+        <div style="font-size:48px;margin-bottom:8px;">⚠️</div>
+        <h2 style="margin:0 0 10px;font-size:20.5px;font-weight:900;color:#b45309;">QATʼIY OGOHLANTIRISH!</h2>
+        <p style="margin:0 0 12px;font-size:15px;line-height:1.65;color:#1e293b;">
+          Siz <b>${info.partsCount} ta</b> oynada (qismda) jami <b>${info.totalMissing} ta</b> savolni yechmadingiz!
         </p>
-        <p style="margin:0 0 22px;font-size:14px;color:#dc2626;font-weight:700;">
+        ${listHtml}
+        <p style="margin:0 0 20px;font-size:13.5px;color:#dc2626;font-weight:700;">
           Testdan chiqishga ishonchingiz komilmi? Chiqqaningizdan so‘ng bu bo‘lim yopiladi va qayta kira olmaysiz!
         </p>
         <div style="display:flex;flex-direction:column;gap:10px;">
@@ -1454,9 +1461,9 @@
     `;
 
     document.getElementById("bottomFinishExamBtn").onclick = () => {
-      const unanswered = countUnansweredQuestions(att.secId, att);
-      if (unanswered > 0) {
-        showExamExitWarningModal(unanswered, false);
+      const details = analyzeSectionIncompleteDetails(att.secId, att);
+      if (details.totalMissing > 0) {
+        showExamExitWarningModal(details, false);
       } else {
         completeCurrentAttempt(false);
       }
@@ -1594,8 +1601,8 @@
 
       if (cur.remainingSec <= 0) {
         clearInterval(timerInterval);
-        const unanswered = countUnansweredQuestions(cur.secId, cur);
-        showExamExitWarningModal(unanswered, true);
+        const details = analyzeSectionIncompleteDetails(cur.secId, cur);
+        showExamExitWarningModal(details, true);
       }
     }, 1000);
   }
@@ -1827,8 +1834,7 @@
       hub.querySelectorAll(".hub-sys-card").forEach(btn => {
         btn.onclick = () => {
           const sys = btn.getAttribute("data-sys");
-          const skipRules = (sys === "Darajaviy");
-          openExamHub(sys, null, skipRules, null);
+          openExamHub(sys, null, false, null);
         };
       });
 
