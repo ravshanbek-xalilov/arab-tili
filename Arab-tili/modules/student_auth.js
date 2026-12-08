@@ -3,7 +3,7 @@
 
   const SESSION_KEY = "arab_exam_session_v20";
   const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
-  const DARAJA_LOCK_KEY = "arab_daraja_locked_lvl_v20";
+  const DARAJA_LOCK_PREFIX = "arab_daraja_locked_lvl_v21_";
   const FONT_SIZE_KEY = "arab_exam_font_scale_v20";
   const HARAKAT_ADMIN_KEY = "arab_admin_harakat_enabled";
 
@@ -207,7 +207,6 @@
     }
   };
 
-  // Har bir tizim uchun olingan ball bo'yicha darajani hisoblash
   function getEarnedLevelInfo(sysName, stObj) {
     const total = Number((stObj && stObj.total) || 0);
 
@@ -227,7 +226,6 @@
       return { code: "A1", label: "مُبْتَدِئ (A1)" };
     }
 
-    // Darajaviy Imtihon: o'quvchi tanloviga emas, to'plangan ballga qarab daraja chiqadi
     if (total >= 450) return { code: "C2", label: "Daraja C2" };
     if (total >= 385) return { code: "C1", label: "Daraja C1" };
     if (total >= 310) return { code: "B2", label: "Daraja B2" };
@@ -269,6 +267,10 @@
     return s;
   }
 
+  function getDarajaLockKey(login) {
+    return DARAJA_LOCK_PREFIX + normalizeName(login || "guest");
+  }
+
   function getSession() {
     try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; }
   }
@@ -285,7 +287,6 @@
     else localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
   }
 
-  // Brauzerning standart confirm() oynasini faol imtihon paytida o'chirish
   const nativeConfirm = window.confirm.bind(window);
   let bypassConfirmOnce = false;
   window.confirm = function (msg) {
@@ -1177,14 +1178,23 @@
     const cfg = sess.settings || {};
 
     const stDaraja = (sess.systems && sess.systems["Darajaviy"]) || {};
-    const savedDarajaLock = localStorage.getItem(DARAJA_LOCK_KEY) || "";
-    const hasCompletedDarajaAny = (stDaraja.completed && stDaraja.completed.length > 0);
-    const backendChosenMatch = String(stDaraja.subLevel || stDaraja.level || "").toUpperCase().match(/\b(C2|C1|B2|B1|A2|A1)\b/);
-    const backendChosenCode = backendChosenMatch ? backendChosenMatch[1] : "";
+    const userLockKey = getDarajaLockKey(sess.login);
+    const hasCompletedDarajaAny = Boolean(stDaraja.completed && stDaraja.completed.length > 0);
+
+    if (!hasCompletedDarajaAny) {
+      localStorage.removeItem(userLockKey);
+    }
+
+    const savedDarajaLock = hasCompletedDarajaAny ? (localStorage.getItem(userLockKey) || "") : "";
+    const backendSubMatch = String(stDaraja.subLevel || "").toUpperCase().match(/\b(C2|C1|B2|B1|A2|A1)\b/);
+    const backendSubCode = backendSubMatch ? backendSubMatch[1] : "";
     const lockedDarajaLvl = hasCompletedDarajaAny
-      ? (backendChosenCode || savedDarajaLock || "A1")
-      : (savedDarajaLock || "");
-    const darajaLvl = selectedDaraja || lockedDarajaLvl || "A1";
+      ? (backendSubCode || savedDarajaLock || "A1")
+      : "";
+    const isLevelLocked = Boolean(lockedDarajaLvl);
+    const darajaLvl = isLevelLocked
+      ? lockedDarajaLvl
+      : (selectedDaraja || "A1");
 
     if (!activeSys) {
       const systemsList = [
@@ -1255,6 +1265,7 @@
       };
       document.getElementById("hubLogoutBtn").onclick = () => {
         hub.style.display = "none";
+        localStorage.removeItem("arab_daraja_lvl");
         setSession(null);
         showLoginGate();
       };
@@ -1333,6 +1344,10 @@
       document.getElementById("backFromSecRuleBtn").onclick = () => openExamHub(activeSys, darajaLvl, true, null);
       document.getElementById("acceptSecRuleAndStartBtn").onclick = () => {
         if (!secObj) return;
+        if (activeSys === "Darajaviy") {
+          localStorage.setItem(getDarajaLockKey(sess.login), darajaLvl);
+          localStorage.setItem("arab_daraja_lvl", darajaLvl);
+        }
         setAttempt({
           system: activeSys,
           darajaLevel: darajaLvl,
@@ -1355,7 +1370,6 @@
     const earnedInfo = getEarnedLevelInfo(activeSys, st);
     const sections = SYSTEM_SECTIONS[activeSys] || [];
     const headerTitle = getSystemDisplayName(activeSys).toUpperCase();
-    const isLevelLocked = Boolean(lockedDarajaLvl);
 
     const headerBadgeBg = activeSys === "Attanal"
       ? "linear-gradient(135deg,#065f46,#047857)"
@@ -1390,7 +1404,7 @@
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;">
               ${["A1", "A2", "B1", "B2", "C1", "C2"].map(lvl => {
-                const isSelected = isLevelLocked && (darajaLvl === lvl);
+                const isSelected = (darajaLvl === lvl);
                 const disabledAttr = (isLevelLocked && !isSelected) ? "disabled" : "";
                 return `
                   <button type="button" class="hub-lvl-btn" data-lvl="${lvl}" ${disabledAttr}
@@ -1435,7 +1449,6 @@
       b.onclick = () => {
         const chosen = b.getAttribute("data-lvl");
         localStorage.setItem("arab_daraja_lvl", chosen);
-        localStorage.setItem(DARAJA_LOCK_KEY, chosen);
         openExamHub("Darajaviy", chosen, true, null);
       };
     });
@@ -1446,13 +1459,14 @@
         const secObj = sections.find(s => s.key === key);
         if (!secObj) return;
 
-        if (activeSys === "Darajaviy") {
-          localStorage.setItem(DARAJA_LOCK_KEY, darajaLvl);
-        }
-
         if (SECTION_RULES[activeSys] && SECTION_RULES[activeSys][key]) {
           openExamHub(activeSys, darajaLvl, true, key);
           return;
+        }
+
+        if (activeSys === "Darajaviy") {
+          localStorage.setItem(getDarajaLockKey(sess.login), darajaLvl);
+          localStorage.setItem("arab_daraja_lvl", darajaLvl);
         }
 
         const mins = getSectionMinutes(activeSys, key, cfg);
@@ -1616,8 +1630,11 @@
       });
       if (res && res.ok) {
         sess.allStudents = res.allStudents;
-        if (targetSys === "Darajaviy" && targetSec === "all" && targetUser === sess.login) {
-          localStorage.removeItem(DARAJA_LOCK_KEY);
+        if (targetSys === "Darajaviy" && targetSec === "all") {
+          localStorage.removeItem(getDarajaLockKey(targetUser));
+          if (targetUser === sess.login) {
+            localStorage.removeItem("arab_daraja_lvl");
+          }
         }
         setSession(sess);
         alert("✅ Tanlangan bo‘lim qayta topshirishga ochildi!");
@@ -1690,6 +1707,7 @@
           errBox.style.display = "block";
           return;
         }
+        localStorage.removeItem("arab_daraja_lvl");
         setSession({
           login,
           password,
