@@ -860,33 +860,36 @@
       bar = document.createElement("div");
       bar.id = "activeExamTopBar";
       bar.style.cssText =
-        "position:sticky;top:0;z-index:250;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:10px 12px;border-radius:14px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 6px 18px rgba(15,23,42,0.28);box-sizing:border-box;";
+        "position:sticky;top:0;z-index:250;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;padding:10px 12px;border-radius:14px;margin-bottom:14px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 18px rgba(15,23,42,0.28);box-sizing:border-box;";
       const main = document.querySelector("main");
       if (main) main.insertBefore(bar, main.firstChild);
     }
 
     const dispSys = getSystemDisplayName(att.system) + (att.system === "Darajaviy" ? " (" + att.darajaLevel + ")" : "");
+    const upperSectionTitle = String(att.title || "").toUpperCase();
     const arTitle = att.arTitle || "";
 
     bar.innerHTML = `
-      <div style="background:linear-gradient(135deg,#0f766e,#0d9488);border:1.5px solid #5eead4;color:#fff;padding:6px 10px;border-radius:9px;font-size:12.5px;font-weight:900;">
-        ${dispSys}
-      </div>
-
-      <div style="display:flex;align-items:center;gap:6px;">
-        <div id="examCountdownClock"
-          style="background:rgba(250,204,21,0.16);border:1.5px solid #facc15;color:#fde047;padding:5px 10px;border-radius:9px;font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;">
-          --:--
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;">
+        <div style="background:linear-gradient(135deg,#0f766e,#0d9488);border:1.5px solid #5eead4;color:#fff;padding:6px 10px;border-radius:9px;font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;">
+          ${dispSys}
         </div>
-        <button type="button" id="openStuSettingsBtn" title="Sozlamalar"
-          style="background:rgba(255,255,255,0.14);border:1.5px solid rgba(255,255,255,0.28);color:#fff;width:34px;height:34px;border-radius:9px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
-          ⚙️
-        </button>
+
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <div id="examCountdownClock"
+            style="background:rgba(250,204,21,0.16);border:1.5px solid #facc15;color:#fde047;padding:5px 9px;border-radius:9px;font-size:15.5px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap;">
+            --:--
+          </div>
+          <button type="button" id="openStuSettingsBtn" title="Sozlamalar"
+            style="background:rgba(255,255,255,0.14);border:1.5px solid rgba(255,255,255,0.28);color:#fff;width:33px;height:33px;border-radius:9px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            ⚙️
+          </button>
+        </div>
       </div>
 
-      <div style="width:100%;text-align:center;padding-top:4px;border-top:1px solid rgba(255,255,255,0.12);">
-        <div style="font-size:16px;font-weight:900;color:#ffffff;line-height:1.25;">${att.title}</div>
-        ${arTitle ? `<div lang="ar" style="font-size:15.5px;font-weight:800;color:#fde047;margin-top:2px;line-height:1.3;">${arTitle}</div>` : ""}
+      <div style="width:100%;text-align:center;padding-top:6px;border-top:1px solid rgba(255,255,255,0.14);">
+        <div style="font-size:20px;font-weight:900;color:#ffffff;line-height:1.25;letter-spacing:0.6px;text-transform:uppercase;">${upperSectionTitle}</div>
+        ${arTitle ? `<div lang="ar" style="font-size:18px;font-weight:800;color:#fde047;margin-top:3px;line-height:1.3;">${arTitle}</div>` : ""}
       </div>
     `;
 
