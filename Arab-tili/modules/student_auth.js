@@ -291,8 +291,30 @@
   function hideStudentExamOverlays() {
     ["examHubOverlay", "activeExamTopBar", "examBottomFinishWrap", "examExitWarnModal", "studentSettingsModal", "grandFinalResultModal", "sysBreakdownModal"].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.style.display = "none";
+      if (el) {
+        el.style.display = "none";
+        if (id === "examHubOverlay" || id === "activeExamTopBar" || id === "examBottomFinishWrap") {
+          el.setAttribute("aria-hidden", "true");
+        }
+      }
     });
+  }
+
+  let adminGuardTimer = null;
+  function startAdminLockGuard() {
+    if (adminGuardTimer) clearInterval(adminGuardTimer);
+    adminGuardTimer = setInterval(() => {
+      const curSess = getSession();
+      if (!curSess || !curSess.isAdmin) {
+        clearInterval(adminGuardTimer);
+        adminGuardTimer = null;
+        return;
+      }
+      localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
+      document.body.classList.add("role-admin");
+      document.body.classList.remove("role-student");
+      hideStudentExamOverlays();
+    }, 400);
   }
 
   function applyRoleState(sess) {
@@ -306,11 +328,16 @@
     if (isAdmin) {
       localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
       hideStudentExamOverlays();
+      startAdminLockGuard();
       const titleEl = document.getElementById("adminShellTitle");
       if (titleEl && sess && sess.login) {
         titleEl.textContent = `🛡️ ADMIN PANEL • ${String(sess.login).replace(/_/g, " ").toUpperCase()}`;
       }
     } else {
+      if (adminGuardTimer) {
+        clearInterval(adminGuardTimer);
+        adminGuardTimer = null;
+      }
       const setSec = document.getElementById("sec-sozlamalar");
       if (setSec) setSec.classList.remove("active");
       applyStudentRestrictedUI(sess);
@@ -383,7 +410,7 @@
     const sess = getSession();
     if (!sess || !sess.isAdmin) return;
 
-    setAttempt(null);
+    localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
     const bar = document.getElementById("activeExamTopBar");
     if (bar) bar.remove();
     const bottomWrap = document.getElementById("examBottomFinishWrap");
@@ -405,8 +432,11 @@
     }
 
     setTimeout(() => {
-      applyRoleState(getSession());
-      syncModuleHarakatToGlobal(getSession());
+      const sNow = getSession();
+      if (sNow && sNow.isAdmin) {
+        applyRoleState(sNow);
+        syncModuleHarakatToGlobal(sNow);
+      }
     }, 350);
   }
 
@@ -587,7 +617,6 @@
     return lines.join("\n");
   }
 
-  // Barcha qismlar bo'yicha qolib ketgan oynalar va savollarni batafsil hisoblash
   function analyzeSectionIncompleteDetails(secId, att) {
     const curAtt = att || getAttempt();
     const sess = getSession();
@@ -707,7 +736,6 @@
       }
     }
 
-    // Zaxira usul: DOM elementlari bo'yicha sanash
     const secEl = document.getElementById(secId);
     if (!secEl) return { totalMissing: 0, partsCount: 0, partBreakdown: [] };
 
@@ -1479,7 +1507,7 @@
 
     const sess = getSession();
     if (!sess || sess.isAdmin) {
-      setAttempt(null);
+      localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
       if (sess && sess.isAdmin) openAdminWorkspace();
       return;
     }
@@ -1576,7 +1604,7 @@
       const curSess = getSession();
       if (curSess && curSess.isAdmin) {
         clearInterval(timerInterval);
-        setAttempt(null);
+        localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
         return;
       }
       if (!navigator.onLine) return;
@@ -1610,7 +1638,7 @@
   async function completeCurrentAttempt(isEarlyOrTimeout) {
     const sess = getSession();
     if (!sess || sess.isAdmin) {
-      setAttempt(null);
+      localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
       return;
     }
     const att = getAttempt();
@@ -1736,7 +1764,7 @@
     if (!sess) return showLoginGate();
 
     if (sess.isAdmin) {
-      setAttempt(null);
+      localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
       openAdminWorkspace();
       return;
     }
@@ -2716,7 +2744,7 @@
       applyRoleState(sess);
 
       if (sess.isAdmin) {
-        setAttempt(null);
+        localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
         openAdminWorkspace();
       } else if (activeAttempt) {
         startAttemptRunner();
@@ -2742,7 +2770,7 @@
           };
           setSession(updatedSess);
           if (isAdmNow) {
-            setAttempt(null);
+            localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
             openAdminWorkspace();
           } else if (!getAttempt()) {
             openExamHub();
