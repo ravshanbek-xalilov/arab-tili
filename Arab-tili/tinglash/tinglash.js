@@ -30,17 +30,46 @@
       backToListBtn: "Ro‘yxatga qaytish",
       audioUploadBtn: "Audio yuklash (.mp3)",
       audioEmptyStatus: "Audio tanlanmagan",
-      audioSavedStatus: "Saqlangan audio tayyor ✓",
-      dictationPlaceholder: "Eshitgan matningizni arab tilida yozing...",
+      audioStudentEmptyStatus: "Audio fayli biriktirilmagan",
+      audioSavedStatus: "Audio tayyor ✓",
+      dictationPlaceholder: "Eshitgan matningizni arab tilida yozing",
       correctAnswerLabel: "To‘g‘ri javob:",
       dictationHintLabel: "To‘g‘ri yozilishi:"
     }
   };
 
-  const STORAGE_KEY = "tinglash_scores_v2";
+  const STORAGE_PREFIX = "tinglash_scores_v3_";
   const DB_NAME = "tinglash_audio_db";
   const STORE_NAME = "audios";
   let currentAudioUrl = null;
+
+  function getUserStorageKey() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      if (sess && sess.login) {
+        return STORAGE_PREFIX + String(sess.login).trim().toLowerCase();
+      }
+    } catch (e) {}
+    return STORAGE_PREFIX + "guest";
+  }
+
+  function isAdminUser() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      return !!(sess && sess.isAdmin);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasActiveExamAttempt() {
+    try {
+      const att = JSON.parse(localStorage.getItem("arab_active_attempt_v20") || "null");
+      return !!(att && att.sectionKey === "tinglash");
+    } catch (e) {
+      return false;
+    }
+  }
 
   function roundScore(num) {
     const factor = Math.pow(10, CONFIG.scoring.roundDecimals);
@@ -81,7 +110,7 @@
   }
 
   function loadAllScores() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+    try { return JSON.parse(localStorage.getItem(getUserStorageKey())) || {}; }
     catch { return {}; }
   }
 
@@ -89,13 +118,13 @@
     const all = loadAllScores();
     if (!all[lessonKey]) all[lessonKey] = {};
     all[lessonKey][exId] = points;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    localStorage.setItem(getUserStorageKey(), JSON.stringify(all));
   }
 
   function clearLessonScores(lessonKey) {
     const all = loadAllScores();
     delete all[lessonKey];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    localStorage.setItem(getUserStorageKey(), JSON.stringify(all));
   }
 
   function getLessonScores(lessonKey) {
@@ -141,7 +170,6 @@
       .trim();
   }
 
-  // Diktantda 1 ta so'z tushib qolsa ham qolgan to'g'ri so'zlarni sanash (LCS)
   function countMatchedWordsLCS(userWords, targetWords) {
     const m = userWords.length;
     const n = targetWords.length;
@@ -185,21 +213,25 @@
     return pairs;
   }
 
-  function buildAudioBox(ex) {
+  function buildAudioBox(ex, isAdmin) {
     if (ex.type === "wordbank" || ex.hideAudio) return "";
     const skip = CONFIG.audio.skipSeconds;
     const speedBtns = CONFIG.audio.speeds.map(sp => `
       <button type="button" class="t-audio-btn ${sp === CONFIG.audio.defaultSpeed ? "active-speed" : ""}" onclick="window._tAudioSpeed(${sp}, this)">${sp}x</button>
     `).join("");
 
+    const initialStatus = isAdmin ? CONFIG.labels.audioEmptyStatus : CONFIG.labels.audioStudentEmptyStatus;
+
     return `
       <div class="t-audio-box">
         <div class="t-audio-upload-row">
-          <label class="t-upload-label">
-            ${CONFIG.labels.audioUploadBtn}
-            <input type="file" id="t-audio-file" accept="audio/*" style="display:none">
-          </label>
-          <span class="t-upload-status" id="t-audio-status">${CONFIG.labels.audioEmptyStatus}</span>
+          ${isAdmin ? `
+            <label class="t-upload-label">
+              ${CONFIG.labels.audioUploadBtn}
+              <input type="file" id="t-audio-file" accept="audio/*" style="display:none">
+            </label>
+          ` : ""}
+          <span class="t-upload-status" id="t-audio-status">${initialStatus}</span>
         </div>
         <audio id="t-audio-el" controls></audio>
         <div class="t-audio-controls">
@@ -236,6 +268,19 @@
     const exercises = lesson.exercises || [];
     const vocabList = lesson.vocab || [];
     const lessonKey = `${bookName.trim().toLowerCase()}__${lessonName.trim().toLowerCase()}`;
+    const isAdmin = isAdminUser();
+    const isExamMode = hasActiveExamAttempt() && !isAdmin;
+
+    const sessionMarkerKey = "tinglash_exam_started_" + lessonKey;
+    if (isExamMode) {
+      if (!sessionStorage.getItem(sessionMarkerKey)) {
+        clearLessonScores(lessonKey);
+        sessionStorage.setItem(sessionMarkerKey, "1");
+      }
+    } else {
+      sessionStorage.removeItem(sessionMarkerKey);
+    }
+
     const maxTotal = calcMaxTotal(exercises);
     const vMax = CONFIG.scoring.vocabTotalPoints;
     let activeTab = "vocab";
@@ -341,6 +386,9 @@
     }
 
     function renderVocabBody() {
+      const scores = getLessonScores(lessonKey);
+      const alreadyDoneVocab = isExamMode && scores["vocab_exam"] !== undefined;
+
       if (vocabStage === "list") {
         if (!vocabList.length) {
           return `<div style="color:#64748b;text-align:center;padding:16px;">Bu dars uchun lug‘at so‘zlari hali qo‘shilmagan.</div>`;
@@ -352,14 +400,20 @@
               <button type="button" class="t-dir-btn ${quizDir === "ar-uz" ? "active" : ""}" data-dir="ar-uz">Arab → O‘zb</button>
               <button type="button" class="t-dir-btn ${quizDir === "mixed" ? "active" : ""}" data-dir="mixed">Aralash</button>
             </div>
-            <button type="button" class="t-check-btn" id="t-start-vocab-exam" ${vocabList.length < 2 ? "disabled" : ""}>
-              ${CONFIG.labels.startExamBtn} (${vMax} ball)
-            </button>
+            ${alreadyDoneVocab ? `
+              <span style="background:#dcfce7;color:#166534;padding:8px 14px;border-radius:10px;font-weight:800;font-size:13.5px;">
+                ✅ Lug‘at sinovi topshirildi (${scores["vocab_exam"]} / ${vMax} ball)
+              </span>
+            ` : `
+              <button type="button" class="t-check-btn" id="t-start-vocab-exam" ${vocabList.length < 2 ? "disabled" : ""}>
+                ${CONFIG.labels.startExamBtn} (${vMax} ball)
+              </button>
+            `}
           </div>
           <div class="t-vocab-grid">
             ${vocabList.map(v => `
               <div class="t-vocab-item">
-                <div class="t-vocab-ar">${v.ar}</div>
+                <div class="t-vocab-ar" dir="rtl" lang="ar">${v.ar}</div>
                 <div class="t-vocab-uz">${v.uz}</div>
               </div>
             `).join("")}
@@ -379,12 +433,12 @@
             <span>Savol: <b>${examState.qIndex + 1} / ${examState.questions.length}</b></span>
           </div>
           <div class="t-quiz-box">
-            <div class="t-quiz-question ${isArQuestion ? "is-ar" : ""}">${qText}</div>
+            <div class="t-quiz-question ${isArQuestion ? "is-ar" : ""}" ${isArQuestion ? 'dir="rtl" lang="ar"' : ""}>${qText}</div>
             <div class="t-quiz-options">
               ${current.options.map((opt, idx) => {
                 const isArOpt = !isArQuestion;
                 const optText = isArOpt ? opt.ar : opt.uz;
-                return `<button type="button" class="t-quiz-opt ${isArOpt ? "is-ar" : ""}" data-opt="${idx}">${optText}</button>`;
+                return `<button type="button" class="t-quiz-opt ${isArOpt ? "is-ar" : ""}" ${isArOpt ? 'dir="rtl" lang="ar"' : ""} data-opt="${idx}">${optText}</button>`;
               }).join("")}
             </div>
             <div class="t-quiz-footer" id="t-quiz-footer" style="display:none;">
@@ -411,14 +465,14 @@
               ${round.singulars.map(s => {
                 const isMatched = round.matchedIds.includes(s.id);
                 const isSelected = examState.selectedSingularId === s.id;
-                return `<button type="button" class="t-match-btn ${isMatched ? "matched" : ""} ${isSelected ? "selected" : ""}" data-side="s" data-id="${s.id}" ${isMatched ? "disabled" : ""}>${s.text}</button>`;
+                return `<button type="button" class="t-match-btn ${isMatched ? "matched" : ""} ${isSelected ? "selected" : ""}" dir="rtl" lang="ar" data-side="s" data-id="${s.id}" ${isMatched ? "disabled" : ""}>${s.text}</button>`;
               }).join("")}
             </div>
             <div class="t-match-col">
               <div class="t-match-col-title">الجَمْعُ (Ko‘plik)</div>
               ${round.plurals.map(p => {
                 const isMatched = round.matchedIds.includes(p.id);
-                return `<button type="button" class="t-match-btn ${isMatched ? "matched" : ""}" data-side="p" data-id="${p.id}" ${isMatched ? "disabled" : ""}>${p.text}</button>`;
+                return `<button type="button" class="t-match-btn ${isMatched ? "matched" : ""}" dir="rtl" lang="ar" data-side="p" data-id="${p.id}" ${isMatched ? "disabled" : ""}>${p.text}</button>`;
               }).join("")}
             </div>
           </div>
@@ -433,11 +487,11 @@
             <div class="t-result-details">
               <div>1-bosqich (Test): <b>${examState.quizCorrect} / ${examState.questions.length}</b> to‘g‘ri (${examState.quizPoints} / ${examState.quizMax} ball)</div>
               ${examState.totalPairs > 0 ? `
-                <div>2-bosqich (Birlik–Ko‘plik): <b>${examState.matchFirstTryCorrect} /${examState.totalPairs}</b> xatosiz (${examState.matchPoints} /${examState.matchMax} ball)</div>
+                <div>2-bosqich (Birlik–Ko‘plik): <b>${examState.matchFirstTryCorrect} / ${examState.totalPairs}</b> xatosiz (${examState.matchPoints} / ${examState.matchMax} ball)</div>
               ` : ""}
             </div>
             <div class="t-result-actions">
-              <button type="button" class="t-check-btn" id="t-exam-retry">${CONFIG.labels.retryBtn}</button>
+              ${!isExamMode ? `<button type="button" class="t-check-btn" id="t-exam-retry">${CONFIG.labels.retryBtn}</button>` : ""}
               <button type="button" class="t-reset-btn" id="t-back-to-list">${CONFIG.labels.backToListBtn}</button>
             </div>
           </div>
@@ -584,14 +638,17 @@
         const ex = exercises.find(e => e.id === activeTab);
         const saved = scores[ex.id];
         const exMax = getExMaxPoints(ex);
+        const isExDoneInExam = isExamMode && saved !== undefined;
         bodyHtml = `
-          <div class="t-instruction">${ex.instruction}</div>
-          ${buildAudioBox(ex)}
+          <div class="t-instruction" dir="rtl" lang="ar">${ex.instruction}</div>
+          ${buildAudioBox(ex, isAdmin)}
           <div id="t-ex-body">${renderExerciseBody(ex)}</div>
           <div class="t-actions">
-            <button type="button" class="t-check-btn" id="t-check-btn">${CONFIG.labels.checkBtn} (${exMax} ball)</button>
-            <button type="button" class="t-reset-btn" id="t-reset-btn">${CONFIG.labels.resetBtn}</button>
-            <span class="t-score" id="t-score">${saved !== undefined ? `Oxirgi natija: ${saved} /${exMax} ball` : ""}</span>
+            <button type="button" class="t-check-btn" id="t-check-btn" ${isExDoneInExam ? "disabled" : ""}>
+              ${CONFIG.labels.checkBtn} (${exMax} ball)
+            </button>
+            ${!isExamMode ? `<button type="button" class="t-reset-btn" id="t-reset-btn">${CONFIG.labels.resetBtn}</button>` : ""}
+            <span class="t-score" id="t-score">${saved !== undefined ? `Natija: ${saved} / ${exMax} ball` : ""}</span>
           </div>
         `;
       }
@@ -604,7 +661,7 @@
           <div class="t-total-box">
             <div class="t-total-top">
               <span class="t-total-text" id="t-total-text">${CONFIG.labels.totalScorePrefix} ${total} / ${maxTotal} ball</span>
-              <button type="button" class="t-clear-btn" id="t-clear-all">${CONFIG.labels.clearScoresBtn}</button>
+              ${!isExamMode ? `<button type="button" class="t-clear-btn" id="t-clear-all">${CONFIG.labels.clearScoresBtn}</button>` : ""}
             </div>
             <div class="t-progress-bg">
               <div class="t-progress-fill" id="t-progress-fill" style="width: ${pct}%"></div>
@@ -615,13 +672,16 @@
         </div>
       `;
 
-      document.getElementById("t-clear-all").onclick = () => {
-        if (confirm(`${bookName} (${lessonName}) bo‘yicha saqlangan barcha ballarni o‘chirasizmi?`)) {
-          clearLessonScores(lessonKey);
-          vocabStage = "list";
-          render();
-        }
-      };
+      const clearAllBtn = document.getElementById("t-clear-all");
+      if (clearAllBtn) {
+        clearAllBtn.onclick = () => {
+          if (confirm(`${bookName} (${lessonName}) bo‘yicha saqlangan barcha ballarni o‘chirasizmi?`)) {
+            clearLessonScores(lessonKey);
+            vocabStage = "list";
+            render();
+          }
+        };
+      }
 
       containerEl.querySelectorAll(".t-tab").forEach(btn => {
         btn.onclick = () => {
@@ -644,7 +704,7 @@
       const fileInput = document.getElementById("t-audio-file");
       const audioEl = document.getElementById("t-audio-el");
       const statusEl = document.getElementById("t-audio-status");
-      if (!fileInput || !audioEl) return;
+      if (!audioEl) return;
 
       const expectedTab = ex.id;
 
@@ -656,7 +716,7 @@
       if (ex.audioUrl) {
         audioEl.src = ex.audioUrl;
         audioEl.playbackRate = CONFIG.audio.defaultSpeed;
-        statusEl.textContent = "Dars audiosi ulangan ✓";
+        if (statusEl) statusEl.textContent = CONFIG.labels.audioSavedStatus;
       } else {
         const audioKey = `${lessonKey}_${ex.id}`;
         let savedBlob = null;
@@ -669,87 +729,89 @@
           currentAudioUrl = URL.createObjectURL(savedBlob);
           audioEl.src = currentAudioUrl;
           audioEl.playbackRate = CONFIG.audio.defaultSpeed;
-          statusEl.textContent = CONFIG.labels.audioSavedStatus;
+          if (statusEl) statusEl.textContent = CONFIG.labels.audioSavedStatus;
         }
       }
 
-      fileInput.onchange = async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
-        currentAudioUrl = URL.createObjectURL(file);
-        audioEl.src = currentAudioUrl;
-        audioEl.playbackRate = CONFIG.audio.defaultSpeed;
-        statusEl.textContent = `${file.name} (saqlandi ✓)`;
-        try {
-          await saveAudioBlob(`${lessonKey}_${ex.id}`, file);
-        } catch (err) {}
-      };
+      if (fileInput && isAdmin) {
+        fileInput.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          if (currentAudioUrl) URL.revokeObjectURL(currentAudioUrl);
+          currentAudioUrl = URL.createObjectURL(file);
+          audioEl.src = currentAudioUrl;
+          audioEl.playbackRate = CONFIG.audio.defaultSpeed;
+          if (statusEl) statusEl.textContent = `${file.name} (saqlandi ✓)`;
+          try {
+            await saveAudioBlob(`${lessonKey}_${ex.id}`, file);
+          } catch (err) {}
+        };
+      }
     }
 
     function renderExerciseBody(ex) {
       if (ex.type === "fill") {
         return ex.items.map((item, i) => `
-          <div class="t-row" id="t-row-${i}">
+          <div class="t-row" id="t-row-${i}" dir="rtl" lang="ar">
             <div>
               <b>${i + 1}.</b> ${item.before}
-              <input type="text" class="t-input" data-idx="${i}" placeholder="...">
+              <input type="text" class="t-input" dir="rtl" lang="ar" data-idx="${i}" placeholder="...">
               ${item.after}
             </div>
-            <div class="t-correct-hint" id="t-hint-${i}"></div>
+            <div class="t-correct-hint" dir="ltr" id="t-hint-${i}"></div>
           </div>
         `).join("");
       }
       if (ex.type === "mcq") {
         const letters = ["A", "B", "C", "D"];
         return ex.items.map((item, i) => `
-          <div class="t-row" id="t-row-${i}">
+          <div class="t-row" id="t-row-${i}" dir="rtl" lang="ar">
             <div><b>${i + 1})</b> ${item.q}</div>
             <div class="t-options">
               ${item.options.map((opt, j) => `
                 <label class="t-opt-label">
                   <input type="radio" name="mcq-${i}" value="${j}">
-                  <span><b>${letters[j]})</b>${opt}</span>
+                  <span><b>${letters[j]})</b> ${opt}</span>
                 </label>
               `).join("")}
             </div>
-            <div class="t-correct-hint" id="t-hint-${i}"></div>
+            <div class="t-correct-hint" dir="ltr" id="t-hint-${i}"></div>
           </div>
         `).join("");
       }
       if (ex.type === "tf") {
         return ex.items.map((item, i) => `
-          <div class="t-row" id="t-row-${i}">
+          <div class="t-row" id="t-row-${i}" dir="rtl" lang="ar">
             <div><b>${i + 1}.</b> ${item.statement}</div>
             <div class="t-tf-btns" data-idx="${i}">
               <button type="button" class="t-tf-btn" data-val="true">صَحِيحٌ (To‘g‘ri)</button>
               <button type="button" class="t-tf-btn" data-val="false">خَطَأٌ (Noto‘g‘ri)</button>
             </div>
-            <div class="t-correct-hint" id="t-hint-${i}"></div>
+            <div class="t-correct-hint" dir="ltr" id="t-hint-${i}"></div>
           </div>
         `).join("");
       }
       if (ex.type === "wordbank") {
-        const bank = `<div class="t-wordbank">${ex.words.map(w => `<span class="t-word-chip">${w}</span>`).join("")}</div>`;
+        const bank = `<div class="t-wordbank" dir="rtl" lang="ar">${ex.words.map(w => `<span class="t-word-chip">${w}</span>`).join("")}</div>`;
         const rows = ex.items.map((item, i) => `
-          <div class="t-row" id="t-row-${i}">
+          <div class="t-row" id="t-row-${i}" dir="rtl" lang="ar">
             <div>
               <b>${i + 1}.</b> ${item.before}
-              <select class="t-select" data-idx="${i}">
+              <select class="t-select" dir="rtl" lang="ar" data-idx="${i}">
                 <option value="">-- tanlang --</option>
                 ${ex.words.map(w => `<option value="${w}">${w}</option>`).join("")}
               </select>
               ${item.after}
             </div>
-            <div class="t-correct-hint" id="t-hint-${i}"></div>
+            <div class="t-correct-hint" dir="ltr" id="t-hint-${i}"></div>
           </div>
         `).join("");
         return bank + rows;
       }
       if (ex.type === "dictation") {
         return `
-          <textarea class="t-textarea" id="t-dictation-input" placeholder="${CONFIG.labels.dictationPlaceholder}"></textarea>
-          <div class="t-dictation-hint" id="t-dictation-hint"></div>
+          <textarea class="t-textarea" dir="rtl" lang="ar" id="t-dictation-input" placeholder="${CONFIG.labels.dictationPlaceholder}"></textarea>
+          <div class="t-dictation-hint" dir="ltr" id="t-dictation-hint"></div>
         `;
       }
       return "";
@@ -759,7 +821,7 @@
       const hintEl = document.getElementById(`t-hint-${i}`);
       if (!hintEl) return;
       if (!isOk) {
-        hintEl.innerHTML = `${CONFIG.labels.correctAnswerLabel} <span class="t-ar-ans">${answerText}</span>`;
+        hintEl.innerHTML = `${CONFIG.labels.correctAnswerLabel} <span class="t-ar-ans" dir="rtl" lang="ar">${answerText}</span>`;
         hintEl.style.display = "block";
       } else {
         hintEl.style.display = "none";
@@ -782,95 +844,103 @@
         });
       }
 
-      // Faqat mashq javoblarini tozalash — audio pleyer uzilmaydi
-      document.getElementById("t-reset-btn").onclick = () => {
-        const bodyEl = document.getElementById("t-ex-body");
-        if (bodyEl) bodyEl.innerHTML = renderExerciseBody(ex);
-        const scoreEl = document.getElementById("t-score");
-        const saved = getLessonScores(lessonKey)[ex.id];
-        if (scoreEl) scoreEl.textContent = saved !== undefined ? `Oxirgi natija: ${saved} / ${exMax} ball` : "";
-        bindExerciseEvents(ex);
-      };
+      const resetBtn = document.getElementById("t-reset-btn");
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          const bodyEl = document.getElementById("t-ex-body");
+          if (bodyEl) bodyEl.innerHTML = renderExerciseBody(ex);
+          const scoreEl = document.getElementById("t-score");
+          const saved = getLessonScores(lessonKey)[ex.id];
+          if (scoreEl) scoreEl.textContent = saved !== undefined ? `Natija: ${saved} / ${exMax} ball` : "";
+          bindExerciseEvents(ex);
+        };
+      }
 
-      document.getElementById("t-check-btn").onclick = () => {
-        const scoreEl = document.getElementById("t-score");
-        let points = 0;
+      const checkBtn = document.getElementById("t-check-btn");
+      if (checkBtn) {
+        checkBtn.onclick = () => {
+          const scoreEl = document.getElementById("t-score");
+          let points = 0;
 
-        if (ex.type === "fill") {
-          let c = 0;
-          ex.items.forEach((item, i) => {
-            const val = normalizeArabic(containerEl.querySelector(`.t-input[data-idx="${i}"]`).value);
-            const ok = item.answers.some(a => normalizeArabic(a) === val);
-            markRow(i, ok);
-            const bestAns = item.answers.find(a => /[\u064B-\u065F]/.test(a)) || item.answers[0];
-            showRowHint(i, ok, bestAns);
-            if (ok) c++;
-          });
-          points = roundScore((c / (ex.items.length || 1)) * exMax);
-          scoreEl.textContent = `Natija: ${points} / ${exMax} ball (${c}/${ex.items.length} to‘g‘ri)`;
-        }
+          if (ex.type === "fill") {
+            let c = 0;
+            ex.items.forEach((item, i) => {
+              const val = normalizeArabic(containerEl.querySelector(`.t-input[data-idx="${i}"]`).value);
+              const ok = item.answers.some(a => normalizeArabic(a) === val);
+              markRow(i, ok);
+              const bestAns = item.answers.find(a => /[\u064B-\u065F]/.test(a)) || item.answers[0];
+              showRowHint(i, ok, bestAns);
+              if (ok) c++;
+            });
+            points = roundScore((c / (ex.items.length || 1)) * exMax);
+            scoreEl.textContent = `Natija: ${points} / ${exMax} ball (${c}/${ex.items.length} to‘g‘ri)`;
+          }
 
-        if (ex.type === "mcq") {
-          let c = 0;
-          ex.items.forEach((item, i) => {
-            const checked = containerEl.querySelector(`input[name="mcq-${i}"]:checked`);
-            const ok = checked && Number(checked.value) === item.correct;
-            markRow(i, ok);
-            const correctText = `${letters[item.correct]}) ${item.options[item.correct]}`;
-            showRowHint(i, ok, correctText);
-            if (ok) c++;
-          });
-          points = roundScore((c / (ex.items.length || 1)) * exMax);
-          scoreEl.textContent = `Natija: ${points} / ${exMax} ball (${c}/${ex.items.length} to‘g‘ri)`;
-        }
+          if (ex.type === "mcq") {
+            let c = 0;
+            ex.items.forEach((item, i) => {
+              const checked = containerEl.querySelector(`input[name="mcq-${i}"]:checked`);
+              const ok = checked && Number(checked.value) === item.correct;
+              markRow(i, ok);
+              const correctText = `${letters[item.correct]}) ${item.options[item.correct]}`;
+              showRowHint(i, ok, correctText);
+              if (ok) c++;
+            });
+            points = roundScore((c / (ex.items.length || 1)) * exMax);
+            scoreEl.textContent = `Natija: ${points} / ${exMax} ball (${c}/${ex.items.length} to‘g‘ri)`;
+          }
 
-        if (ex.type === "tf") {
-          let c = 0;
-          ex.items.forEach((item, i) => {
-            const ok = tfAnswers[i] === item.correct;
-            markRow(i, ok);
-            showRowHint(i, ok, item.correct ? "صَحِيحٌ (To‘g‘ri)" : "خَطَأٌ (Noto‘g‘ri)");
-            if (ok) c++;
-          });
-          points = roundScore((c / (ex.items.length || 1)) * exMax);
-          scoreEl.textContent = `Natija: ${points} / ${exMax} ball (${c}/${ex.items.length} to‘g‘ri)`;
-        }
+          if (ex.type === "tf") {
+            let c = 0;
+            ex.items.forEach((item, i) => {
+              const ok = tfAnswers[i] === item.correct;
+              markRow(i, ok);
+              showRowHint(i, ok, item.correct ? "صَحِيحٌ (To‘g‘ri)" : "خَطَأٌ (Noto‘g‘ri)");
+              if (ok) c++;
+            });
+            points = roundScore((c / (ex.items.length || 1)) * exMax);
+            scoreEl.textContent = `Natija: ${points} / ${exMax} ball (${c}/${ex.items.length} to‘g‘ri)`;
+          }
 
-        if (ex.type === "wordbank") {
-          let c = 0;
-          ex.items.forEach((item, i) => {
-            const val = containerEl.querySelector(`.t-select[data-idx="${i}"]`).value;
-            const ok = val === item.correct;
-            markRow(i, ok);
-            showRowHint(i, ok, item.correct);
-            if (ok) c++;
-          });
-          points = roundScore((c / (ex.items.length || 1)) * exMax);
-          scoreEl.textContent = `Natija: ${points} / ${exMax} ball (${c}/${ex.items.length} to‘g‘ri)`;
-        }
+          if (ex.type === "wordbank") {
+            let c = 0;
+            ex.items.forEach((item, i) => {
+              const val = containerEl.querySelector(`.t-select[data-idx="${i}"]`).value;
+              const ok = val === item.correct;
+              markRow(i, ok);
+              showRowHint(i, ok, item.correct);
+              if (ok) c++;
+            });
+            points = roundScore((c / (ex.items.length || 1)) * exMax);
+            scoreEl.textContent = `Natija: ${points} / ${exMax} ball (${c}/${ex.items.length} to‘g‘ri)`;
+          }
 
-        if (ex.type === "dictation") {
-          const u = normalizeArabic(document.getElementById("t-dictation-input").value).split(" ").filter(Boolean);
-          const t = normalizeArabic(ex.hiddenAnswer).split(" ").filter(Boolean);
-          const totalWords = t.length || 1;
-          const m = countMatchedWordsLCS(u, t);
-          points = roundScore((m / totalWords) * exMax);
-          scoreEl.textContent = `Natija: ${points} / ${exMax} ball (${m}/${t.length} so‘z to‘g‘ri)`;
+          if (ex.type === "dictation") {
+            const u = normalizeArabic(document.getElementById("t-dictation-input").value).split(" ").filter(Boolean);
+            const t = normalizeArabic(ex.hiddenAnswer).split(" ").filter(Boolean);
+            const totalWords = t.length || 1;
+            const m = countMatchedWordsLCS(u, t);
+            points = roundScore((m / totalWords) * exMax);
+            scoreEl.textContent = `Natija: ${points} / ${exMax} ball (${m}/${t.length} so‘z to‘g‘ri)`;
 
-          const hintEl = document.getElementById("t-dictation-hint");
-          if (hintEl) {
-            if (m < t.length) {
-              hintEl.innerHTML = `<div class="t-hint-label">${CONFIG.labels.dictationHintLabel}</div><div class="t-ar-ans">${ex.hiddenAnswer}</div>`;
-              hintEl.style.display = "block";
-            } else {
-              hintEl.style.display = "none";
+            const hintEl = document.getElementById("t-dictation-hint");
+            if (hintEl) {
+              if (m < t.length) {
+                hintEl.innerHTML = `<div class="t-hint-label">${CONFIG.labels.dictationHintLabel}</div><div class="t-ar-ans" dir="rtl" lang="ar">${ex.hiddenAnswer}</div>`;
+                hintEl.style.display = "block";
+              } else {
+                hintEl.style.display = "none";
+              }
             }
           }
-        }
 
-        saveExerciseScore(lessonKey, ex.id, points);
-        updateSummaryUI();
-      };
+          saveExerciseScore(lessonKey, ex.id, points);
+          updateSummaryUI();
+          if (isExamMode) {
+            checkBtn.disabled = true;
+          }
+        };
+      }
     }
 
     function markRow(i, isCorrect) {
