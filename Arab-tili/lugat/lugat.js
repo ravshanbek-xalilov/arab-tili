@@ -186,13 +186,13 @@
     const scopeKey = `${sysMode}__${level}__${bookName}__${lessonName}`;
     const isAdmin = isAdminUser();
 
-    let showTashkil = true;
+    let showTashkil = localStorage.getItem("arab_admin_harakat_enabled") !== "0";
     let activeCat = "all";
     let activeMode = "list";
     let onlyReview = false;
 
     let fcIndex = 0;
-    let fcFlipped = false;
+    let fcFlipped = isAdmin ? true : false;
 
     let quizDir = "ar_uz";
     let quizIdx = 0;
@@ -220,6 +220,7 @@
     }
 
     function updateWordStatus(wordId, status) {
+      if (isAdmin) return;
       const storageKey = getProgressStorageKey();
       const all = loadJson(storageKey);
       if (!all[scopeKey]) all[scopeKey] = {};
@@ -389,7 +390,7 @@
           ? `«<span class="lg-ar-inline" dir="rtl" lang="ar">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) fe’li qaysi ko‘makchi (حَرْفُ الْجَرّ) bilan ishlatiladi?`
           : `«<span class="lg-ar-inline" dir="rtl" lang="ar">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) fe’lining Muzoriy va Masdar shaklini toping:`;
       } else if (modeType === "context") {
-        const blanked = maskWordInSentence(target.example, target.ar);
+        const blanked = isAdmin ? target.example : maskWordInSentence(target.example, target.ar);
         promptText = `Bo‘sh o‘ringa mos so‘zni tanlang (${target.uz}):<br/><span dir="rtl" lang="ar" class="lg-ar-inline" style="color:#0f766e;">${fmt(blanked, showTashkil)}</span>`;
       }
 
@@ -406,23 +407,25 @@
           <div class="lg-options-grid">
             ${quizChoices.map(ch => {
               let cls = "";
-              if (quizAnswered !== null) {
+              let extraStyle = "";
+              if (isAdmin && ch.isCorrect) {
+                cls = "correct";
+                extraStyle = ' style="background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:800;"';
+              } else if (quizAnswered !== null) {
                 if (ch.isCorrect) cls = "correct";
                 else if (ch.id === quizAnswered) cls = "wrong";
               }
               const display = isArOption ? fmt(ch.raw, showTashkil) : ch.raw;
               return `
-                <button type="button" class="lg-opt-btn ${isArOption ? "lg-ar-inline" : ""} ${cls}" ${isArOption ? 'dir="rtl" lang="ar"' : ""} data-opt-id="${ch.id}" ${quizAnswered !== null ? "disabled" : ""}>
+                <button type="button" class="lg-opt-btn ${isArOption ? "lg-ar-inline" : ""} ${cls}" ${isArOption ? 'dir="rtl" lang="ar"' : ""} data-opt-id="${ch.id}" ${(quizAnswered !== null || isAdmin) ? "disabled" : ""}${extraStyle}>
                   ${display}
                 </button>
               `;
             }).join("")}
           </div>
-          ${quizAnswered !== null ? `
-            <div style="margin-top:14px;text-align:right;">
-              <button type="button" class="btn-primary" id="lg-quiz-next">Keyingi savol ➡️</button>
-            </div>
-          ` : ""}
+          <div style="margin-top:14px;text-align:right;">
+            <button type="button" class="btn-primary" id="lg-quiz-next">Keyingi savol ➡️</button>
+          </div>
         </div>
       `;
     }
@@ -531,10 +534,12 @@
             <div class="lg-title">📚 ${bookName} • ${lessonName}</div>
             <div class="lg-stats-row">
               <span class="lg-stat-pill">Jami: ${allWords.length}</span>
-              <span class="lg-stat-pill mastered">✅ Yodlandi: ${masteredCount}</span>
-              <button type="button" class="lg-stat-pill review" id="lg-toggle-review">
-                🔁 Qaytarish: ${reviewCount} ${onlyReview ? "(Faol)" : ""}
-              </button>
+              ${!isAdmin ? `
+                <span class="lg-stat-pill mastered">✅ Yodlandi: ${masteredCount}</span>
+                <button type="button" class="lg-stat-pill review" id="lg-toggle-review">
+                  🔁 Qaytarish: ${reviewCount} ${onlyReview ? "(Faol)" : ""}
+                </button>
+              ` : ""}
               <button type="button" class="lg-tab-btn ${showTashkil ? "active" : ""}" id="lg-tashkil-btn">
                 ${showTashkil ? "Harakatlar: Yoniq" : "Harakatlar: O‘chiq"}
               </button>
@@ -592,21 +597,24 @@
       }
 
       document.getElementById("lg-tashkil-btn").onclick = () => { showTashkil = !showTashkil; render(); };
-      document.getElementById("lg-toggle-review").onclick = () => {
-        onlyReview = !onlyReview;
-        fcIndex = 0;
-        quizIdx = 0;
-        quizTarget = null;
-        quizChoices = [];
-        matchLeft = [];
-        render();
-      };
+      const revBtn = document.getElementById("lg-toggle-review");
+      if (revBtn) {
+        revBtn.onclick = () => {
+          onlyReview = !onlyReview;
+          fcIndex = 0;
+          quizIdx = 0;
+          quizTarget = null;
+          quizChoices = [];
+          matchLeft = [];
+          render();
+        };
+      }
 
       containerEl.querySelectorAll("[data-cat]").forEach(btn => {
         btn.onclick = () => {
           activeCat = btn.dataset.cat;
           fcIndex = 0;
-          fcFlipped = false;
+          fcFlipped = isAdmin ? true : false;
           quizIdx = 0;
           quizTarget = null;
           quizChoices = [];
@@ -618,6 +626,7 @@
       containerEl.querySelectorAll("[data-mode]").forEach(btn => {
         btn.onclick = () => {
           activeMode = btn.dataset.mode;
+          fcFlipped = isAdmin ? true : false;
           quizIdx = 0;
           quizScore = 0;
           quizTarget = null;
@@ -630,21 +639,21 @@
       const fcBox = document.getElementById("lg-fc-box");
       if (fcBox) fcBox.onclick = () => { fcFlipped = !fcFlipped; render(); };
       const fcPrev = document.getElementById("lg-fc-prev");
-      if (fcPrev) fcPrev.onclick = () => { fcIndex = (fcIndex - 1 + filtered.length) % filtered.length; fcFlipped = false; render(); };
+      if (fcPrev) fcPrev.onclick = () => { fcIndex = (fcIndex - 1 + filtered.length) % filtered.length; fcFlipped = isAdmin ? true : false; render(); };
       const fcNext = document.getElementById("lg-fc-next");
-      if (fcNext) fcNext.onclick = () => { fcIndex = (fcIndex + 1) % filtered.length; fcFlipped = false; render(); };
+      if (fcNext) fcNext.onclick = () => { fcIndex = (fcIndex + 1) % filtered.length; fcFlipped = isAdmin ? true : false; render(); };
       const fcRev = document.getElementById("lg-fc-review");
       if (fcRev) fcRev.onclick = () => {
         updateWordStatus(filtered[fcIndex].id, "review");
         fcIndex = (fcIndex + 1) % filtered.length;
-        fcFlipped = false;
+        fcFlipped = isAdmin ? true : false;
         render();
       };
       const fcKnow = document.getElementById("lg-fc-know");
       if (fcKnow) fcKnow.onclick = () => {
         updateWordStatus(filtered[fcIndex].id, "mastered");
         if (!onlyReview) fcIndex = (fcIndex + 1) % filtered.length;
-        fcFlipped = false;
+        fcFlipped = isAdmin ? true : false;
         render();
       };
 
@@ -654,7 +663,7 @@
 
       containerEl.querySelectorAll("[data-opt-id]").forEach(btn => {
         btn.onclick = () => {
-          if (!quizTarget || quizAnswered !== null) return;
+          if (isAdmin || !quizTarget || quizAnswered !== null) return;
           const chosenId = btn.dataset.optId;
           const chosenObj = quizChoices.find(c => c.id === chosenId);
           quizAnswered = chosenId;
@@ -687,6 +696,7 @@
 
       containerEl.querySelectorAll("[data-mleft]").forEach(btn => {
         btn.onclick = () => {
+          if (isAdmin) return;
           selLeft = btn.dataset.mleft;
           wrongPair = null;
           if (selLeft && selRight) {
@@ -699,6 +709,7 @@
 
       containerEl.querySelectorAll("[data-mright]").forEach(btn => {
         btn.onclick = () => {
+          if (isAdmin) return;
           selRight = btn.dataset.mright;
           wrongPair = null;
           if (selLeft && selRight) {
