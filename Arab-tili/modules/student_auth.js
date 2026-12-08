@@ -1242,7 +1242,11 @@
 
     hub.innerHTML = `
       <div style="max-width:720px;margin:0 auto;width:100%;box-sizing:border-box;">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px;">
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px;">
+          <div style="width:100%;background:${headerBadgeBg};color:#fff;padding:11px 16px;border-radius:13px;font-size:18px;font-weight:900;text-align:center;letter-spacing:0.6px;box-shadow:0 4px 12px rgba(15,118,110,0.22);border:1.5px solid rgba(255,255,255,0.3);box-sizing:border-box;">
+            ${headerTitle}
+          </div>
+
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
             <button type="button" id="backToSystemsBtn"
               style="background:#fff;border:1.5px solid #cbd5e1;padding:8px 11px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;">
@@ -1252,10 +1256,6 @@
             <span style="background:#facc15;color:#0f172a;padding:7px 11px;border-radius:18px;font-weight:900;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:54%;text-align:center;">
               ${st.level} (${st.total} ball)
             </span>
-          </div>
-
-          <div style="width:100%;background:${headerBadgeBg};color:#fff;padding:10px 16px;border-radius:13px;font-size:17px;font-weight:900;text-align:center;letter-spacing:0.6px;box-shadow:0 4px 12px rgba(15,118,110,0.22);border:1.5px solid rgba(255,255,255,0.3);box-sizing:border-box;">
-            ${headerTitle}
           </div>
         </div>
 
