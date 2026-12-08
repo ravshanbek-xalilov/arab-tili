@@ -1,5 +1,5 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbw3lC9zGyUjs0UrpHtnbZXqAQ3nhh5C79y79reR4ew-SGp3ohe9Ca1jBsYkOL_nT4JR/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwbYhFNGQuIgM73AmEog8X8_cd8n3c-SveIKiawGILLI_8p-1WN9DMXMBvhXWUZe0Bk/exec";
 
   const SESSION_KEY = "arab_exam_session_v20";
   const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
@@ -238,15 +238,32 @@
     try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); } catch (e) { return null; }
   }
   function setSession(obj) {
-    if (obj) localStorage.setItem(SESSION_KEY, JSON.stringify(obj));
-    else localStorage.removeItem(SESSION_KEY);
+    if (obj) {
+      if (obj.isAdmin) {
+        localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
+      }
+      localStorage.setItem(SESSION_KEY, JSON.stringify(obj));
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
+    }
     applyRoleState(obj);
   }
 
   function getAttempt() {
+    const sess = getSession();
+    if (sess && sess.isAdmin) {
+      localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
+      return null;
+    }
     try { return JSON.parse(localStorage.getItem(ACTIVE_ATTEMPT_KEY) || "null"); } catch (e) { return null; }
   }
   function setAttempt(obj) {
+    const sess = getSession();
+    if (sess && sess.isAdmin) {
+      localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
+      return;
+    }
     if (obj) localStorage.setItem(ACTIVE_ATTEMPT_KEY, JSON.stringify(obj));
     else localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
   }
@@ -271,6 +288,13 @@
     });
   }
 
+  function hideStudentExamOverlays() {
+    ["examHubOverlay", "activeExamTopBar", "examBottomFinishWrap", "examExitWarnModal", "studentSettingsModal", "grandFinalResultModal", "sysBreakdownModal"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = "none";
+    });
+  }
+
   function applyRoleState(sess) {
     const isAdmin = !!(sess && sess.isAdmin);
     document.body.classList.toggle("role-admin", isAdmin);
@@ -280,6 +304,8 @@
     localStorage.setItem(HARAKAT_ADMIN_KEY, harakatOn ? "1" : "0");
 
     if (isAdmin) {
+      localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
+      hideStudentExamOverlays();
       const titleEl = document.getElementById("adminShellTitle");
       if (titleEl && sess && sess.login) {
         titleEl.textContent = `🛡️ ADMIN PANEL • ${String(sess.login).replace(/_/g, " ").toUpperCase()}`;
@@ -378,7 +404,10 @@
       if (firstNav) firstNav.click();
     }
 
-    setTimeout(() => syncModuleHarakatToGlobal(sess), 400);
+    setTimeout(() => {
+      applyRoleState(getSession());
+      syncModuleHarakatToGlobal(getSession());
+    }, 350);
   }
 
   function saveArchivedStudentAnswer(login, sysName, secKey, text) {
@@ -890,7 +919,7 @@
 
   function showSystemScoreBreakdown(sysName) {
     const sess = getSession();
-    if (!sess || !sess.systems) return;
+    if (!sess || sess.isAdmin || !sess.systems) return;
     const st = sess.systems[sysName] || { oqish: 0, tinglash: 0, gapirish: 0, yozish: 0, grammatika: 0, total: 0, level: "A1" };
     const earned = getEarnedLevelInfo(sysName, st);
     const upperName = String(sess.login || "").replace(/_/g, " ").toUpperCase();
@@ -953,8 +982,9 @@
     }
 
     function updateNetState() {
+      const sess = getSession();
       const att = getAttempt();
-      if (!navigator.onLine && att) {
+      if (!navigator.onLine && att && !(sess && sess.isAdmin)) {
         netModal.style.display = "flex";
       } else {
         netModal.style.display = "none";
@@ -991,6 +1021,8 @@
   }
 
   function saveFormAnswersToAttempt() {
+    const sess = getSession();
+    if (sess && sess.isAdmin) return;
     const att = getAttempt();
     if (!att) return;
     const secEl = document.getElementById(att.secId);
@@ -1009,6 +1041,8 @@
   }
 
   function restoreFormAnswersFromAttempt() {
+    const sess = getSession();
+    if (sess && sess.isAdmin) return;
     const att = getAttempt();
     if (!att || !att.savedAnswers) return;
     const secEl = document.getElementById(att.secId);
@@ -1078,6 +1112,8 @@
   }
 
   function openStudentSettingsModal() {
+    const sess = getSession();
+    if (sess && sess.isAdmin) return;
     let modal = document.getElementById("studentSettingsModal");
     if (!modal) {
       modal = document.createElement("div");
@@ -1132,6 +1168,8 @@
   }
 
   function showExamExitWarningModal(unansweredCount, isTimeout) {
+    const sess = getSession();
+    if (sess && sess.isAdmin) return;
     let modal = document.getElementById("examExitWarnModal");
     if (!modal) {
       modal = document.createElement("div");
@@ -1195,11 +1233,10 @@
   }
 
   function customizeActiveSectionDOM(att, sess) {
-    const secEl = document.getElementById(att.secId);
-    if (!secEl) return;
-
     const isAdmin = !!(sess && sess.isAdmin);
     if (isAdmin) return;
+    const secEl = document.getElementById(att.secId);
+    if (!secEl) return;
 
     secEl.querySelectorAll("button").forEach(btn => {
       if (btn.classList.contains("custom-exam-btn")) return;
@@ -1268,6 +1305,7 @@
       const main = document.querySelector("main");
       if (main) main.appendChild(bottomWrap);
     }
+    bottomWrap.style.display = "block";
     bottomWrap.innerHTML = `
       <button type="button" id="bottomFinishExamBtn" class="custom-exam-btn"
         style="width:100%;max-width:440px;padding:15px 24px;border:none;border-radius:16px;background:linear-gradient(135deg,#0f766e,#16a34a);color:#fff;font-size:17px;font-weight:900;letter-spacing:0.5px;cursor:pointer;box-shadow:0 8px 22px rgba(15,118,110,0.32);">
@@ -1293,9 +1331,9 @@
     if (sectionObserver) sectionObserver.disconnect();
 
     const sess = getSession();
-    if (sess && sess.isAdmin) {
+    if (!sess || sess.isAdmin) {
       setAttempt(null);
-      openAdminWorkspace();
+      if (sess && sess.isAdmin) openAdminWorkspace();
       return;
     }
 
@@ -1324,17 +1362,23 @@
       secEl.addEventListener("input", saveFormAnswersToAttempt);
 
       sectionObserver = new MutationObserver(() => {
+        const curSess = getSession();
+        if (curSess && curSess.isAdmin) return;
         const curAtt = getAttempt();
-        if (curAtt) customizeActiveSectionDOM(curAtt, getSession());
+        if (curAtt) customizeActiveSectionDOM(curAtt, curSess);
       });
       sectionObserver.observe(secEl, { childList: true, subtree: true });
 
       setTimeout(() => {
+        const curSess = getSession();
+        if (curSess && curSess.isAdmin) return;
         restoreFormAnswersFromAttempt();
-        customizeActiveSectionDOM(att, sess);
+        customizeActiveSectionDOM(att, curSess);
       }, 300);
       setTimeout(() => {
-        customizeActiveSectionDOM(att, sess);
+        const curSess = getSession();
+        if (curSess && curSess.isAdmin) return;
+        customizeActiveSectionDOM(att, curSess);
       }, 1100);
     }
 
@@ -1347,6 +1391,7 @@
       const main = document.querySelector("main");
       if (main) main.insertBefore(bar, main.firstChild);
     }
+    bar.style.display = "flex";
 
     const dispSys = getSystemDisplayName(att.system) + (att.system === "Darajaviy" ? " (" + att.darajaLevel + ")" : "");
     const upperSectionTitle = String(att.title || "").toUpperCase();
@@ -1381,6 +1426,12 @@
     document.getElementById("openStuSettingsBtn").onclick = openStudentSettingsModal;
 
     timerInterval = setInterval(() => {
+      const curSess = getSession();
+      if (curSess && curSess.isAdmin) {
+        clearInterval(timerInterval);
+        setAttempt(null);
+        return;
+      }
       if (!navigator.onLine) return;
       const cur = getAttempt();
       if (!cur) {
@@ -1410,9 +1461,13 @@
   }
 
   async function completeCurrentAttempt(isEarlyOrTimeout) {
-    const att = getAttempt();
     const sess = getSession();
-    if (!att || !sess) return;
+    if (!sess || sess.isAdmin) {
+      setAttempt(null);
+      return;
+    }
+    const att = getAttempt();
+    if (!att) return;
 
     if (timerInterval) clearInterval(timerInterval);
     if (sectionObserver) sectionObserver.disconnect();
@@ -1464,7 +1519,7 @@
     const bottomWrap = document.getElementById("examBottomFinishWrap");
     if (bottomWrap) bottomWrap.remove();
 
-    const st = sess.systems[att.system];
+    const st = sess.systems[att.system] || { completed: [], total: 0 };
     const requiredSecs = SYSTEM_SECTIONS[att.system] || [];
     const allCompleted = requiredSecs.every(s => (st.completed || []).includes(s.key));
 
@@ -1476,6 +1531,8 @@
   }
 
   function showGrandFinalModal(sysName, st) {
+    const sess = getSession();
+    if (sess && sess.isAdmin) return;
     let modal = document.getElementById("grandFinalResultModal");
     if (!modal) {
       modal = document.createElement("div");
@@ -1484,7 +1541,6 @@
         "position:fixed;inset:0;background:rgba(15,23,42,.92);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9998;";
       document.body.appendChild(modal);
     }
-    const sess = getSession();
     const earnedInfo = getEarnedLevelInfo(sysName, st);
     const upperName = String((sess && sess.login) || "").replace(/_/g, " ").toUpperCase();
     const dispName = getSystemDisplayName(sysName);
@@ -1533,6 +1589,7 @@
     if (!sess) return showLoginGate();
 
     if (sess.isAdmin) {
+      setAttempt(null);
       openAdminWorkspace();
       return;
     }
@@ -1598,7 +1655,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:22px;">
             ${systemsList.map(item => `
               <div style="display:flex;flex-direction:column;gap:8px;">
-                ${buildSystemLevelRibbon(item.key, sess.systems[item.key])}
+                ${buildSystemLevelRibbon(item.key, (sess.systems && sess.systems[item.key]) || {})}
                 <button type="button" class="hub-sys-card" data-sys="${item.key}"
                   style="background:#fff;border:2px solid #cbd5e1;border-radius:18px;padding:22px 14px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
                   <div style="font-size:40px;margin-bottom:8px;">${item.flag}</div>
@@ -1735,7 +1792,7 @@
       return;
     }
 
-    const st = sess.systems[activeSys] || { completed: [], total: 0, level: "A1" };
+    const st = (sess.systems && sess.systems[activeSys]) || { completed: [], total: 0, level: "A1" };
     const earnedInfo = getEarnedLevelInfo(activeSys, st);
     const sections = SYSTEM_SECTIONS[activeSys] || [];
     const headerTitle = getSystemDisplayName(activeSys).toUpperCase();
@@ -2385,7 +2442,7 @@
   }
 
   function showLoginGate(initialErr) {
-    applyRoleState(null);
+    setSession(null);
     let gate = document.getElementById("studentLoginGate");
     if (!gate) {
       gate = document.createElement("div");
@@ -2450,6 +2507,7 @@
           return;
         }
         localStorage.removeItem("arab_daraja_lvl");
+        localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
         const nextSess = {
           login,
           password,
@@ -2516,7 +2574,6 @@
         openAdminWorkspace();
       } else if (activeAttempt) {
         startAttemptRunner();
-        return;
       } else {
         openExamHub();
       }
@@ -2527,17 +2584,21 @@
           setSession(null);
           showLoginGate((check && check.error) || "Kirish huquqingiz bekor qilingan.");
         } else {
+          const isAdmNow = !!check.isAdmin;
           const updatedSess = {
             login: sess.login,
             password: sess.password,
-            isAdmin: !!check.isAdmin,
+            isAdmin: isAdmNow,
             settings: check.settings || {},
             systems: check.systems || {},
             allStudents: check.allStudents || {},
             backupAdmins: check.backupAdmins || []
           };
           setSession(updatedSess);
-          if (!updatedSess.isAdmin) {
+          if (isAdmNow) {
+            setAttempt(null);
+            openAdminWorkspace();
+          } else if (!getAttempt()) {
             openExamHub();
           }
         }
