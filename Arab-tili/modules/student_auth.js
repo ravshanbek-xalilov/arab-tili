@@ -443,8 +443,7 @@
         const lessonSel = document.getElementById("lessonSelect");
         const bName = bookSel ? bookSel.value : "";
         const lName = lessonSel ? lessonSel.value : "";
-        const root = window.OQISH_LESSONS || {};
-        const exam = (root[sysCode] && root[sysCode][bName] && root[sysCode][bName][lName]) || null;
+        const exam = findMatchedLessonExam(window.OQISH_LESSONS, sysCode, bName, lName);
 
         if (exam && Array.isArray(exam.parts)) {
           exam.parts.forEach(part => {
@@ -473,9 +472,7 @@
         const lessonSel = document.getElementById("lessonSelect");
         const bName = bookSel ? bookSel.value : "";
         const lName = lessonSel ? lessonSel.value : "";
-        const root = window.GRAMMATIKA_LESSONS || {};
-        const exam = (root[sysCode] && root[sysCode][bName] && root[sysCode][bName][lName]) ||
-                     (root[bName] && root[bName][lName]) || null;
+        const exam = findMatchedLessonExam(window.GRAMMATIKA_LESSONS, sysCode, bName, lName);
 
         if (exam && Array.isArray(exam.parts)) {
           exam.parts.forEach(part => {
@@ -504,8 +501,7 @@
         const lessonSel = document.getElementById("lessonSelect");
         const bName = bookSel ? bookSel.value : "";
         const lName = lessonSel ? lessonSel.value : "";
-        const root = window.EXAM_TINGLASH_LESSONS || {};
-        const exam = (root[sysCode] && root[sysCode][bName] && root[sysCode][bName][lName]) || null;
+        const exam = findMatchedLessonExam(window.EXAM_TINGLASH_LESSONS, sysCode, bName, lName);
 
         if (exam && Array.isArray(exam.parts)) {
           exam.parts.forEach(part => {
@@ -1331,7 +1327,7 @@
           <h2 style="margin:0 0 10px;font-size:22px;font-weight:900;color:#dc2626;">VAQTINGIZ TUGADI!</h2>
           <p style="margin:0 0 20px;font-size:15.5px;line-height:1.65;color:#1e293b;">
             ${unansweredCount > 0
-              ? `Siz bo‘limdagi <b>${unansweredCount} ta</b> savolni yechmadingiz va ajratilgan vaqtingiz tugadi. Hozirgacha belgilangan javoblaringiz avtomatik saqlanib, bo‘lim yopilmoqda.`
+              ? `Hamma qismlarda jami <b>${unansweredCount} ta</b> savol javobsiz qolgan edi va ajratilgan vaqt tugadi. Hozirgacha belgilangan javoblaringiz avtomatik saqlanib, bo‘lim yopilmoqda.`
               : `Ajratilgan vaqtingiz tugadi. Barcha javoblaringiz avtomatik saqlanmoqda.`}
           </p>
           <button type="button" id="timeoutConfirmExitBtn"
@@ -1352,7 +1348,7 @@
         <div style="font-size:50px;margin-bottom:8px;">⚠️</div>
         <h2 style="margin:0 0 10px;font-size:21px;font-weight:900;color:#b45309;">QATʼIY OGOHLANTIRISH!</h2>
         <p style="margin:0 0 12px;font-size:15.5px;line-height:1.65;color:#1e293b;">
-          Siz bu bo‘limdagi barcha savollarni oxirigacha yechmadingiz (<b>${unansweredCount} ta</b> savol javobsiz qolgan).
+          Bu bo‘limdagi barcha qismlar to‘liq bajarilmadi — hali <b>${unansweredCount} ta</b> savol javobsiz turibdi!
         </p>
         <p style="margin:0 0 22px;font-size:14px;color:#dc2626;font-weight:700;">
           Testdan chiqishga ishonchingiz komilmi? Chiqqaningizdan so‘ng bu bo‘lim yopiladi va qayta kira olmaysiz!
