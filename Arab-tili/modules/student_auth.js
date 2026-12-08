@@ -1,5 +1,5 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbxM0_W8rzSCF5N2-97lK_mP1C2nFDVtkAqBhUKCr2Z9YcUNm-RT-nDKPVEeAZ6bRdGL/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
 
   const SESSION_KEY = "arab_exam_session_v20";
   const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
@@ -279,7 +279,6 @@
     });
   }
 
-  // ROLGA QARAB DASTURNI IKKI QISMGA AJRATISH (Admin vs O'quvchi)
   function applyRoleState(sess) {
     const isAdmin = !!(sess && sess.isAdmin);
     document.body.classList.toggle("role-admin", isAdmin);
@@ -363,7 +362,6 @@
     });
   }
 
-  // ADMIN BOSHQARUV MARKAZI (Admin test topshirmaydi, faqat nazorat va sozlamalarni boshqaradi)
   function openAdminWorkspace(targetTab) {
     const sess = getSession();
     if (!sess || !sess.isAdmin) return;
@@ -410,16 +408,111 @@
     }
   }
 
-  function collectStudentSectionAnswers(att) {
-    const secEl = document.getElementById(att.secId);
-    if (!secEl) return "";
+  // O'quvchi belgilagan barcha test javoblarini (savol matni, tanlangan javob, to'g'ri/xato holati) to'liq yig'ish
+  function collectStudentSectionAnswers(att, login) {
+    const uLogin = normalizeName(login || (getSession() || {}).login || "guest");
+    const sysCode = att.system === "Attanal" ? "attanal" : (att.system === "Darajaviy" ? "darajaviy" : "cefr");
     const lines = [];
 
+    // 1. O'qib tushunish (barcha qismlar bo'yicha)
+    if (att.sectionKey === "oqish") {
+      try {
+        const store = JSON.parse(localStorage.getItem("arab_oqish_results_v2_" + uLogin) || "{}");
+        const entryKey = Object.keys(store).find(k => k.startsWith(sysCode + "__"));
+        const ansMap = (entryKey && store[entryKey] && store[entryKey].answers) || {};
+        const bookSel = document.getElementById("bookSelect");
+        const lessonSel = document.getElementById("lessonSelect");
+        const bName = bookSel ? bookSel.value : "";
+        const lName = lessonSel ? lessonSel.value : "";
+        const root = window.OQISH_LESSONS || {};
+        const exam = (root[sysCode] && root[sysCode][bName] && root[sysCode][bName][lName]) || null;
+
+        if (exam && Array.isArray(exam.parts)) {
+          exam.parts.forEach(part => {
+            lines.push(`=== ${part.title} ===`);
+            (part.questions || []).forEach(q => {
+              const userVal = ansMap[q.num] !== undefined ? String(ansMap[q.num]) : "(Belgilanmagan)";
+              const isOk = String(userVal) === String(q.answer);
+              const mark = isOk ? "✅ To‘g‘ri" : `❌ Xato (To‘g‘risi: ${q.answer})`;
+              lines.push(`${q.num}-savol: ${q.text}\n   ↳ O‘quvchi tanlovi: ${userVal} — ${mark}`);
+            });
+          });
+        } else {
+          Object.keys(ansMap).forEach(qNum => {
+            lines.push(`${qNum}-savol: ${ansMap[qNum]}`);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // 2. Grammatika (barcha qismlar bo'yicha)
+    if (att.sectionKey === "grammatika") {
+      try {
+        const store = JSON.parse(localStorage.getItem("grammatika_results_v2_" + uLogin) || "{}");
+        const entryKey = Object.keys(store).find(k => k.startsWith(sysCode + "__"));
+        const ansMap = (entryKey && store[entryKey] && store[entryKey].answers) || {};
+        const bookSel = document.getElementById("bookSelect");
+        const lessonSel = document.getElementById("lessonSelect");
+        const bName = bookSel ? bookSel.value : "";
+        const lName = lessonSel ? lessonSel.value : "";
+        const root = window.GRAMMATIKA_LESSONS || {};
+        const exam = (root[sysCode] && root[sysCode][bName] && root[sysCode][bName][lName]) ||
+                     (root[bName] && root[bName][lName]) || null;
+
+        if (exam && Array.isArray(exam.parts)) {
+          exam.parts.forEach(part => {
+            lines.push(`=== ${part.title} ===`);
+            (part.questions || []).forEach(q => {
+              const userVal = ansMap[q.num] !== undefined ? String(ansMap[q.num]) : "(Belgilanmagan)";
+              const isOk = String(userVal) === String(q.answer);
+              const mark = isOk ? "✅ To‘g‘ri" : `❌ Xato (To‘g‘risi: ${q.answer})`;
+              lines.push(`${q.num}-savol: ${q.text}\n   ↳ O‘quvchi tanlovi: ${userVal} — ${mark}`);
+            });
+          });
+        } else {
+          Object.keys(ansMap).forEach(qNum => {
+            lines.push(`${qNum}-savol: ${ansMap[qNum]}`);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // 3. Eshitib tushunish (CEFR / Attanal)
+    if (att.sectionKey === "tinglash" && sysCode !== "darajaviy") {
+      try {
+        const store = JSON.parse(localStorage.getItem("exam_tinglash_results_v3_" + uLogin) || "{}");
+        const entryKey = Object.keys(store).find(k => k.startsWith(sysCode + "__"));
+        const ansMap = (entryKey && store[entryKey] && store[entryKey].answers) || {};
+        const bookSel = document.getElementById("bookSelect");
+        const lessonSel = document.getElementById("lessonSelect");
+        const bName = bookSel ? bookSel.value : "";
+        const lName = lessonSel ? lessonSel.value : "";
+        const root = window.EXAM_TINGLASH_LESSONS || {};
+        const exam = (root[sysCode] && root[sysCode][bName] && root[sysCode][bName][lName]) || null;
+
+        if (exam && Array.isArray(exam.parts)) {
+          exam.parts.forEach(part => {
+            lines.push(`=== ${part.title} ===`);
+            (part.questions || []).forEach(q => {
+              const userVal = ansMap[q.num] !== undefined ? String(ansMap[q.num]) : "(Belgilanmagan)";
+              const isOk = String(userVal) === String(q.answer);
+              const mark = isOk ? "✅ To‘g‘ri" : `❌ Xato (To‘g‘risi: ${q.answer})`;
+              lines.push(`${q.num}-savol: ${q.text}\n   ↳ O‘quvchi tanlovi: ${userVal} — ${mark}`);
+            });
+          });
+        } else {
+          Object.keys(ansMap).forEach(qNum => {
+            lines.push(`${qNum}-savol: ${ansMap[qNum]}`);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // 4. Yozuv mahorati
     if (att.sectionKey === "yozish") {
       try {
-        const uKey = "yozish_state_v3_" + normalizeName((getSession() || {}).login || "guest");
-        const raw = JSON.parse(localStorage.getItem(uKey) || "{}");
-        const firstEntry = Object.values(raw)[0];
+        const store = JSON.parse(localStorage.getItem("yozish_state_v3_" + uLogin) || "{}");
+        const firstEntry = Object.values(store)[0];
         if (firstEntry && firstEntry.texts) {
           if (firstEntry.texts.p1) lines.push("【1-QISM (Xat)】:\n" + firstEntry.texts.p1);
           if (firstEntry.texts.p2) lines.push("【2-QISM (Insho/Maqola)】:\n" + firstEntry.texts.p2);
@@ -427,11 +520,11 @@
       } catch (e) {}
     }
 
+    // 5. Gapirish mahorati
     if (att.sectionKey === "gapirish") {
       try {
-        const uKey = "gapirish_state_v3_" + normalizeName((getSession() || {}).login || "guest");
-        const raw = JSON.parse(localStorage.getItem(uKey) || "{}");
-        const firstEntry = Object.values(raw)[0];
+        const store = JSON.parse(localStorage.getItem("gapirish_state_v3_" + uLogin) || "{}");
+        const firstEntry = Object.values(store)[0];
         if (firstEntry && firstEntry.answers) {
           Object.keys(firstEntry.answers).forEach(k => {
             if (firstEntry.answers[k]) {
@@ -442,21 +535,318 @@
       } catch (e) {}
     }
 
+    // Zaxira: DOM dan o'qish (Darajaviy tinglash yoki boshqa holatlar uchun)
     if (!lines.length) {
-      secEl.querySelectorAll("textarea").forEach((ta, i) => {
-        if ((ta.value || "").trim()) lines.push(`【Yozma javob #${i + 1}】:\n${ta.value.trim()}`);
-      });
-      secEl.querySelectorAll("select").forEach((sel, i) => {
-        if (sel.offsetParent !== null && sel.value) lines.push(`${i + 1}-savol: ${sel.value}`);
-      });
-      const checkedRadios = secEl.querySelectorAll('input[type="radio"]:checked');
-      checkedRadios.forEach(r => {
-        const qNum = (r.name || "").replace(/\D+/g, "");
-        lines.push(`${qNum || "?"}-savol: ${r.value}`);
-      });
+      const secEl = document.getElementById(att.secId);
+      if (secEl) {
+        secEl.querySelectorAll("textarea").forEach((ta, i) => {
+          if ((ta.value || "").trim()) lines.push(`【Yozma javob #${i + 1}】:\n${ta.value.trim()}`);
+        });
+        secEl.querySelectorAll("select").forEach((sel, i) => {
+          if (sel.offsetParent !== null) {
+            lines.push(`${i + 1}-savol: ${sel.value || "(Tanlanmagan)"}`);
+          }
+        });
+        const checkedRadios = secEl.querySelectorAll('input[type="radio"]:checked');
+        checkedRadios.forEach(r => {
+          const qNum = (r.name || "").replace(/\D+/g, "");
+          const labelTxt = r.parentElement ? r.parentElement.innerText.trim() : r.value;
+          lines.push(`${qNum || "?"}-savol: ${labelTxt}`);
+        });
+      }
     }
 
-    return lines.join("\n\n");
+    return lines.join("\n");
+  }
+
+  // =========================================================================
+  // YANGI FUNKSIYA: O'QUVCHI LOGINI VA PAROLI ORQALI TESTINI KO'RISH VA AI TAHLIL
+  // =========================================================================
+  function openStudentInspectByCredentialsModal() {
+    const sess = getSession();
+    if (!sess || !sess.isAdmin) return;
+
+    let modal = document.getElementById("adminInspectCredentialsModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "adminInspectCredentialsModal";
+      modal.style.cssText =
+        "position:fixed;inset:0;background:rgba(15,23,42,.9);backdrop-filter:blur(5px);overflow-y:auto;padding:12px;z-index:10030;";
+      document.body.appendChild(modal);
+    }
+
+    let stuLoginInput = "";
+    let stuPassInput = "";
+    let lookupLoading = false;
+    let lookupError = "";
+    let inspectedData = null; // { studentName, login, systems, answersMap }
+    let selectedSys = "Milliy CEFR";
+    let selectedSec = "oqish";
+    let editableAnswerText = "";
+    let aiAnalysisText = "";
+    let aiAnalysisBusy = false;
+
+    function syncSelectedSectionText() {
+      if (!inspectedData) return;
+      const key = `${selectedSys}__${selectedSec}`;
+      const fromBackend = (inspectedData.answersMap && inspectedData.answersMap[key]) || "";
+      const fromLocal = getArchivedStudentAnswer(inspectedData.login, selectedSys, selectedSec);
+      editableAnswerText = fromBackend || fromLocal || "";
+    }
+
+    function renderInspectModal() {
+      modal.style.display = "block";
+
+      let resultAreaHtml = "";
+      if (inspectedData) {
+        const stObj = (inspectedData.systems && inspectedData.systems[selectedSys]) || {
+          oqish: 0, tinglash: 0, gapirish: 0, yozish: 0, grammatika: 0, total: 0
+        };
+        const earned = getEarnedLevelInfo(selectedSys, stObj);
+        const maxSec = selectedSys === "Milliy CEFR" ? 75 : 100;
+        const maxTot = selectedSys === "Milliy CEFR" ? 300 : 500;
+        const secs = SYSTEM_SECTIONS[selectedSys] || [];
+
+        resultAreaHtml = `
+          <div style="background:#f0fdfa;border:1.5px solid #5eead4;border-radius:14px;padding:14px;margin-top:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+              <div>
+                <div style="font-size:12px;color:#0f766e;font-weight:700;">Topilgan o‘quvchi:</div>
+                <div style="font-size:18px;font-weight:900;color:#0f172a;">🎓 ${inspectedData.studentName.toUpperCase()}</div>
+              </div>
+              <span style="background:#0f766e;color:#fff;padding:6px 13px;border-radius:20px;font-size:13px;font-weight:900;">
+                ${earned.label} (${stObj.total || 0} / ${maxTot} ball)
+              </span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+              <button type="button" class="insp-sys-btn" data-isys="Milliy CEFR"
+                style="padding:8px 6px;border-radius:9px;font-size:12.5px;font-weight:800;cursor:pointer;${selectedSys === "Milliy CEFR" ? "background:#0f766e;color:#fff;border:none;" : "background:#fff;color:#0f172a;border:1.5px solid #cbd5e1;"}">
+                🇺🇿 Milliy CEFR
+              </button>
+              <button type="button" class="insp-sys-btn" data-isys="Attanal"
+                style="padding:8px 6px;border-radius:9px;font-size:12.5px;font-weight:800;cursor:pointer;${selectedSys === "Attanal" ? "background:#0f766e;color:#fff;border:none;" : "background:#fff;color:#0f172a;border:1.5px solid #cbd5e1;"}">
+                🇸🇦 Attanal
+              </button>
+              <button type="button" class="insp-sys-btn" data-isys="Darajaviy"
+                style="padding:8px 6px;border-radius:9px;font-size:12.5px;font-weight:800;cursor:pointer;${selectedSys === "Darajaviy" ? "background:#0f766e;color:#fff;border:none;" : "background:#fff;color:#0f172a;border:1.5px solid #cbd5e1;"}">
+                🎯 Darajaviy
+              </button>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;background:#fff;padding:10px;border-radius:10px;border:1px solid #cbd5e1;font-size:12.5px;margin-bottom:12px;">
+              <span>📖 O‘qish: <b>${stObj.oqish || 0}/${maxSec}</b></span> •
+              <span>🎧 Tinglash: <b>${stObj.tinglash || 0}/${maxSec}</b></span> •
+              <span>🎙️ Gapirish: <b>${stObj.gapirish || 0}/${maxSec}</b></span> •
+              <span>✍️ Yozuv: <b>${stObj.yozish || 0}/${maxSec}</b></span>
+              ${selectedSys !== "Milliy CEFR" ? ` • <span>📐 Grammatika: <b>${stObj.grammatika || 0}/${maxSec}</b></span>` : ""}
+            </div>
+
+            <label style="display:block;font-size:13px;font-weight:800;color:#0f172a;margin-bottom:5px;">
+              Bo‘limni tanlang (o‘quvchi belgilagan javoblarni ko‘rish):
+            </label>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+              ${secs.map(s => {
+                const isDone = (stObj.completed || []).includes(s.key);
+                const active = selectedSec === s.key;
+                return `
+                  <button type="button" class="insp-sec-btn" data-isec="${s.key}"
+                    style="padding:7px 11px;border-radius:9px;font-size:12.5px;font-weight:800;cursor:pointer;${active ? "background:#0f172a;color:#facc15;border:1.5px solid #0f172a;" : "background:#fff;color:#1e293b;border:1.5px solid #cbd5e1;"}">
+                    ${s.icon} ${s.title} ${isDone ? "✅" : ""}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+
+            <div style="font-size:12.5px;font-weight:800;color:#334155;margin-bottom:4px;">
+              📋 O‘quvchining belgilagan test javoblari / yozma ishi:
+            </div>
+            <textarea id="inspAnswerDetailArea" rows="7" dir="auto"
+              placeholder="Bu bo‘lim bo‘yicha saqlangan batafsil javoblar topilmadi yoki o‘quvchi hali topshirmagan (xohlasangiz javob matnini shu yerga qo‘yib AI tahlil qilishingiz mumkin)..."
+              style="width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:13.5px;line-height:1.65;background:#fff;color:#0f172a;margin-bottom:10px;box-sizing:border-box;">${editableAnswerText}</textarea>
+
+            <button type="button" id="inspRunAiAnalysisBtn" ${aiAnalysisBusy ? "disabled" : ""}
+              style="width:100%;padding:13px;border:none;border-radius:12px;background:linear-gradient(135deg,#0284c7,#0f766e);color:#fff;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(2,132,199,0.28);">
+              ${aiAnalysisBusy ? "⏳ AI o‘quvchi testini tahlil qilmoqda..." : "🤖 O‘quvchi ishlagan testni AI orqali tahlil qilish"}
+            </button>
+
+            ${aiAnalysisText ? `
+              <div style="margin-top:12px;background:#ffffff;border:2px solid #0284c7;border-radius:12px;padding:14px;font-size:14px;line-height:1.8;color:#0f172a;white-space:pre-wrap;">${aiAnalysisText}</div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      modal.innerHTML = `
+        <div style="max-width:740px;margin:0 auto;background:#fff;border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.45);box-sizing:border-box;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
+            <h2 style="margin:0;font-size:18.5px;font-weight:900;color:#0f172a;">🔍 O‘quvchi testini tekshirish va AI tahlil</h2>
+            <button type="button" id="closeInspectModalBtn" style="border:none;background:#f1f5f9;padding:6px 12px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
+          </div>
+
+          <p style="margin:0 0 12px;font-size:13px;color:#475569;">
+            Test topshirgan o‘quvchining <b>logini</b> va <b>parolini</b> kiriting — uning barcha belgilagan javoblari ochiladi va AI orqali tahlil qilishingiz mumkin bo‘ladi:
+          </p>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
+            <div>
+              <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:3px;">O‘quvchi logini:</label>
+              <input type="text" id="inspStuLoginInp" value="${stuLoginInput}" placeholder="Masalan: zafar" autocomplete="off"
+                style="width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;box-sizing:border-box;" />
+            </div>
+            <div>
+              <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:3px;">O‘quvchi paroli:</label>
+              <input type="text" id="inspStuPassInp" value="${stuPassInput}" placeholder="Tug'ilgan yili" inputmode="numeric"
+                style="width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;box-sizing:border-box;" />
+            </div>
+            <button type="button" id="inspFetchBtn" ${lookupLoading ? "disabled" : ""}
+              style="padding:10px 16px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-size:14px;font-weight:900;cursor:pointer;white-space:nowrap;">
+              ${lookupLoading ? "⏳..." : "Ochish →"}
+            </button>
+          </div>
+
+          ${lookupError ? `
+            <div style="margin-top:10px;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;padding:10px 12px;border-radius:9px;font-size:13px;font-weight:700;">
+              ${lookupError}
+            </div>
+          ` : ""}
+
+          ${resultAreaHtml}
+        </div>
+      `;
+
+      document.getElementById("closeInspectModalBtn").onclick = () => { modal.style.display = "none"; };
+
+      const lInp = document.getElementById("inspStuLoginInp");
+      const pInp = document.getElementById("inspStuPassInp");
+      if (lInp) lInp.oninput = () => { stuLoginInput = lInp.value; };
+      if (pInp) pInp.oninput = () => { stuPassInput = pInp.value; };
+
+      async function handleFetchStudent() {
+        const cleanLogin = normalizeName(stuLoginInput);
+        const cleanPass = String(stuPassInput || "").replace(/\D/g, "").trim();
+        lookupError = "";
+        aiAnalysisText = "";
+
+        if (!cleanLogin || !cleanPass) {
+          lookupError = "O‘quvchining logini va parolini kiriting!";
+          renderInspectModal();
+          return;
+        }
+
+        lookupLoading = true;
+        renderInspectModal();
+
+        try {
+          const res = await apiCall({
+            action: "inspect_student",
+            login: sess.login,
+            password: sess.password,
+            targetLogin: cleanLogin,
+            targetPassword: cleanPass
+          });
+
+          if (!res || !res.ok) {
+            lookupError = (res && res.error) || "O‘quvchi ma’lumotlari topilmadi yoki Code.gs yangilanmagan.";
+            inspectedData = null;
+          } else {
+            inspectedData = {
+              studentName: res.displayName || cleanLogin,
+              login: cleanLogin,
+              systems: res.systems || {},
+              answersMap: res.answersMap || {}
+            };
+            syncSelectedSectionText();
+          }
+        } catch (err) {
+          lookupError = "Ulanish xatosi: " + err.message;
+          inspectedData = null;
+        } finally {
+          lookupLoading = false;
+          renderInspectModal();
+        }
+      }
+
+      document.getElementById("inspFetchBtn").onclick = handleFetchStudent;
+      if (pInp) {
+        pInp.addEventListener("keydown", e => { if (e.key === "Enter") handleFetchStudent(); });
+      }
+
+      modal.querySelectorAll(".insp-sys-btn").forEach(b => {
+        b.onclick = () => {
+          selectedSys = b.dataset.isys;
+          const validSecs = SYSTEM_SECTIONS[selectedSys] || [];
+          if (!validSecs.some(s => s.key === selectedSec)) {
+            selectedSec = validSecs[0] ? validSecs[0].key : "oqish";
+          }
+          aiAnalysisText = "";
+          syncSelectedSectionText();
+          renderInspectModal();
+        };
+      });
+
+      modal.querySelectorAll(".insp-sec-btn").forEach(b => {
+        b.onclick = () => {
+          selectedSec = b.dataset.isec;
+          aiAnalysisText = "";
+          syncSelectedSectionText();
+          renderInspectModal();
+        };
+      });
+
+      const ansArea = document.getElementById("inspAnswerDetailArea");
+      if (ansArea) {
+        ansArea.oninput = () => { editableAnswerText = ansArea.value; };
+      }
+
+      const runAiBtn = document.getElementById("inspRunAiAnalysisBtn");
+      if (runAiBtn) {
+        runAiBtn.onclick = async () => {
+          if (!editableAnswerText.trim()) {
+            alert("Tahlil qilish uchun avval o‘quvchi javoblari mavjud bo‘lgan bo‘limni tanlang yoki javob matnini kiriting.");
+            return;
+          }
+          if (typeof window.askAI !== "function") {
+            alert("Avval «AI Kalitlar» bo‘limida API kalitini kiriting.");
+            return;
+          }
+
+          aiAnalysisBusy = true;
+          aiAnalysisText = "⏳ AI o‘quvchi belgilagan javoblar va xatolarini tahlil qilmoqda...";
+          renderInspectModal();
+
+          const stObj = (inspectedData && inspectedData.systems && inspectedData.systems[selectedSys]) || {};
+          const maxSec = selectedSys === "Milliy CEFR" ? 75 : 100;
+          const gotScore = stObj[selectedSec] || 0;
+
+          const prompt = [
+            `Sen arab tili imtihonining rasmiy eksperti va o‘qituvchisi san.`,
+            `O‘quvchi: ${inspectedData.studentName.toUpperCase()}`,
+            `Imtihon tizimi: ${getSystemDisplayName(selectedSys)}`,
+            `Bo‘lim: ${selectedSec} (To‘plagan balli: ${gotScore} / ${maxSec} ball)`,
+            ``,
+            `Quyida o‘quvchining test savollariga belgilagan javoblari yoki yozma/og‘zaki ishi keltirilgan. Shularga asoslanib o‘zbek tilida batafsil pedagogik tahlil ber:`,
+            `1. Umumiy natija va daraja bahosi.`,
+            `2. O‘quvchi yo‘l qo‘ygan asosiy xatolar tahlili (qaysi grammatik qoida, so‘z boyligi yoki tushunish qismida qiynalgan).`,
+            `3. Agar yozma/og‘zaki javob bo‘lsa — xatolarini ko‘rsatib, to‘liq harakatli (tashkil) mukammal variantini yozib ber.`,
+            `4. Keyingi tayyorgarlik uchun o‘quvchiga aniq tavsiyalar.`,
+            ``,
+            `O‘quvchining belgilagan javoblari:\n${editableAnswerText}`
+          ].join("\n");
+
+          try {
+            aiAnalysisText = await window.askAI(prompt);
+          } catch (err) {
+            aiAnalysisText = "Xato: " + (err && err.message ? err.message : String(err));
+          } finally {
+            aiAnalysisBusy = false;
+            renderInspectModal();
+          }
+        };
+      }
+    }
+
+    renderInspectModal();
   }
 
   function buildSystemLevelRibbon(sysName, stObj) {
@@ -921,7 +1311,6 @@
     if (sectionObserver) sectionObserver.disconnect();
 
     const sess = getSession();
-    // Admin test topshirmaydi
     if (sess && sess.isAdmin) {
       setAttempt(null);
       openAdminWorkspace();
@@ -1046,11 +1435,6 @@
     if (timerInterval) clearInterval(timerInterval);
     if (sectionObserver) sectionObserver.disconnect();
 
-    const answersDetail = collectStudentSectionAnswers(att);
-    if (answersDetail) {
-      saveArchivedStudentAnswer(sess.login, att.system, att.sectionKey, answersDetail);
-    }
-
     const secEl = document.getElementById(att.secId);
     if (secEl) {
       const checkBtn = Array.from(secEl.querySelectorAll("button")).find(b =>
@@ -1064,8 +1448,12 @@
       }
     }
 
-    await new Promise(r => setTimeout(r, 350));
+    await new Promise(r => setTimeout(r, 380));
     const score = extractCurrentSectionScore(att.secId, att.system);
+    const answersDetail = collectStudentSectionAnswers(att, sess.login);
+    if (answersDetail) {
+      saveArchivedStudentAnswer(sess.login, att.system, att.sectionKey, answersDetail);
+    }
     customizeActiveSectionDOM(att, sess);
 
     const bar = document.getElementById("activeExamTopBar");
@@ -1158,7 +1546,6 @@
     };
   }
 
-  // O'QUVCHI IMTIHON KABINETI (Faqat oddiy o'quvchilar uchun — Admin bu yerga kirmaydi)
   function openExamHub(selectedSys, selectedDaraja, rulesAccepted, pendingSecKey) {
     const sess = getSession();
     if (!sess) return showLoginGate();
@@ -1489,7 +1876,6 @@
     });
   }
 
-  // KENGAYTIRILGAN ADMIN PANELI (Sozlamalar + Har bir bo'limda qayta imkon + O'quvchilar AI tahlili + Zaxira Adminlar)
   function openAdminPanel(initialTab) {
     const sess = getSession();
     if (!sess || !sess.isAdmin) return;
@@ -1513,12 +1899,6 @@
     let activePanelTab = initialTab || "retake";
     let retakeSys = "Milliy CEFR";
     let retakeStudent = allLogins[0] || "";
-    let aiRevStudent = allLogins[0] || "";
-    let aiRevSys = "Milliy CEFR";
-    let aiRevSec = "yozish";
-    let aiRevText = "";
-    let aiRevOutput = "";
-    let aiRevBusy = false;
     let resTableSys = "Milliy CEFR";
 
     function getStudentObj(sysKey, login) {
@@ -1531,18 +1911,9 @@
         yozish: 0,
         grammatika: 0,
         total: 0,
-        completed: [],
-        answersDetail: {}
+        completed: []
       };
     }
-
-    function loadAnswerIntoAiBox() {
-      const st = getStudentObj(aiRevSys, aiRevStudent);
-      const fromSheet = (st.answersDetail && st.answersDetail[aiRevSec]) || "";
-      const fromLocal = getArchivedStudentAnswer(aiRevStudent, aiRevSys, aiRevSec);
-      aiRevText = fromSheet || fromLocal || "";
-    }
-    loadAnswerIntoAiBox();
 
     function renderPanel() {
       const tabStyle = (t) => activePanelTab === t
@@ -1551,7 +1922,6 @@
 
       let tabContentHtml = "";
 
-      // 1-TAB: HAR BIR BO'LIMDA QAYTA IMKON BERISH
       if (activePanelTab === "retake") {
         const stObj = getStudentObj(retakeSys, retakeStudent);
         const secs = SYSTEM_SECTIONS[retakeSys] || [];
@@ -1603,52 +1973,6 @@
         `;
       }
 
-      // 2-TAB: O'QUVCHI JAVOBLARINI AI ORQALI TAHLIL QILISH
-      if (activePanelTab === "ai_review") {
-        const secs = SYSTEM_SECTIONS[aiRevSys] || [];
-        tabContentHtml = `
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px;">
-            <div>
-              <label style="display:block;font-size:12px;font-weight:800;color:#475569;margin-bottom:3px;">O‘quvchi:</label>
-              <select id="admAiStudentSel" style="width:100%;padding:8px;border:1.5px solid #cbd5e1;border-radius:9px;font-weight:700;">
-                ${allLogins.map(l => `<option value="${l}" ${l === aiRevStudent ? "selected" : ""}>${l.toUpperCase()}</option>`).join("")}
-              </select>
-            </div>
-            <div>
-              <label style="display:block;font-size:12px;font-weight:800;color:#475569;margin-bottom:3px;">Tizim:</label>
-              <select id="admAiSysSel" style="width:100%;padding:8px;border:1.5px solid #cbd5e1;border-radius:9px;font-weight:700;">
-                <option value="Milliy CEFR" ${aiRevSys === "Milliy CEFR" ? "selected" : ""}>Milliy CEFR</option>
-                <option value="Attanal" ${aiRevSys === "Attanal" ? "selected" : ""}>Attanal</option>
-                <option value="Darajaviy" ${aiRevSys === "Darajaviy" ? "selected" : ""}>Darajaviy</option>
-              </select>
-            </div>
-            <div>
-              <label style="display:block;font-size:12px;font-weight:800;color:#475569;margin-bottom:3px;">Bo‘lim:</label>
-              <select id="admAiSecSel" style="width:100%;padding:8px;border:1.5px solid #cbd5e1;border-radius:9px;font-weight:700;">
-                ${secs.map(s => `<option value="${s.key}" ${s.key === aiRevSec ? "selected" : ""}>${s.title}</option>`).join("")}
-              </select>
-            </div>
-          </div>
-
-          <label style="display:block;font-size:12.5px;font-weight:800;color:#0f172a;margin-bottom:5px;">
-            O‘quvchining topshirgan javobi (avtomatik yuklanadi yoki shu yerga qo‘ying):
-          </label>
-          <textarea id="admAiReviewTextarea" rows="5" dir="auto"
-            placeholder="O‘quvchining arabcha inshosi, gapirish matni yoki test javoblari..."
-            style="width:100%;padding:11px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:14.5px;margin-bottom:10px;box-sizing:border-box;">${aiRevText}</textarea>
-
-          <button type="button" id="admRunStudentAiBtn" ${aiRevBusy ? "disabled" : ""}
-            style="width:100%;padding:12px;border:none;border-radius:11px;background:#0284c7;color:#fff;font-size:14.5px;font-weight:900;cursor:pointer;margin-bottom:12px;">
-            ${aiRevBusy ? "⏳ AI tahlil qilmoqda..." : "🤖 O‘quvchi javobini AI bilan tahlil qilish"}
-          </button>
-
-          ${aiRevOutput ? `
-            <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:14px;font-size:14px;line-height:1.75;color:#0f172a;white-space:pre-wrap;">${aiRevOutput}</div>
-          ` : ""}
-        `;
-      }
-
-      // 3-TAB: SOZLAMALAR, HARAKATLAR VA ZAXIRA ADMINLAR
       if (activePanelTab === "settings") {
         const backupAdmins = sess.backupAdmins || [];
         tabContentHtml = `
@@ -1698,7 +2022,6 @@
         `;
       }
 
-      // 4-TAB: BARCHA O'QUVCHILAR NATIJALARI
       if (activePanelTab === "results") {
         const list = studentsBySys[resTableSys] || [];
         const maxTot = resTableSys === "Milliy CEFR" ? 300 : 500;
@@ -1753,11 +2076,10 @@
             <button type="button" id="closeAdminBtn" style="border:none;background:#f1f5f9;padding:6px 12px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:14px;">
-            <button type="button" class="adm-main-tab" data-mtab="retake" style="padding:9px 8px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;${tabStyle("retake")}">🔄 Qayta imkon</button>
-            <button type="button" class="adm-main-tab" data-mtab="ai_review" style="padding:9px 8px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;${tabStyle("ai_review")}">🤖 AI Tahlil</button>
-            <button type="button" class="adm-main-tab" data-mtab="settings" style="padding:9px 8px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;${tabStyle("settings")}">⚙️ Sozlamalar & Harakat</button>
-            <button type="button" class="adm-main-tab" data-mtab="results" style="padding:9px 8px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;${tabStyle("results")}">📊 Natijalar</button>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;">
+            <button type="button" class="adm-main-tab" data-mtab="retake" style="padding:9px 6px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;${tabStyle("retake")}">🔄 Qayta imkon</button>
+            <button type="button" class="adm-main-tab" data-mtab="settings" style="padding:9px 6px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;${tabStyle("settings")}">⚙️ Sozlamalar</button>
+            <button type="button" class="adm-main-tab" data-mtab="results" style="padding:9px 6px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;${tabStyle("results")}">📊 Natijalar</button>
           </div>
 
           ${tabContentHtml}
@@ -1769,7 +2091,6 @@
         b.onclick = () => { activePanelTab = b.dataset.mtab; renderPanel(); };
       });
 
-      // Qayta imkon hodisalari
       const rStuSel = document.getElementById("admRetakeStudentSel");
       if (rStuSel) rStuSel.onchange = () => { retakeStudent = rStuSel.value; renderPanel(); };
       const rSysSel = document.getElementById("admRetakeSysSel");
@@ -1827,55 +2148,6 @@
         };
       }
 
-      // O'quvchi javobini AI tahlil hodisalari
-      const aiStuSel = document.getElementById("admAiStudentSel");
-      if (aiStuSel) aiStuSel.onchange = () => { aiRevStudent = aiStuSel.value; aiRevOutput = ""; loadAnswerIntoAiBox(); renderPanel(); };
-      const aiSysSel = document.getElementById("admAiSysSel");
-      if (aiSysSel) aiSysSel.onchange = () => { aiRevSys = aiSysSel.value; aiRevOutput = ""; loadAnswerIntoAiBox(); renderPanel(); };
-      const aiSecSel = document.getElementById("admAiSecSel");
-      if (aiSecSel) aiSecSel.onchange = () => { aiRevSec = aiSecSel.value; aiRevOutput = ""; loadAnswerIntoAiBox(); renderPanel(); };
-      const aiTa = document.getElementById("admAiReviewTextarea");
-      if (aiTa) aiTa.oninput = () => { aiRevText = aiTa.value; };
-
-      const runAiBtn = document.getElementById("admRunStudentAiBtn");
-      if (runAiBtn) {
-        runAiBtn.onclick = async () => {
-          if (!aiRevText.trim()) {
-            alert("Avval o‘quvchining javob matnini kiriting.");
-            return;
-          }
-          if (typeof window.askAI !== "function") {
-            alert("AI moduli ulanmagan.");
-            return;
-          }
-          aiRevBusy = true;
-          aiRevOutput = "⏳ AI o‘quvchi javobini tahlil qilmoqda...";
-          renderPanel();
-
-          const maxBall = aiRevSys === "Milliy CEFR" ? 75 : 100;
-          const prompt = [
-            `Sen arab tili imtihonining rasmiy eksperti san (${getSystemDisplayName(aiRevSys)}, ${aiRevSec} bo‘limi, maksimal ${maxBall} ball).`,
-            `O‘quvchi: ${aiRevStudent.toUpperCase()}.`,
-            `Quyidagi o‘quvchi javobini o‘zbek tilida batafsil tahlil qil:`,
-            `1. Taxminiy ball (${maxBall} ballik shkalada) va CEFR/Attanal darajasi.`,
-            `2. Lug‘at boyligi, uslub va mantiqiy izchillik tahlili.`,
-            `3. Arab tilidagi grammatik, imloviy va e’rob xatolari hamda ularni to‘liq harakat (tashkil) bilan to‘g‘rilangan nusxasi.`,
-            ``,
-            `O‘quvchi javobi:\n${aiRevText}`
-          ].join("\n");
-
-          try {
-            aiRevOutput = await window.askAI(prompt);
-          } catch (err) {
-            aiRevOutput = "Xato: " + (err && err.message ? err.message : String(err));
-          } finally {
-            aiRevBusy = false;
-            renderPanel();
-          }
-        };
-      }
-
-      // Sozlamalar, Harakatlar va Zaxira Admin hodisalari
       const harBtn = document.getElementById("admToggleHarakatBtn");
       if (harBtn) {
         harBtn.onclick = async () => {
@@ -2087,8 +2359,8 @@
     const studioPanelBtn = document.getElementById("studioOpenAdminPanelBtn");
     if (studioPanelBtn) studioPanelBtn.onclick = () => openAdminPanel("retake");
 
-    const studioAiRevBtn = document.getElementById("studioOpenAiReviewBtn");
-    if (studioAiRevBtn) studioAiRevBtn.onclick = () => openAdminPanel("ai_review");
+    const studioInspectBtn = document.getElementById("studioInspectStudentBtn");
+    if (studioInspectBtn) studioInspectBtn.onclick = openStudentInspectByCredentialsModal;
 
     const studioHarBtn = document.getElementById("studioToggleHarakatBtn");
     if (studioHarBtn) {
