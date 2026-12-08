@@ -553,7 +553,7 @@
       modal = document.createElement("div");
       modal.id = "adminInspectCredentialsModal";
       modal.style.cssText =
-        "position:fixed;inset:0;background:rgba(15,23,42,.9);backdrop-filter:blur(5px);overflow-y:auto;padding:12px;z-index:10030;";
+        "position:fixed;inset:0;background:rgba(15,23,42,.9);backdrop-filter:blur(5px);overflow-y:auto;padding:12px;z-index:10030;box-sizing:border-box;";
       document.body.appendChild(modal);
     }
 
@@ -660,9 +660,9 @@
       }
 
       modal.innerHTML = `
-        <div style="max-width:740px;margin:0 auto;background:#fff;border-radius:18px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.45);box-sizing:border-box;">
+        <div style="max-width:740px;width:100%;margin:0 auto;background:#fff;border-radius:18px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.45);box-sizing:border-box;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
-            <h2 style="margin:0;font-size:18.5px;font-weight:900;color:#0f172a;">🔍 O‘quvchi testini tekshirish va AI tahlil</h2>
+            <h2 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">🔍 O‘quvchi testini tekshirish va AI tahlil</h2>
             <button type="button" id="closeInspectModalBtn" style="border:none;background:#f1f5f9;padding:6px 12px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
           </div>
 
@@ -670,20 +670,20 @@
             Test topshirgan o‘quvchining <b>logini</b> va <b>parolini</b> kiriting — uning barcha belgilagan javoblari ochiladi va AI orqali tahlil qilishingiz mumkin bo‘ladi:
           </p>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
-            <div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;">
+            <div style="flex:1 1 140px;min-width:0;">
               <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:3px;">O‘quvchi logini:</label>
               <input type="text" id="inspStuLoginInp" value="${stuLoginInput}" placeholder="Masalan: zafar" autocomplete="off"
                 style="width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;box-sizing:border-box;" />
             </div>
-            <div>
+            <div style="flex:1 1 120px;min-width:0;">
               <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:3px;">O‘quvchi paroli:</label>
               <input type="text" id="inspStuPassInp" value="${stuPassInput}" placeholder="Tug'ilgan yili" inputmode="numeric"
                 style="width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;box-sizing:border-box;" />
             </div>
             <button type="button" id="inspFetchBtn" ${lookupLoading ? "disabled" : ""}
-              style="padding:10px 16px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-size:14px;font-weight:900;cursor:pointer;white-space:nowrap;">
-              ${lookupLoading ? "⏳..." : "Ochish →"}
+              style="flex:1 1 100%;padding:10px 16px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-size:14px;font-weight:900;cursor:pointer;">
+              ${lookupLoading ? "⏳ Yuklanmoqda..." : "Ochish →"}
             </button>
           </div>
 
@@ -1863,14 +1863,13 @@
     if (!sess || !sess.isAdmin) return;
     const cfg = sess.settings || {};
     const studentsBySys = sess.allStudents || {};
-    const harakatOn = isGlobalHarakatOn(sess);
 
     let modal = document.getElementById("adminControlModal");
     if (!modal) {
       modal = document.createElement("div");
       modal.id = "adminControlModal";
       modal.style.cssText =
-        "position:fixed;inset:0;background:rgba(15,23,42,.88);overflow-y:auto;padding:12px;z-index:10010;";
+        "position:fixed;inset:0;background:rgba(15,23,42,.88);overflow-y:auto;padding:12px;z-index:10010;box-sizing:border-box;";
       document.body.appendChild(modal);
     }
 
@@ -1917,16 +1916,16 @@
         const maxSec = retakeSys === "Milliy CEFR" ? 75 : 100;
 
         tabContentHtml = `
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px;">
             <div>
               <label style="display:block;font-size:12.5px;font-weight:800;color:#475569;margin-bottom:4px;">O‘quvchini tanlang:</label>
-              <select id="admRetakeStudentSel" style="width:100%;padding:9px;border:1.5px solid #cbd5e1;border-radius:10px;font-weight:700;">
+              <select id="admRetakeStudentSel" style="width:100%;padding:9px;border:1.5px solid #cbd5e1;border-radius:10px;font-weight:700;box-sizing:border-box;">
                 ${allLogins.map(l => `<option value="${l}" ${l === retakeStudent ? "selected" : ""}>${l.toUpperCase()}</option>`).join("")}
               </select>
             </div>
             <div>
               <label style="display:block;font-size:12.5px;font-weight:800;color:#475569;margin-bottom:4px;">Imtihon tizimi:</label>
-              <select id="admRetakeSysSel" style="width:100%;padding:9px;border:1.5px solid #cbd5e1;border-radius:10px;font-weight:700;">
+              <select id="admRetakeSysSel" style="width:100%;padding:9px;border:1.5px solid #cbd5e1;border-radius:10px;font-weight:700;box-sizing:border-box;">
                 <option value="Milliy CEFR" ${retakeSys === "Milliy CEFR" ? "selected" : ""}>🇺🇿 Milliy CEFR</option>
                 <option value="Attanal" ${retakeSys === "Attanal" ? "selected" : ""}>🇸🇦 Attanal al-Arobiy</option>
                 <option value="Darajaviy" ${retakeSys === "Darajaviy" ? "selected" : ""}>🎯 Darajaviy Imtihon</option>
@@ -1999,7 +1998,7 @@
           </div>
 
           <h4 style="margin:0 0 8px;color:#0f766e;">🎯 Darajaviy Imtihon vaqtlari va Audio limiti</h4>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px;margin-bottom:12px;font-size:13px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin-bottom:12px;font-size:13px;">
             <label>📖 O‘qish (daq): <input type="number" id="adm_min_oqish" value="${cfg.daraja_min_oqish || 45}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"/></label>
             <label>🎧 Tinglash (daq): <input type="number" id="adm_min_tinglash" value="${cfg.daraja_min_tinglash || 30}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"/></label>
             <label>🎙️ Gapirish (daq): <input type="number" id="adm_min_gapirish" value="${cfg.daraja_min_gapirish || 15}" style="width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;"/></label>
@@ -2015,10 +2014,10 @@
           <p style="margin:0 0 10px;font-size:12.5px;color:#475569;">
             Google Jadvaldagi <b>«Adminlar»</b> varag‘iga yozilgan yoki shu yerdan qo‘shilgan shaxslar Admin huquqiga ega bo‘ladi:
           </p>
-          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:7px;margin-bottom:10px;">
-            <input type="text" id="newBackupAdmLogin" placeholder="Ism (Login)" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
-            <input type="text" id="newBackupAdmPass" placeholder="Parol (Yil)" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
-            <button type="button" id="addBackupAdmBtn" style="padding:8px 12px;border:none;border-radius:8px;background:#0f172a;color:#facc15;font-weight:800;cursor:pointer;">+ Qo‘shish</button>
+          <div style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;">
+            <input type="text" id="newBackupAdmLogin" placeholder="Ism (Login)" style="flex:1 1 120px;min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+            <input type="text" id="newBackupAdmPass" placeholder="Parol (Yil)" inputmode="numeric" style="flex:1 1 100px;min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+            <button type="button" id="addBackupAdmBtn" style="flex:1 1 100%;padding:9px 12px;border:none;border-radius:8px;background:#0f172a;color:#facc15;font-weight:800;cursor:pointer;">+ Admin qo‘shish</button>
           </div>
           ${backupAdmins.length ? `
             <div style="display:flex;flex-direction:column;gap:6px;">
@@ -2037,22 +2036,22 @@
         const list = studentsBySys[resTableSys] || [];
         const maxTot = resTableSys === "Milliy CEFR" ? 300 : 500;
         tabContentHtml = `
-          <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px;margin-bottom:12px;">
+          <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:11px;margin-bottom:12px;box-sizing:border-box;">
             <div style="font-size:13px;font-weight:900;color:#0f172a;margin-bottom:7px;">➕ Yangi o‘quvchi qo‘shish:</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:7px;">
-              <input type="text" id="newStudentLoginInp" placeholder="Ism (Login)" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
-              <input type="text" id="newStudentPassInp" placeholder="Parol (Yil)" inputmode="numeric" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;" />
-              <button type="button" id="addStudentBtn" style="padding:8px 12px;border:none;border-radius:8px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;">+ Qo‘shish</button>
+            <div style="display:flex;flex-wrap:wrap;gap:7px;">
+              <input type="text" id="newStudentLoginInp" placeholder="Ism (Login)" style="flex:1 1 120px;min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+              <input type="text" id="newStudentPassInp" placeholder="Parol (Yil)" inputmode="numeric" style="flex:1 1 100px;min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+              <button type="button" id="addStudentBtn" style="flex:1 1 100%;padding:9px 12px;border:none;border-radius:8px;background:#0f766e;color:#fff;font-weight:800;cursor:pointer;">+ Qo‘shish</button>
             </div>
           </div>
 
           <div style="display:flex;gap:6px;margin-bottom:10px;">
-            <button type="button" class="adm-res-sys-btn" data-rsys="Milliy CEFR" style="flex:1;padding:8px;border-radius:8px;font-weight:800;cursor:pointer;${resTableSys === "Milliy CEFR" ? "background:#0f766e;color:#fff;border:none;" : "background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;"}">Milliy CEFR</button>
-            <button type="button" class="adm-res-sys-btn" data-rsys="Attanal" style="flex:1;padding:8px;border-radius:8px;font-weight:800;cursor:pointer;${resTableSys === "Attanal" ? "background:#0f766e;color:#fff;border:none;" : "background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;"}">Attanal</button>
-            <button type="button" class="adm-res-sys-btn" data-rsys="Darajaviy" style="flex:1;padding:8px;border-radius:8px;font-weight:800;cursor:pointer;${resTableSys === "Darajaviy" ? "background:#0f766e;color:#fff;border:none;" : "background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;"}">Darajaviy</button>
+            <button type="button" class="adm-res-sys-btn" data-rsys="Milliy CEFR" style="flex:1;padding:8px 4px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;${resTableSys === "Milliy CEFR" ? "background:#0f766e;color:#fff;border:none;" : "background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;"}">Milliy CEFR</button>
+            <button type="button" class="adm-res-sys-btn" data-rsys="Attanal" style="flex:1;padding:8px 4px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;${resTableSys === "Attanal" ? "background:#0f766e;color:#fff;border:none;" : "background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;"}">Attanal</button>
+            <button type="button" class="adm-res-sys-btn" data-rsys="Darajaviy" style="flex:1;padding:8px 4px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;${resTableSys === "Darajaviy" ? "background:#0f766e;color:#fff;border:none;" : "background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1;"}">Darajaviy</button>
           </div>
 
-          <div style="overflow-x:auto;border:1px solid #cbd5e1;border-radius:10px;">
+          <div style="overflow-x:auto;border:1px solid #cbd5e1;border-radius:10px;max-width:100%;">
             <table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left;">
               <thead>
                 <tr style="background:#f1f5f9;color:#0f172a;border-bottom:1.5px solid #cbd5e1;">
@@ -2082,7 +2081,7 @@
                       <td style="padding:8px;font-weight:800;">${earned.label}</td>
                       <td style="padding:8px;">
                         <button type="button" class="del-student-row-btn" data-stulogin="${st.login}"
-                          style="border:none;background:#fee2e2;color:#dc2626;padding:4px 8px;border-radius:6px;font-weight:800;cursor:pointer;">🗑️</button>
+                          style="border:none;background:#fee2e2;color:#dc2626;padding:4px 9px;border-radius:6px;font-weight:800;cursor:pointer;">O‘chirish</button>
                       </td>
                     </tr>
                   `;
@@ -2095,16 +2094,16 @@
 
       modal.style.display = "block";
       modal.innerHTML = `
-        <div style="max-width:740px;margin:0 auto;background:#fff;border-radius:18px;padding:18px;box-sizing:border-box;">
+        <div style="max-width:740px;width:100%;margin:0 auto;background:#fff;border-radius:18px;padding:16px;box-sizing:border-box;overflow:hidden;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
-            <h2 style="margin:0;font-size:18.5px;font-weight:900;color:#0f172a;">⚙️ Admin Boshqaruv Paneli</h2>
+            <h2 style="margin:0;font-size:18px;font-weight:900;color:#0f172a;">⚙️ Admin Boshqaruv Paneli</h2>
             <button type="button" id="closeAdminBtn" style="border:none;background:#f1f5f9;padding:6px 12px;border-radius:8px;font-weight:800;cursor:pointer;">✕</button>
           </div>
 
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px;">
-            <button type="button" class="adm-main-tab" data-mtab="retake" style="padding:9px 6px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;${tabStyle("retake")}">🔄 Qayta imkon</button>
-            <button type="button" class="adm-main-tab" data-mtab="settings" style="padding:9px 6px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;${tabStyle("settings")}">⚙️ Sozlamalar</button>
-            <button type="button" class="adm-main-tab" data-mtab="results" style="padding:9px 6px;border-radius:10px;font-size:12.5px;font-weight:800;cursor:pointer;${tabStyle("results")}">📊 Natijalar</button>
+            <button type="button" class="adm-main-tab" data-mtab="retake" style="padding:9px 4px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;${tabStyle("retake")}">🔄 Qayta imkon</button>
+            <button type="button" class="adm-main-tab" data-mtab="settings" style="padding:9px 4px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;${tabStyle("settings")}">⚙️ Sozlamalar</button>
+            <button type="button" class="adm-main-tab" data-mtab="results" style="padding:9px 4px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;${tabStyle("results")}">📊 Natijalar</button>
           </div>
 
           ${tabContentHtml}
@@ -2260,20 +2259,25 @@
             return;
           }
           addAdmBtn.disabled = true;
-          const res = await apiCall({
-            action: "add_backup_admin",
-            login: sess.login,
-            password: sess.password,
-            adminLogin: l,
-            adminPassword: p
-          });
-          if (res && res.ok) {
-            sess.backupAdmins = res.backupAdmins || [];
-            setSession(sess);
-            alert("✅ Zaxira admin «Adminlar» sahifasiga qo‘shildi!");
-            renderPanel();
-          } else {
-            alert((res && res.error) || "Google Sheets Code.gs yangilanishi kerak.");
+          try {
+            const res = await apiCall({
+              action: "add_backup_admin",
+              login: sess.login,
+              password: sess.password,
+              adminLogin: l,
+              adminPassword: p
+            });
+            if (res && res.ok) {
+              sess.backupAdmins = res.backupAdmins || [];
+              setSession(sess);
+              alert("✅ Zaxira admin «Adminlar» sahifasiga qo‘shildi!");
+              renderPanel();
+            } else {
+              alert((res && res.error) || "Google Sheets Code.gs yangilanishi kerak.");
+              addAdmBtn.disabled = false;
+            }
+          } catch (err) {
+            alert("Ulanish xatosi: " + err.message);
             addAdmBtn.disabled = false;
           }
         };
@@ -2282,16 +2286,23 @@
       modal.querySelectorAll(".del-backup-adm-btn").forEach(b => {
         b.onclick = async () => {
           const targetAdm = b.dataset.admlogin;
-          const res = await apiCall({
-            action: "remove_backup_admin",
-            login: sess.login,
-            password: sess.password,
-            adminLogin: targetAdm
-          });
-          if (res && res.ok) {
-            sess.backupAdmins = res.backupAdmins || [];
-            setSession(sess);
-            renderPanel();
+          b.disabled = true;
+          try {
+            const res = await apiCall({
+              action: "remove_backup_admin",
+              login: sess.login,
+              password: sess.password,
+              adminLogin: targetAdm
+            });
+            if (res && res.ok) {
+              sess.backupAdmins = res.backupAdmins || [];
+              setSession(sess);
+              renderPanel();
+            } else {
+              b.disabled = false;
+            }
+          } catch (err) {
+            b.disabled = false;
           }
         };
       });
@@ -2310,21 +2321,28 @@
             return;
           }
           addStuBtn.disabled = true;
-          addStuBtn.textContent = "⏳...";
-          const res = await apiCall({
-            action: "add_student",
-            login: sess.login,
-            password: sess.password,
-            studentLogin: l,
-            studentPassword: p
-          });
-          if (res && res.ok) {
-            sess.allStudents = res.allStudents || {};
-            Object.assign(studentsBySys, sess.allStudents);
-            setSession(sess);
-            renderPanel();
-          } else {
-            alert((res && res.error) || "Xatolik yuz berdi.");
+          addStuBtn.textContent = "⏳ Qo‘shilmoqda...";
+          try {
+            const res = await apiCall({
+              action: "add_student",
+              login: sess.login,
+              password: sess.password,
+              studentLogin: l,
+              studentPassword: p
+            });
+            if (res && res.ok) {
+              sess.allStudents = res.allStudents || {};
+              Object.assign(studentsBySys, sess.allStudents);
+              setSession(sess);
+              alert(`✅ ${l.toUpperCase()} ro‘yxatga qo‘shildi!`);
+              renderPanel();
+            } else {
+              alert((res && res.error) || "Xatolik: Google Apps Script (Code.gs) ni New version qilib Deploy qiling.");
+              addStuBtn.disabled = false;
+              addStuBtn.textContent = "+ Qo‘shish";
+            }
+          } catch (err) {
+            alert("Ulanish xatosi: " + err.message);
             addStuBtn.disabled = false;
             addStuBtn.textContent = "+ Qo‘shish";
           }
@@ -2336,17 +2354,28 @@
           const targetStu = b.dataset.stulogin;
           if (!nativeConfirm(`${targetStu.toUpperCase()} ismli o‘quvchini barcha jadvallardan o‘chirmoqchimisiz?`)) return;
           b.disabled = true;
-          const res = await apiCall({
-            action: "remove_student",
-            login: sess.login,
-            password: sess.password,
-            studentLogin: targetStu
-          });
-          if (res && res.ok) {
-            sess.allStudents = res.allStudents || {};
-            Object.assign(studentsBySys, sess.allStudents);
-            setSession(sess);
-            renderPanel();
+          b.textContent = "...";
+          try {
+            const res = await apiCall({
+              action: "remove_student",
+              login: sess.login,
+              password: sess.password,
+              studentLogin: targetStu
+            });
+            if (res && res.ok) {
+              sess.allStudents = res.allStudents || {};
+              Object.assign(studentsBySys, sess.allStudents);
+              setSession(sess);
+              renderPanel();
+            } else {
+              alert((res && res.error) || "O‘chirishda xatolik: Code.gs ni New version qilib Deploy qiling.");
+              b.disabled = false;
+              b.textContent = "O‘chirish";
+            }
+          } catch (err) {
+            alert("Ulanish xatosi: " + err.message);
+            b.disabled = false;
+            b.textContent = "O‘chirish";
           }
         };
       });
