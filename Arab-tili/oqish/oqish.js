@@ -29,15 +29,37 @@
       durationMinutes: 30,
       maxScore: 100,
       thresholds: [
-        { minPercent: 80, level: "A'lo (80%+)" },
-        { minPercent: 60, level: "Yaxshi (60%+)" },
-        { minPercent: 0, level: "Qayta mashq qiling" }
+        { minPercent: 85, level: "Daraja C2" },
+        { minPercent: 72, level: "Daraja C1" },
+        { minPercent: 58, level: "Daraja B2" },
+        { minPercent: 44, level: "Daraja B1" },
+        { minPercent: 28, level: "Daraja A2" },
+        { minPercent: 0, level: "Daraja A1" }
       ]
     }
   };
 
-  var STORAGE_KEY = "arab_oqish_results_v1";
+  var STORAGE_PREFIX = "arab_oqish_results_v2_";
   var timerInterval = null;
+
+  function getUserStorageKey() {
+    try {
+      var sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      if (sess && sess.login) {
+        return STORAGE_PREFIX + String(sess.login).trim().toLowerCase();
+      }
+    } catch (e) {}
+    return STORAGE_PREFIX + "guest";
+  }
+
+  function hasActiveExamAttempt() {
+    try {
+      var att = JSON.parse(localStorage.getItem("arab_active_attempt_v20") || "null");
+      return !!(att && att.sectionKey === "oqish");
+    } catch (e) {
+      return false;
+    }
+  }
 
   function stripTashkil(text) {
     return (text || "").replace(/[\u064B-\u065F\u0670]/g, "");
@@ -51,10 +73,20 @@
     return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
   }
   function loadResults() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { return {}; }
+    try { return JSON.parse(localStorage.getItem(getUserStorageKey())) || {}; } catch (e) { return {}; }
   }
   function saveResults(obj) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+    localStorage.setItem(getUserStorageKey(), JSON.stringify(obj));
+  }
+
+  function formatCorrectAnswer(q, showTashkil) {
+    var ans = String(q.answer || "");
+    if (q.qType === "tfni") {
+      if (ans === "T") return fmt("صَحِيحٌ (To‘g‘ri)", showTashkil);
+      if (ans === "F") return fmt("خَطَأٌ (Noto‘g‘ri)", showTashkil);
+      if (ans === "NI") return fmt("لَا تُوجَدُ مَعْلُومَاتٌ (Ma’lumot yo‘q)", showTashkil);
+    }
+    return fmt(ans, showTashkil);
   }
 
   function findReadingData(sysMode, bookName, lessonName) {
@@ -88,19 +120,38 @@
     }
 
     var key = sysMode + "__" + bookName + "__" + lessonName;
-    var saved = loadResults()[key];
+    var allSaved = loadResults();
+    var saved = allSaved[key];
+
+    // Yangi faol imtihon boshlanganda avvalgi yakunlangan holatni tozalash
+    if (saved && saved.submitted && hasActiveExamAttempt()) {
+      delete allSaved[key];
+      saveResults(allSaved);
+      saved = null;
+    }
+
     var activePart = 0;
     var showTashkil = true;
     var fontSize = 1.24;
     var passageOpen = true;
     var userAnswers = (saved && saved.answers) ? saved.answers : {};
-    var isSubmitted = !!(saved && saved.answers);
+    var isSubmitted = Boolean(saved && saved.submitted && !hasActiveExamAttempt());
     var secondsLeft = (exam.durationMinutes || strategy.durationMinutes) * 60;
 
     var allQuestions = [];
     exam.parts.forEach(function (p) {
       (p.questions || []).forEach(function (q) { allQuestions.push(q); });
     });
+
+    function persistProgress(submittedFlag) {
+      var all = loadResults();
+      all[key] = {
+        answers: userAnswers,
+        submitted: !!submittedFlag,
+        date: Date.now()
+      };
+      saveResults(all);
+    }
 
     function startTimer() {
       if (isSubmitted || secondsLeft <= 0) return;
@@ -114,9 +165,7 @@
         if (secondsLeft <= 0) {
           clearInterval(timerInterval);
           isSubmitted = true;
-          var all = loadResults();
-          all[key] = { answers: userAnswers, date: Date.now() };
-          saveResults(all);
+          persistProgress(true);
           render();
         }
       }, 1000);
@@ -194,7 +243,7 @@
           inputHtml +
           (isSubmitted && (bad || q.explanation)
             ? '<div class="o-explain">' +
-              (bad ? "<div>❌ To‘g‘ri javob: <b>" + fmt(String(q.answer), showTashkil) + "</b></div>" : "") +
+              (bad ? "<div>❌ To‘g‘ri javob: <b>" + formatCorrectAnswer(q, showTashkil) + "</b></div>" : "") +
               (q.explanation ? "<div>📘 Izoh: " + q.explanation + "</div>" : "") +
               "</div>"
             : "") +
@@ -240,13 +289,25 @@
         b.onclick = function () { activePart = Number(b.dataset.pidx); render(); };
       });
       containerEl.querySelectorAll("input[type='radio']").forEach(function (r) {
-        r.onchange = function () { userAnswers[Number(r.name.replace("oq-", ""))] = r.value; render(); };
+        r.onchange = function () {
+          userAnswers[Number(r.name.replace("oq-", ""))] = r.value;
+          persistProgress(false);
+          render();
+        };
       });
       containerEl.querySelectorAll(".o-tfni-btn").forEach(function (b) {
-        b.onclick = function () { userAnswers[Number(b.dataset.qnum)] = b.dataset.val; render(); };
+        b.onclick = function () {
+          userAnswers[Number(b.dataset.qnum)] = b.dataset.val;
+          persistProgress(false);
+          render();
+        };
       });
       containerEl.querySelectorAll(".o-select").forEach(function (s) {
-        s.onchange = function () { userAnswers[Number(s.dataset.qnum)] = s.value; render(); };
+        s.onchange = function () {
+          userAnswers[Number(s.dataset.qnum)] = s.value;
+          persistProgress(false);
+          render();
+        };
       });
 
       var fin = document.getElementById("o-finish-btn");
@@ -254,9 +315,7 @@
         fin.onclick = function () {
           if (timerInterval) clearInterval(timerInterval);
           isSubmitted = true;
-          var all = loadResults();
-          all[key] = { answers: userAnswers, date: Date.now() };
-          saveResults(all);
+          persistProgress(true);
           render();
         };
       }
