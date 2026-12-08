@@ -1,7 +1,4 @@
 (function () {
-  // =========================================================================
-  // 1. MARKAZIY SOZLAMALAR (Barcha darslar uchun yagona boshqaruv bloki)
-  // =========================================================================
   const CONFIG = {
     scoring: {
       vocabTotalPoints: 10,
@@ -115,6 +112,7 @@
   }
 
   function saveExerciseScore(lessonKey, exId, points) {
+    if (isAdminUser()) return;
     const all = loadAllScores();
     if (!all[lessonKey]) all[lessonKey] = {};
     all[lessonKey][exId] = points;
@@ -168,6 +166,14 @@
       .replace(/[.,،؛؟!:\-]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function stripTashkil(text) {
+    return (text || "").replace(/[\u064B-\u065F\u0670]/g, "");
+  }
+
+  function formatText(text, showTashkil) {
+    return showTashkil ? (text || "") : stripTashkil(text || "");
   }
 
   function countMatchedWordsLCS(userWords, targetWords) {
@@ -255,9 +261,6 @@
     if (btn) btn.classList.add("active-speed");
   };
 
-  // =========================================================================
-  // 2. ASOSIY RENDER FUNKSIYASI
-  // =========================================================================
   window.renderTinglash = function (containerEl, bookName, lessonName) {
     const lesson = findLessonData(bookName, lessonName);
     if (!lesson) {
@@ -270,6 +273,7 @@
     const lessonKey = `${bookName.trim().toLowerCase()}__${lessonName.trim().toLowerCase()}`;
     const isAdmin = isAdminUser();
     const isExamMode = hasActiveExamAttempt() && !isAdmin;
+    const showTashkil = localStorage.getItem("arab_admin_harakat_enabled") !== "0";
 
     const sessionMarkerKey = "tinglash_exam_started_" + lessonKey;
     if (isExamMode) {
@@ -283,7 +287,7 @@
 
     const maxTotal = calcMaxTotal(exercises);
     const vMax = CONFIG.scoring.vocabTotalPoints;
-    let activeTab = "vocab";
+    let activeTab = isAdmin && exercises.length ? exercises[0].id : "vocab";
 
     let vocabStage = "list";
     let quizDir = "uz-ar";
@@ -404,16 +408,16 @@
               <span style="background:#dcfce7;color:#166534;padding:8px 14px;border-radius:10px;font-weight:800;font-size:13.5px;">
                 ✅ Lug‘at sinovi topshirildi (${scores["vocab_exam"]} / ${vMax} ball)
               </span>
-            ` : `
+            ` : (!isAdmin ? `
               <button type="button" class="t-check-btn" id="t-start-vocab-exam" ${vocabList.length < 2 ? "disabled" : ""}>
                 ${CONFIG.labels.startExamBtn} (${vMax} ball)
               </button>
-            `}
+            ` : "")}
           </div>
           <div class="t-vocab-grid">
             ${vocabList.map(v => `
               <div class="t-vocab-item">
-                <div class="t-vocab-ar" dir="rtl" lang="ar">${v.ar}</div>
+                <div class="t-vocab-ar" dir="rtl" lang="ar">${formatText(v.ar, showTashkil)}</div>
                 <div class="t-vocab-uz">${v.uz}</div>
               </div>
             `).join("")}
@@ -424,7 +428,7 @@
       if (vocabStage === "quiz") {
         const current = examState.questions[examState.qIndex];
         const isArQuestion = current.dir === "ar-uz";
-        const qText = isArQuestion ? current.item.ar : current.item.uz;
+        const qText = isArQuestion ? formatText(current.item.ar, showTashkil) : current.item.uz;
         const qPoints = examState.totalPairs > 0 ? roundScore(vMax * CONFIG.scoring.vocabQuizWeight) : vMax;
 
         return `
@@ -437,7 +441,7 @@
             <div class="t-quiz-options">
               ${current.options.map((opt, idx) => {
                 const isArOpt = !isArQuestion;
-                const optText = isArOpt ? opt.ar : opt.uz;
+                const optText = isArOpt ? formatText(opt.ar, showTashkil) : opt.uz;
                 return `<button type="button" class="t-quiz-opt ${isArOpt ? "is-ar" : ""}" ${isArOpt ? 'dir="rtl" lang="ar"' : ""} data-opt="${idx}">${optText}</button>`;
               }).join("")}
             </div>
@@ -465,14 +469,14 @@
               ${round.singulars.map(s => {
                 const isMatched = round.matchedIds.includes(s.id);
                 const isSelected = examState.selectedSingularId === s.id;
-                return `<button type="button" class="t-match-btn ${isMatched ? "matched" : ""} ${isSelected ? "selected" : ""}" dir="rtl" lang="ar" data-side="s" data-id="${s.id}" ${isMatched ? "disabled" : ""}>${s.text}</button>`;
+                return `<button type="button" class="t-match-btn ${isMatched ? "matched" : ""} ${isSelected ? "selected" : ""}" dir="rtl" lang="ar" data-side="s" data-id="${s.id}" ${isMatched ? "disabled" : ""}>${formatText(s.text, showTashkil)}</button>`;
               }).join("")}
             </div>
             <div class="t-match-col">
               <div class="t-match-col-title">الجَمْعُ (Ko‘plik)</div>
               ${round.plurals.map(p => {
                 const isMatched = round.matchedIds.includes(p.id);
-                return `<button type="button" class="t-match-btn ${isMatched ? "matched" : ""}" dir="rtl" lang="ar" data-side="p" data-id="${p.id}" ${isMatched ? "disabled" : ""}>${p.text}</button>`;
+                return `<button type="button" class="t-match-btn ${isMatched ? "matched" : ""}" dir="rtl" lang="ar" data-side="p" data-id="${p.id}" ${isMatched ? "disabled" : ""}>${formatText(p.text, showTashkil)}</button>`;
               }).join("")}
             </div>
           </div>
@@ -617,7 +621,7 @@
       const tabsHtml = `
         <button type="button" class="t-tab ${activeTab === "vocab" ? "active" : ""}" data-tab="vocab">
           <span>${CONFIG.labels.vocabTab}</span>
-          <span class="t-badge ${vScore !== undefined ? "done" : ""}" id="t-badge-vocab">${vScore !== undefined ? vScore : 0}/${vMax}</span>
+          ${!isAdmin ? `<span class="t-badge ${vScore !== undefined ? "done" : ""}" id="t-badge-vocab">${vScore !== undefined ? vScore : 0}/${vMax}</span>` : ""}
         </button>
         ${exercises.map((ex, i) => {
           const val = scores[ex.id];
@@ -625,7 +629,7 @@
           return `
             <button type="button" class="t-tab ${activeTab === ex.id ? "active" : ""}" data-tab="${ex.id}" ${isExamLocked ? "disabled" : ""}>
               <span>${i + 1}${CONFIG.labels.exerciseTabSuffix}</span>
-              <span class="t-badge ${val !== undefined ? "done" : ""}" id="t-badge-${ex.id}">${val !== undefined ? val : 0}/${exMax}</span>
+              ${!isAdmin ? `<span class="t-badge ${val !== undefined ? "done" : ""}" id="t-badge-${ex.id}">${val !== undefined ? val : 0}/${exMax}</span>` : ""}
             </button>
           `;
         }).join("")}
@@ -639,34 +643,46 @@
         const saved = scores[ex.id];
         const exMax = getExMaxPoints(ex);
         const isExDoneInExam = isExamMode && saved !== undefined;
+        const transcriptHtml = (isAdmin && ex.transcript)
+          ? `<div style="margin-bottom:12px;padding:12px;background:#f0fdf4;border:1px solid #86efac;border-radius:10px;color:#166534;">
+               <b>📜 Audio matni:</b>
+               <div dir="rtl" lang="ar" style="margin-top:6px;white-space:pre-wrap;">${formatText(ex.transcript, showTashkil)}</div>
+             </div>`
+          : "";
+
         bodyHtml = `
-          <div class="t-instruction" dir="rtl" lang="ar">${ex.instruction}</div>
+          <div class="t-instruction" dir="rtl" lang="ar">${formatText(ex.instruction, showTashkil)}</div>
           ${buildAudioBox(ex, isAdmin)}
+          ${transcriptHtml}
           <div id="t-ex-body">${renderExerciseBody(ex)}</div>
-          <div class="t-actions">
-            <button type="button" class="t-check-btn" id="t-check-btn" ${isExDoneInExam ? "disabled" : ""}>
-              ${CONFIG.labels.checkBtn} (${exMax} ball)
-            </button>
-            ${!isExamMode ? `<button type="button" class="t-reset-btn" id="t-reset-btn">${CONFIG.labels.resetBtn}</button>` : ""}
-            <span class="t-score" id="t-score">${saved !== undefined ? `Natija: ${saved} / ${exMax} ball` : ""}</span>
-          </div>
+          ${!isAdmin ? `
+            <div class="t-actions">
+              <button type="button" class="t-check-btn" id="t-check-btn" ${isExDoneInExam ? "disabled" : ""}>
+                ${CONFIG.labels.checkBtn} (${exMax} ball)
+              </button>
+              ${!isExamMode ? `<button type="button" class="t-reset-btn" id="t-reset-btn">${CONFIG.labels.resetBtn}</button>` : ""}
+              <span class="t-score" id="t-score">${saved !== undefined ? `Natija: ${saved} / ${exMax} ball` : ""}</span>
+            </div>
+          ` : ""}
         `;
       }
 
       containerEl.innerHTML = `
         <div class="tinglash-wrap">
           <div class="tinglash-header">
-            <div class="tinglash-title">${lesson.title}</div>
+            <div class="tinglash-title">${formatText(lesson.title, showTashkil)}</div>
           </div>
-          <div class="t-total-box">
-            <div class="t-total-top">
-              <span class="t-total-text" id="t-total-text">${CONFIG.labels.totalScorePrefix} ${total} / ${maxTotal} ball</span>
-              ${!isExamMode ? `<button type="button" class="t-clear-btn" id="t-clear-all">${CONFIG.labels.clearScoresBtn}</button>` : ""}
+          ${!isAdmin ? `
+            <div class="t-total-box">
+              <div class="t-total-top">
+                <span class="t-total-text" id="t-total-text">${CONFIG.labels.totalScorePrefix} ${total} / ${maxTotal} ball</span>
+                ${!isExamMode ? `<button type="button" class="t-clear-btn" id="t-clear-all">${CONFIG.labels.clearScoresBtn}</button>` : ""}
+              </div>
+              <div class="t-progress-bg">
+                <div class="t-progress-fill" id="t-progress-fill" style="width: ${pct}%"></div>
+              </div>
             </div>
-            <div class="t-progress-bg">
-              <div class="t-progress-fill" id="t-progress-fill" style="width: ${pct}%"></div>
-            </div>
-          </div>
+          ` : ""}
           <div class="tinglash-tabs">${tabsHtml}</div>
           <div class="t-card">${bodyHtml}</div>
         </div>
@@ -696,7 +712,9 @@
       } else {
         const ex = exercises.find(e => e.id === activeTab);
         initAudioForExercise(ex);
-        bindExerciseEvents(ex);
+        if (!isAdmin) {
+          bindExerciseEvents(ex);
+        }
       }
     }
 
@@ -751,69 +769,112 @@
 
     function renderExerciseBody(ex) {
       if (ex.type === "fill") {
-        return ex.items.map((item, i) => `
-          <div class="t-row" id="t-row-${i}" dir="rtl" lang="ar">
-            <div>
-              <b>${i + 1}.</b> ${item.before}
-              <input type="text" class="t-input" dir="rtl" lang="ar" data-idx="${i}" placeholder="...">
-              ${item.after}
+        return ex.items.map((item, i) => {
+          const bestAns = isAdmin
+            ? formatText((item.answers || []).find(a => /[\u064B-\u065F]/.test(a)) || (item.answers && item.answers[0]) || "", showTashkil)
+            : "";
+          return `
+            <div class="t-row ${isAdmin ? "correct" : ""}" id="t-row-${i}" dir="rtl" lang="ar">
+              <div>
+                <b>${i + 1}.</b> ${formatText(item.before, showTashkil)}
+                <input type="text" class="t-input" dir="rtl" lang="ar" data-idx="${i}" value="${bestAns}" ${isAdmin ? "disabled" : ""} placeholder="..."
+                  style="${isAdmin ? "background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:700;" : ""}">
+                ${formatText(item.after, showTashkil)}
+              </div>
+              <div class="t-correct-hint" dir="ltr" id="t-hint-${i}" style="${isAdmin ? "display:block;color:#166534;" : ""}">
+                ${isAdmin ? `✅ ${CONFIG.labels.correctAnswerLabel} <span class="t-ar-ans" dir="rtl" lang="ar">${bestAns}</span>` : ""}
+              </div>
             </div>
-            <div class="t-correct-hint" dir="ltr" id="t-hint-${i}"></div>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
+
       if (ex.type === "mcq") {
         const letters = ["A", "B", "C", "D"];
-        return ex.items.map((item, i) => `
-          <div class="t-row" id="t-row-${i}" dir="rtl" lang="ar">
-            <div><b>${i + 1})</b> ${item.q}</div>
-            <div class="t-options">
-              ${item.options.map((opt, j) => `
-                <label class="t-opt-label">
-                  <input type="radio" name="mcq-${i}" value="${j}">
-                  <span><b>${letters[j]})</b> ${opt}</span>
-                </label>
-              `).join("")}
+        return ex.items.map((item, i) => {
+          const correctText = `${letters[item.correct]}) ${formatText(item.options[item.correct], showTashkil)}`;
+          return `
+            <div class="t-row ${isAdmin ? "correct" : ""}" id="t-row-${i}" dir="rtl" lang="ar">
+              <div><b>${i + 1})</b> ${formatText(item.q, showTashkil)}</div>
+              <div class="t-options">
+                ${item.options.map((opt, j) => {
+                  const isRight = isAdmin && Number(item.correct) === j;
+                  return `
+                    <label class="t-opt-label" style="${isRight ? "background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:700;" : ""}">
+                      <input type="radio" name="mcq-${i}" value="${j}" ${isRight ? "checked" : ""} ${isAdmin ? "disabled" : ""}>
+                      <span><b>${letters[j]})</b> ${formatText(opt, showTashkil)}</span>
+                    </label>
+                  `;
+                }).join("")}
+              </div>
+              <div class="t-correct-hint" dir="ltr" id="t-hint-${i}" style="${isAdmin ? "display:block;color:#166534;" : ""}">
+                ${isAdmin ? `✅ ${CONFIG.labels.correctAnswerLabel} <span class="t-ar-ans" dir="rtl" lang="ar">${correctText}</span>` : ""}
+              </div>
             </div>
-            <div class="t-correct-hint" dir="ltr" id="t-hint-${i}"></div>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
+
       if (ex.type === "tf") {
-        return ex.items.map((item, i) => `
-          <div class="t-row" id="t-row-${i}" dir="rtl" lang="ar">
-            <div><b>${i + 1}.</b> ${item.statement}</div>
-            <div class="t-tf-btns" data-idx="${i}">
-              <button type="button" class="t-tf-btn" data-val="true">صَحِيحٌ (To‘g‘ri)</button>
-              <button type="button" class="t-tf-btn" data-val="false">خَطَأٌ (Noto‘g‘ri)</button>
+        return ex.items.map((item, i) => {
+          const rightBool = !!item.correct;
+          const rightLabel = rightBool ? "صَحِيحٌ (To‘g‘ri)" : "خَطَأٌ (Noto‘g‘ri)";
+          return `
+            <div class="t-row ${isAdmin ? "correct" : ""}" id="t-row-${i}" dir="rtl" lang="ar">
+              <div><b>${i + 1}.</b> ${formatText(item.statement, showTashkil)}</div>
+              <div class="t-tf-btns" data-idx="${i}">
+                <button type="button" class="t-tf-btn ${isAdmin && rightBool ? "selected" : ""}" data-val="true" ${isAdmin ? "disabled" : ""}
+                  style="${isAdmin && rightBool ? "background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:800;" : ""}">${formatText("صَحِيحٌ (To‘g‘ri)", showTashkil)}</button>
+                <button type="button" class="t-tf-btn ${isAdmin && !rightBool ? "selected" : ""}" data-val="false" ${isAdmin ? "disabled" : ""}
+                  style="${isAdmin && !rightBool ? "background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:800;" : ""}">${formatText("خَطَأٌ (Noto‘g‘ri)", showTashkil)}</button>
+              </div>
+              <div class="t-correct-hint" dir="ltr" id="t-hint-${i}" style="${isAdmin ? "display:block;color:#166534;" : ""}">
+                ${isAdmin ? `✅ ${CONFIG.labels.correctAnswerLabel} <span class="t-ar-ans" dir="rtl" lang="ar">${formatText(rightLabel, showTashkil)}</span>` : ""}
+              </div>
             </div>
-            <div class="t-correct-hint" dir="ltr" id="t-hint-${i}"></div>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
+
       if (ex.type === "wordbank") {
-        const bank = `<div class="t-wordbank" dir="rtl" lang="ar">${ex.words.map(w => `<span class="t-word-chip">${w}</span>`).join("")}</div>`;
-        const rows = ex.items.map((item, i) => `
-          <div class="t-row" id="t-row-${i}" dir="rtl" lang="ar">
-            <div>
-              <b>${i + 1}.</b> ${item.before}
-              <select class="t-select" dir="rtl" lang="ar" data-idx="${i}">
-                <option value="">-- tanlang --</option>
-                ${ex.words.map(w => `<option value="${w}">${w}</option>`).join("")}
-              </select>
-              ${item.after}
+        const bank = `<div class="t-wordbank" dir="rtl" lang="ar">${(ex.words || []).map(w => `<span class="t-word-chip">${formatText(w, showTashkil)}</span>`).join("")}</div>`;
+        const rows = ex.items.map((item, i) => {
+          const rightWord = String(item.correct || "");
+          return `
+            <div class="t-row ${isAdmin ? "correct" : ""}" id="t-row-${i}" dir="rtl" lang="ar">
+              <div>
+                <b>${i + 1}.</b> ${formatText(item.before, showTashkil)}
+                <select class="t-select" dir="rtl" lang="ar" data-idx="${i}" ${isAdmin ? "disabled" : ""}
+                  style="${isAdmin ? "background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:700;" : ""}">
+                  <option value="">-- tanlang --</option>
+                  ${(ex.words || []).map(w => {
+                    const isSel = isAdmin && (w === rightWord || normalizeArabic(w) === normalizeArabic(rightWord));
+                    return `<option value="${w}" ${isSel ? "selected" : ""}>${formatText(w, showTashkil)}</option>`;
+                  }).join("")}
+                </select>
+                ${formatText(item.after, showTashkil)}
+              </div>
+              <div class="t-correct-hint" dir="ltr" id="t-hint-${i}" style="${isAdmin ? "display:block;color:#166534;" : ""}">
+                ${isAdmin ? `✅ ${CONFIG.labels.correctAnswerLabel} <span class="t-ar-ans" dir="rtl" lang="ar">${formatText(rightWord, showTashkil)}</span>` : ""}
+              </div>
             </div>
-            <div class="t-correct-hint" dir="ltr" id="t-hint-${i}"></div>
-          </div>
-        `).join("");
+          `;
+        }).join("");
         return bank + rows;
       }
+
       if (ex.type === "dictation") {
+        const ansTxt = formatText(ex.hiddenAnswer || "", showTashkil);
         return `
-          <textarea class="t-textarea" dir="rtl" lang="ar" id="t-dictation-input" placeholder="${CONFIG.labels.dictationPlaceholder}"></textarea>
-          <div class="t-dictation-hint" dir="ltr" id="t-dictation-hint"></div>
+          <textarea class="t-textarea" dir="rtl" lang="ar" id="t-dictation-input" ${isAdmin ? "disabled" : ""}
+            placeholder="${CONFIG.labels.dictationPlaceholder}"
+            style="${isAdmin ? "background:#f0fdf4;border-color:#16a34a;color:#166534;font-weight:700;" : ""}">${isAdmin ? ansTxt : ""}</textarea>
+          <div class="t-dictation-hint" dir="ltr" id="t-dictation-hint" style="${isAdmin && ansTxt ? "display:block;color:#166534;" : ""}">
+            ${isAdmin && ansTxt ? `<div class="t-hint-label">✅ ${CONFIG.labels.dictationHintLabel}</div><div class="t-ar-ans" dir="rtl" lang="ar">${ansTxt}</div>` : ""}
+          </div>
         `;
       }
+
       return "";
     }
 
