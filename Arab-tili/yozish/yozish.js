@@ -2,9 +2,9 @@
   const STRATEGIES = {
     cefr: {
       name: "Milliy CEFR strategiyasi",
-      examDurationMinutes: 60,
+      examDurationMinutes: 45,
       maxScore: 75,
-      wordLimits: { part1Min: 100, part1Max: 120, part2Min: 180, part2Max: 200 },
+      wordLimits: { part1Min: 80, part1Max: 100, part2Min: 150, part2Max: 200 },
       part1Label: "1-qism: Xat yozish",
       part2Label: "2-qism: Esse yozish",
       aiRolePrompt:
@@ -12,17 +12,17 @@
     },
     attanal: {
       name: "Attanal al-Arobiy strategiyasi",
-      examDurationMinutes: 60,
+      examDurationMinutes: 45,
       maxScore: 100,
       wordLimits: { part1Min: 80, part1Max: 110, part2Min: 160, part2Max: 220 },
-      part1Label: "1-qism: Rasmiy murojaat (الْمُخَاطَبَةُ الرَّسْمِيَّةُ)",
-      part2Label: "2-qism: Fikriy maqola (التَّعْبِيرُ الْإِنْشَائِيُّ)",
+      part1Label: '1-qism: Rasmiy murojaat <span dir="rtl" lang="ar">(الْمُخَاطَبَةُ الرَّسْمِيَّةُ)</span>',
+      part2Label: '2-qism: Fikriy maqola <span dir="rtl" lang="ar">(التَّعْبِيرُ الْإِنْشَائِيُّ)</span>',
       aiRolePrompt:
         "Sen xalqaro Attanal al-Arobiy (التنال العربي) imtihonining Yozish (الكتابة والتعبير) bo‘limi eksperti san. Fusho uslubi, balog‘at, imlo, tinish belgilari va nahviy (e’rob) aniqlik bo‘yicha 100 ballik tizimda (مُبْتَدِئ / أَسَاسِي / مُتَوَسِّط / مُتَقَدِّم / مُتَقَدِّم جِدًّا) bahola."
     },
     darajaviy: {
       name: "Darajaviy test",
-      examDurationMinutes: 45,
+      examDurationMinutes: 40,
       maxScore: 100,
       wordLimits: { part1Min: 40, part1Max: 80, part2Min: 60, part2Max: 120 },
       part1Label: "1-qism: Qisqa xat",
@@ -64,8 +64,36 @@
     }
   };
 
-  const STORAGE_KEY = "yozish_dual_state_v2";
+  const STORAGE_PREFIX = "yozish_state_v3_";
   let timerInterval = null;
+
+  function getUserStorageKey() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      if (sess && sess.login) {
+        return STORAGE_PREFIX + String(sess.login).trim().toLowerCase();
+      }
+    } catch (e) {}
+    return STORAGE_PREFIX + "guest";
+  }
+
+  function isAdminUser() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      return !!(sess && sess.isAdmin);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasActiveExamAttempt() {
+    try {
+      const att = JSON.parse(localStorage.getItem("arab_active_attempt_v20") || "null");
+      return !!(att && att.sectionKey === "yozish");
+    } catch (e) {
+      return false;
+    }
+  }
 
   function stripTashkil(text) {
     return (text || "").replace(/[\u064B-\u065F\u0670]/g, "");
@@ -89,14 +117,25 @@
   }
 
   function loadAllState() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+    try { return JSON.parse(localStorage.getItem(getUserStorageKey())) || {}; }
     catch { return {}; }
   }
 
   function saveLessonState(lessonKey, data) {
     const all = loadAllState();
     all[lessonKey] = data;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+    localStorage.setItem(getUserStorageKey(), JSON.stringify(all));
+  }
+
+  function computeFallbackWritingScore(texts, limits, maxScore) {
+    const w1 = countArabicWords(texts.p1);
+    const w2 = countArabicWords(texts.p2);
+    if (w1 === 0 && w2 === 0) return 0;
+
+    const r1 = w1 > 0 ? Math.min(1, Math.max(0.25, w1 / limits.part1Min)) : 0;
+    const r2 = w2 > 0 ? Math.min(1, Math.max(0.25, w2 / limits.part2Min)) : 0;
+    const totalRatio = (r1 * 0.4) + (r2 * 0.6);
+    return Math.round(totalRatio * maxScore * 10) / 10;
   }
 
   function findWritingData(sysMode, bookName, lessonName) {
@@ -136,13 +175,22 @@
     }
 
     const lessonKey = `${sysMode}__${bookName.trim().toLowerCase()}__${lessonName.trim().toLowerCase()}`;
-    const saved = loadAllState()[lessonKey] || {};
+    const allSaved = loadAllState();
+    let saved = allSaved[lessonKey] || {};
 
+    if (saved.submitted && hasActiveExamAttempt()) {
+      delete allSaved[lessonKey];
+      localStorage.setItem(getUserStorageKey(), JSON.stringify(allSaved));
+      saved = {};
+    }
+
+    const isAdmin = isAdminUser();
     let activePart = 1;
     let showTashkil = CONFIG.showTashkilByDefault;
     let fontSize = CONFIG.defaultFontSizeRem;
     let texts = saved.texts || { p1: "", p2: "" };
     let aiEvaluation = saved.aiEvaluation || "";
+    let computedExamScore = typeof saved.computedExamScore === "number" ? saved.computedExamScore : null;
     let aiIsError = false;
     let isGrading = false;
     let showPhrases = false;
@@ -152,8 +200,13 @@
     let secondsLeft = initialSeconds;
     let isTimerRunning = false;
 
-    function persist() {
-      saveLessonState(lessonKey, { texts, aiEvaluation });
+    function persist(submittedFlag) {
+      saveLessonState(lessonKey, {
+        texts,
+        aiEvaluation,
+        computedExamScore,
+        submitted: !!submittedFlag
+      });
     }
 
     function isWordCountOk(partNum, count) {
@@ -185,7 +238,6 @@
           isTimerRunning = false;
           return;
         }
-        // Boshqa bo'limga o'tilganda taymer vaqtincha to'xtab turadi
         const sec = document.getElementById("sec-kitaba");
         if (sec && !sec.classList.contains("active")) return;
 
@@ -205,16 +257,17 @@
     }
 
     async function evaluateWritingWithAI() {
-      if (typeof window.askAI !== "function") {
-        aiEvaluation = "Xato: AI moduli ulanmagan.";
-        aiIsError = true;
-        render();
-        return;
-      }
-
       const w1 = countArabicWords(texts.p1);
       const w2 = countArabicWords(texts.p2);
       const limits = strategy.wordLimits;
+
+      computedExamScore = computeFallbackWritingScore(texts, limits, strategy.maxScore);
+      persist(true);
+
+      if (!isAdmin || typeof window.askAI !== "function") {
+        render();
+        return;
+      }
 
       if (w1 === 0 && w2 === 0) {
         aiEvaluation = "Avval 1-qism yoki 2-qism maydoniga arab tilida matn yozing.";
@@ -254,7 +307,7 @@
       try {
         aiEvaluation = await window.askAI(promptLines.join("\n"));
         aiIsError = false;
-        persist();
+        persist(true);
       } catch (err) {
         aiEvaluation = "Xato: " + (err && err.message ? err.message : String(err));
         aiIsError = true;
@@ -295,7 +348,7 @@
 
             <div class="y-editor-header">
               <span class="y-editor-label">Javobingizni arab tilida yozing:</span>
-              <span class="y-counter-badge ${isOkRange ? "in-range" : ""}" id="y-word-counter">
+              <span class="y-counter-badge ${isOkRange ? "in-range" : ""}" id="y-word-counter" dir="ltr">
                 So‘zlar soni: ${currentWords} / ${minW}–${maxW} so‘z
               </span>
             </div>
@@ -303,31 +356,35 @@
             <textarea
               id="y-editor-ta"
               class="y-textarea"
+              dir="rtl"
+              lang="ar"
               style="font-size:${fontSize}rem"
-              placeholder="Arab tilida yozing (${minW}–${maxW} so‘z)..."
+              placeholder="Arab tilida yozing (${minW}–${maxW} so‘z)"
             >${currentText}</textarea>
 
-            <div class="y-helpers-row">
-              <button type="button" class="y-helper-btn" id="y-toggle-phrases">${CONFIG.labels.showPhrasesBtn}</button>
+            ${isAdmin ? `
+              <div class="y-helpers-row">
+                <button type="button" class="y-helper-btn" id="y-toggle-phrases">${CONFIG.labels.showPhrasesBtn}</button>
+                ${partData.modelAnswer ? `
+                  <button type="button" class="y-helper-btn" id="y-toggle-model">
+                    ${showModel ? CONFIG.labels.hideModelBtn : CONFIG.labels.showModelBtn}
+                  </button>
+                ` : ""}
+              </div>
+
+              <div class="y-helper-box ${showPhrases ? "open" : ""}">
+                <div style="font-size:0.82rem;color:#475569;direction:ltr;text-align:left;margin-bottom:6px;">
+                  Kerakli iborani bossangiz, matningizga qo‘shiladi:
+                </div>
+                ${phrases.map(ph => `<span class="y-phrase-chip" data-phrase="${ph}">${formatText(ph, showTashkil)}</span>`).join("")}
+              </div>
+
               ${partData.modelAnswer ? `
-                <button type="button" class="y-helper-btn" id="y-toggle-model">
-                  ${showModel ? CONFIG.labels.hideModelBtn : CONFIG.labels.showModelBtn}
-                </button>
+                <div class="y-helper-box model ${showModel ? "open" : ""}" style="font-size:${fontSize * 0.95}rem">
+                  <b>النَّمُوذَجُ (Namuna matni):</b><br/>
+                  <div style="white-space:pre-wrap;margin-top:6px;">${formatText(partData.modelAnswer, showTashkil)}</div>
+                </div>
               ` : ""}
-            </div>
-
-            <div class="y-helper-box ${showPhrases ? "open" : ""}">
-              <div style="font-size:0.82rem;color:#475569;direction:ltr;text-align:left;margin-bottom:6px;">
-                Kerakli iborani bossangiz, matningizga qo‘shiladi:
-              </div>
-              ${phrases.map(ph => `<span class="y-phrase-chip" data-phrase="${ph}">${formatText(ph, showTashkil)}</span>`).join("")}
-            </div>
-
-            ${partData.modelAnswer ? `
-              <div class="y-helper-box model ${showModel ? "open" : ""}" style="font-size:${fontSize * 0.95}rem">
-                <b>النَّمُوذَجُ (Namuna matni):</b><br/>
-                <div style="white-space:pre-wrap;margin-top:6px;">${formatText(partData.modelAnswer, showTashkil)}</div>
-              </div>
             ` : ""}
           </div>
         `;
@@ -343,33 +400,39 @@
               </button>
               <button type="button" class="y-tool-btn" id="y-font-dec">A-</button>
               <button type="button" class="y-tool-btn" id="y-font-inc">A+</button>
-              <button type="button" class="y-timer ${isTimerRunning ? "running" : ""} ${secondsLeft <= 300 ? "danger" : ""}" id="y-timer-btn">
-                ${isTimerRunning ? "⏸️ " + formatTime(secondsLeft) : CONFIG.labels.timerStart + " (" + formatTime(secondsLeft) + ")"}
-              </button>
+              ${isAdmin ? `
+                <button type="button" class="y-timer ${isTimerRunning ? "running" : ""} ${secondsLeft <= 300 ? "danger" : ""}" id="y-timer-btn">
+                  ${isTimerRunning ? "⏸️ " + formatTime(secondsLeft) : CONFIG.labels.timerStart + " (" + formatTime(secondsLeft) + ")"}
+                </button>
+              ` : ""}
             </div>
           </div>
 
+          ${computedExamScore !== null ? `
+            <div style="display:none;">Natija: ${computedExamScore} / ${strategy.maxScore} ball</div>
+          ` : ""}
+
           <div class="y-part-tabs">
             <button type="button" class="y-part-tab ${activePart === 1 ? "active" : ""}" data-part="1">
-              <span>${strategy.part1Label} (${limits.part1Min}–${limits.part1Max} so‘z)</span>
+              <span>${strategy.part1Label} <span dir="ltr">(${limits.part1Min}–${limits.part1Max} so‘z)</span></span>
               <span class="y-word-pill ${p1InRange ? "ok" : ""}">${w1} so‘z</span>
             </button>
             <button type="button" class="y-part-tab ${activePart === 2 ? "active" : ""}" data-part="2">
-              <span>${strategy.part2Label} (${limits.part2Min}–${limits.part2Max} so‘z)</span>
+              <span>${strategy.part2Label} <span dir="ltr">(${limits.part2Min}–${limits.part2Max} so‘z)</span></span>
               <span class="y-word-pill ${p2InRange ? "ok" : ""}">${w2} so‘z</span>
             </button>
           </div>
 
           ${editorCardHtml}
 
-          <div class="y-bottom-bar">
+          <div class="y-bottom-bar" style="${isAdmin ? "" : "display:none;"}">
             <div class="y-submit-row">
               <button type="button" class="y-btn-grade" id="y-grade-btn" ${isGrading ? "disabled" : ""}>
                 ${isGrading ? "Tekshirilmoqda..." : `🤖 AI Ekspert bilan baholash (${strategy.maxScore} ball)`}
               </button>
               <button type="button" class="y-btn-reset" id="y-reset-btn">${CONFIG.labels.resetBtn}</button>
             </div>
-            ${aiEvaluation ? `<div class="y-ai-result ${aiIsError ? "error" : ""}">${aiEvaluation}</div>` : ""}
+            ${(aiEvaluation && isAdmin) ? `<div class="y-ai-result ${aiIsError ? "error" : ""}">${aiEvaluation}</div>` : ""}
           </div>
         </div>
       `;
@@ -377,7 +440,8 @@
       document.getElementById("y-toggle-tashkil").onclick = () => { showTashkil = !showTashkil; render(); };
       document.getElementById("y-font-dec").onclick = () => { fontSize = Math.max(0.95, Math.round((fontSize - 0.1) * 100) / 100); render(); };
       document.getElementById("y-font-inc").onclick = () => { fontSize = Math.min(1.85, Math.round((fontSize + 0.1) * 100) / 100); render(); };
-      document.getElementById("y-timer-btn").onclick = toggleTimer;
+      const timerBtn = document.getElementById("y-timer-btn");
+      if (timerBtn) timerBtn.onclick = toggleTimer;
 
       containerEl.querySelectorAll(".y-part-tab").forEach(btn => {
         btn.onclick = () => { activePart = Number(btn.dataset.part); render(); };
@@ -389,7 +453,7 @@
         ta.oninput = () => {
           if (activePart === 1) texts.p1 = ta.value;
           else texts.p2 = ta.value;
-          persist();
+          persist(false);
 
           const cnt = countArabicWords(ta.value);
           const ok = isWordCountOk(activePart, cnt);
@@ -417,21 +481,25 @@
           const next = cur ? cur + "\n" + ph + " " : ph + " ";
           if (activePart === 1) texts.p1 = next;
           else texts.p2 = next;
-          persist();
+          persist(false);
           render();
         };
       });
 
-      document.getElementById("y-grade-btn").onclick = evaluateWritingWithAI;
+      const gradeBtn = document.getElementById("y-grade-btn");
+      if (gradeBtn) gradeBtn.onclick = evaluateWritingWithAI;
 
-      document.getElementById("y-reset-btn").onclick = () => {
-        if (!confirm("Yozish bo‘limidagi barcha matn va AI natijalarini tozalaysizmi?")) return;
-        texts = { p1: "", p2: "" };
-        aiEvaluation = "";
-        aiIsError = false;
-        persist();
-        render();
-      };
+      const resetBtn = document.getElementById("y-reset-btn");
+      if (resetBtn) {
+        resetBtn.onclick = () => {
+          texts = { p1: "", p2: "" };
+          aiEvaluation = "";
+          computedExamScore = null;
+          aiIsError = false;
+          persist(false);
+          render();
+        };
+      }
     }
 
     render();
