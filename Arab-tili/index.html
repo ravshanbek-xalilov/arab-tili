@@ -39,18 +39,26 @@
     }
 
     main {
-      max-width: 920px;
+      max-width: 960px;
       margin: 0 auto;
-      padding: 14px 12px 40px;
+      padding: 12px 12px 48px;
       width: 100%;
+    }
+
+    @media (min-width: 640px) {
+      main { padding: 18px 22px 56px; }
+    }
+    @media (min-width: 960px) {
+      main { padding: 24px 28px 64px; }
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 16px;
       margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
     }
 
     .field-label {
@@ -62,18 +70,18 @@
     }
     .field-input {
       width: 100%;
-      padding: 9px 11px;
+      padding: 10px 12px;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border-radius: 10px;
       font-size: 14px;
       background: #ffffff;
       color: var(--text);
       font-family: inherit;
     }
     .btn-primary, .btn-secondary, .btn-danger, .btn-ghost {
-      padding: 9px 16px;
-      border-radius: 8px;
-      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 700;
       cursor: pointer;
       font-size: 14px;
     }
@@ -90,6 +98,7 @@
       display: flex !important;
       flex-direction: column !important;
       gap: 9px !important;
+      width: 100% !important;
     }
     #activeExamTopBar > div:first-child {
       width: 100% !important;
@@ -97,12 +106,12 @@
     }
     #activeExamTopBar > div:first-child > div:first-child {
       text-transform: uppercase !important;
-      font-size: 21px !important;
+      font-size: 20px !important;
       font-weight: 900 !important;
       letter-spacing: 0.6px !important;
     }
     #activeExamTopBar > div:first-child > div[lang="ar"] {
-      font-size: 23px !important;
+      font-size: 22px !important;
       font-weight: 800 !important;
     }
     #activeExamTopBar > div:last-child {
@@ -112,6 +121,42 @@
       justify-content: space-between !important;
       width: 100% !important;
       gap: 8px !important;
+    }
+
+    /* Ichki test kartochkalari va tugmalari telefonda qirqilmasligi uchun */
+    .section-view button {
+      height: auto !important;
+      min-height: 40px;
+      line-height: 1.38 !important;
+      white-space: normal !important;
+      word-break: break-word;
+    }
+    .section-view select,
+    .section-view textarea,
+    .section-view input[type="text"] {
+      max-width: 100% !important;
+      border-radius: 10px;
+    }
+    .section-view audio {
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+
+    /* Qismlar (1-qism, 2-qism...) tugmalarini bir tekis panjaraga solish */
+    .section-view [class*="part-tabs"],
+    .section-view [class*="parts-bar"],
+    .section-view [class*="tab-row"] {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)) !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    .section-view [class*="part-tabs"] button,
+    .section-view [class*="parts-bar"] button,
+    .section-view [class*="tab-row"] button {
+      width: 100% !important;
+      justify-content: space-between !important;
+      margin: 0 !important;
     }
   </style>
 </head>
@@ -213,9 +258,9 @@
     <button type="button" id="manageConfirmBtn"></button>
   </div>
 
-  <script src="modules/ai.js?v=1"></script>
-  <script src="app.js?v=1"></script>
-  <script src="modules/student_auth.js?v=1"></script>
+  <script src="modules/ai.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+  <script src="modules/student_auth.js?v=2"></script>
   <script>
   (function () {
     function syncGroqKey() {
