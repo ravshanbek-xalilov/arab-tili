@@ -1226,7 +1226,7 @@
       return;
     }
 
-    const st = sess.systems[activeSys] || { completed: [] };
+    const st = sess.systems[activeSys] || { completed: [], total: 0, level: "A1" };
     const sections = SYSTEM_SECTIONS[activeSys] || [];
     const headerTitle = getSystemDisplayName(activeSys).toUpperCase();
     const isLevelLocked = Boolean(lockedDarajaLvl);
@@ -1238,14 +1238,16 @@
     hub.innerHTML = `
       <div style="max-width:720px;margin:0 auto;width:100%;box-sizing:border-box;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px;">
-          <button type="button" id="backToSystemsBtn"
-            style="background:#fff;border:1.5px solid #cbd5e1;padding:8px 12px;border-radius:10px;font-size:13.5px;font-weight:800;cursor:pointer;">
-            ← Tizimlarga qaytish
-          </button>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;">
+            <button type="button" id="backToSystemsBtn"
+              style="background:#fff;border:1.5px solid #cbd5e1;padding:8px 11px;border-radius:10px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;">
+              ← Tizimlarga qaytish
+            </button>
 
-          <span style="background:#facc15;color:#0f172a;padding:7px 12px;border-radius:18px;font-weight:900;font-size:13.5px;">
-            ${st.level} (${st.total} ball)
-          </span>
+            <span style="background:#facc15;color:#0f172a;padding:7px 11px;border-radius:18px;font-weight:900;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:54%;text-align:center;">
+              ${st.level} (${st.total} ball)
+            </span>
+          </div>
 
           <div style="width:100%;background:${headerBadgeBg};color:#fff;padding:10px 16px;border-radius:13px;font-size:17px;font-weight:900;text-align:center;letter-spacing:0.6px;box-shadow:0 4px 12px rgba(15,118,110,0.22);border:1.5px solid rgba(255,255,255,0.3);box-sizing:border-box;">
             ${headerTitle}
@@ -1254,13 +1256,15 @@
 
         ${activeSys === "Darajaviy" ? `
           <div style="background:#fff;border-radius:16px;padding:14px;border:1.5px solid #cbd5e1;margin-bottom:16px;box-sizing:border-box;">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px;">
-              <span style="font-size:14.5px;font-weight:900;color:#0f172a;">🎯 Darajangizni tanlang:</span>
-              ${isLevelLocked ? `<span style="font-size:12px;font-weight:800;color:#0f766e;background:#f0fdfa;padding:3px 9px;border-radius:8px;border:1px solid #99f6e4;">🔒 ${lockedDarajaLvl} tanlandi</span>` : ""}
+            <div style="margin-bottom:12px;">
+              ${isLevelLocked
+                ? `<span style="display:inline-block;font-size:14.5px;font-weight:900;color:#0f766e;background:#f0fdfa;padding:5px 12px;border-radius:10px;border:1.5px solid #99f6e4;">🔒 ${darajaLvl} daraja tanlandi</span>`
+                : `<span style="font-size:15px;font-weight:900;color:#0f172a;">🎯 Darajangizni tanlang:</span>`
+              }
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;">
               ${["A1", "A2", "B1", "B2", "C1", "C2"].map(lvl => {
-                const isSelected = (darajaLvl === lvl);
+                const isSelected = isLevelLocked && (darajaLvl === lvl);
                 const disabledAttr = (isLevelLocked && !isSelected) ? "disabled" : "";
                 return `
                   <button type="button" class="hub-lvl-btn" data-lvl="${lvl}" ${disabledAttr}
