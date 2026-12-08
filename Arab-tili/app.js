@@ -46,6 +46,7 @@
         tinglash: { "Bosqichli arab tili tinglash": ['1-dars'] },
         gapirish: { "Darajaviy Gapirish (A1)": ['1-dars'] },
         kitaba: { "Darajaviy Yozish (A1)": ['1-dars'] },
+        grammatika: { "Darajaviy Grammatika (A1)": ['1-dars'] },
         lugat: { "Darajaviy Lug‘at (A1)": ['1-dars'] }
       },
       A2: {
@@ -53,6 +54,7 @@
         tinglash: { "Bosqichli arab tili tinglash (A2)": ['1-dars'] },
         gapirish: { "Darajaviy Gapirish (A2)": ['1-dars'] },
         kitaba: { "Darajaviy Yozish (A2)": ['1-dars'] },
+        grammatika: { "Darajaviy Grammatika (A2)": ['1-dars'] },
         lugat: { "Darajaviy Lug‘at (A2)": ['1-dars'] }
       },
       B1: {
@@ -60,6 +62,7 @@
         tinglash: { "Bosqichli arab tili tinglash (B1)": ['1-dars'] },
         gapirish: { "Darajaviy Gapirish (B1)": ['1-dars'] },
         kitaba: { "Darajaviy Yozish (B1)": ['1-dars'] },
+        grammatika: { "Darajaviy Grammatika (B1)": ['1-dars'] },
         lugat: { "Darajaviy Lug‘at (B1)": ['1-dars'] }
       },
       B2: {
@@ -67,7 +70,24 @@
         tinglash: { "Bosqichli arab tili tinglash (B2)": ['1-dars'] },
         gapirish: { "Darajaviy Gapirish (B2)": ['1-dars'] },
         kitaba: { "Darajaviy Yozish (B2)": ['1-dars'] },
+        grammatika: { "Darajaviy Grammatika (B2)": ['1-dars'] },
         lugat: { "Darajaviy Lug‘at (B2)": ['1-dars'] }
+      },
+      C1: {
+        tarjima: { "Darajaviy O‘qish (C1)": ['1-dars'] },
+        tinglash: { "Bosqichli arab tili tinglash (C1)": ['1-dars'] },
+        gapirish: { "Darajaviy Gapirish (C1)": ['1-dars'] },
+        kitaba: { "Darajaviy Yozish (C1)": ['1-dars'] },
+        grammatika: { "Darajaviy Grammatika (C1)": ['1-dars'] },
+        lugat: { "Darajaviy Lug‘at (C1)": ['1-dars'] }
+      },
+      C2: {
+        tarjima: { "Darajaviy O‘qish (C2)": ['1-dars'] },
+        tinglash: { "Bosqichli arab tili tinglash (C2)": ['1-dars'] },
+        gapirish: { "Darajaviy Gapirish (C2)": ['1-dars'] },
+        kitaba: { "Darajaviy Yozish (C2)": ['1-dars'] },
+        grammatika: { "Darajaviy Grammatika (C2)": ['1-dars'] },
+        lugat: { "Darajaviy Lug‘at (C2)": ['1-dars'] }
       }
     }
   };
@@ -75,32 +95,32 @@
   // Har bir bo'lim uchun kerak bo'lganda yuklanadigan fayllar ro'yxati
   var MODULE_BUNDLES = {
     tarjima: {
-      css: 'oqish/oqish.css?v=5',
-      scripts: ['oqish/lessons/1-dars/data.js?v=5', 'oqish/oqish.js?v=5']
+      css: 'oqish/oqish.css?v=6',
+      scripts: ['oqish/lessons/1-dars/data.js?v=6', 'oqish/oqish.js?v=6']
     },
     tinglash_exam: {
-      css: 'tinglash_imtihon/tinglash_imtihon.css?v=5',
-      scripts: ['tinglash_imtihon/lessons/1-dars/data.js?v=5', 'tinglash_imtihon/tinglash_imtihon.js?v=5']
+      css: 'tinglash_imtihon/tinglash_imtihon.css?v=6',
+      scripts: ['tinglash_imtihon/lessons/1-dars/data.js?v=6', 'tinglash_imtihon/tinglash_imtihon.js?v=6']
     },
     tinglash_daraja: {
-      css: 'tinglash/tinglash.css?v=5',
-      scripts: ['tinglash/lessons/1-dars/data.js?v=5', 'tinglash/tinglash.js?v=5']
+      css: 'tinglash/tinglash.css?v=6',
+      scripts: ['tinglash/lessons/1-dars/data.js?v=6', 'tinglash/tinglash.js?v=6']
     },
     gapirish: {
-      css: 'gapirish/gapirish.css?v=5',
-      scripts: ['gapirish/lessons/1-dars/data.js?v=5', 'gapirish/gapirish.js?v=5']
+      css: 'gapirish/gapirish.css?v=6',
+      scripts: ['gapirish/lessons/1-dars/data.js?v=6', 'gapirish/gapirish.js?v=6']
     },
     kitaba: {
-      css: 'yozish/yozish.css?v=5',
-      scripts: ['yozish/lessons/1-dars/data.js?v=5', 'yozish/yozish.js?v=5']
+      css: 'yozish/yozish.css?v=6',
+      scripts: ['yozish/lessons/1-dars/data.js?v=6', 'yozish/yozish.js?v=6']
     },
     grammatika: {
-      css: 'grammatika/grammatika.css?v=5',
-      scripts: ['grammatika/lessons/1-dars/data.js?v=5', 'grammatika/grammatika.js?v=5']
+      css: 'grammatika/grammatika.css?v=6',
+      scripts: ['grammatika/lessons/1-dars/data.js?v=6', 'grammatika/grammatika.js?v=6']
     },
     lugat: {
-      css: 'lugat/lugat.css?v=5',
-      scripts: ['lugat/lessons/1-dars/data.js?v=5', 'lugat/lugat.js?v=5']
+      css: 'lugat/lugat.css?v=6',
+      scripts: ['lugat/lessons/1-dars/data.js?v=6', 'lugat/lugat.js?v=6']
     }
   };
 
@@ -178,6 +198,15 @@
     }
   }
 
+  function detectDarajaLevel(bookName) {
+    if (/\bC2\b/i.test(bookName)) return 'C2';
+    if (/\bC1\b/i.test(bookName)) return 'C1';
+    if (/\bB2\b/i.test(bookName)) return 'B2';
+    if (/\bB1\b/i.test(bookName)) return 'B1';
+    if (/\bA2\b/i.test(bookName)) return 'A2';
+    return 'A1';
+  }
+
   function mergeExternalDataBooks(store) {
     var examSources = {
       tarjima: window.OQISH_LESSONS,
@@ -190,15 +219,24 @@
     Object.keys(examSources).forEach(function (sec) {
       var dataObj = examSources[sec];
       if (!dataObj || typeof dataObj !== 'object') return;
+
+      if (dataObj.darajaviy && typeof dataObj.darajaviy === 'object') {
+        Object.keys(dataObj.darajaviy).forEach(function (lvlKey) {
+          var normLvl = detectDarajaLevel(lvlKey);
+          var lvlBooks = dataObj.darajaviy[lvlKey] || {};
+          Object.keys(lvlBooks).forEach(function (bName) {
+            var lKeys = Object.keys(lvlBooks[bName] || {});
+            if (lKeys.length) mergeLessons(store.darajaviy[normLvl][sec], bName, lKeys);
+          });
+        });
+      }
+
       Object.keys(dataObj).forEach(function (bookName) {
         if (bookName === 'cefr' || bookName === 'attanal' || bookName === 'darajaviy') return;
         var lessonKeys = Object.keys(dataObj[bookName] || {});
         if (!lessonKeys.length) return;
         if (/darajaviy/i.test(bookName)) {
-          var lvl = 'A1';
-          if (/\bA2\b/i.test(bookName)) lvl = 'A2';
-          else if (/\bB1\b/i.test(bookName)) lvl = 'B1';
-          else if (/\bB2\b/i.test(bookName)) lvl = 'B2';
+          var lvl = detectDarajaLevel(bookName);
           mergeLessons(store.darajaviy[lvl][sec], bookName, lessonKeys);
           return;
         }
@@ -224,10 +262,7 @@
       Object.keys(window.TINGLASH_LESSONS).forEach(function (bookName) {
         var lKeys = Object.keys(window.TINGLASH_LESSONS[bookName] || {});
         if (!lKeys.length) return;
-        var lvl = 'A1';
-        if (/\bA2\b/i.test(bookName)) lvl = 'A2';
-        else if (/\bB1\b/i.test(bookName)) lvl = 'B1';
-        else if (/\bB2\b/i.test(bookName)) lvl = 'B2';
+        var lvl = detectDarajaLevel(bookName);
         mergeLessons(store.darajaviy[lvl].tinglash, bookName, lKeys);
       });
     }
@@ -235,16 +270,25 @@
 
   var allBooksStore = null;
   try {
-    allBooksStore = JSON.parse(localStorage.getItem('arab_triple_sys_books_v2') || 'null');
+    allBooksStore = JSON.parse(localStorage.getItem('arab_triple_sys_books_v3') || 'null');
   } catch (e) {}
 
-  if (!allBooksStore || !allBooksStore.cefr || !allBooksStore.attanal || !allBooksStore.darajaviy || !allBooksStore.darajaviy.A1.tarjima) {
+  if (!allBooksStore || !allBooksStore.cefr || !allBooksStore.attanal || !allBooksStore.darajaviy || !allBooksStore.darajaviy.C2) {
     allBooksStore = JSON.parse(JSON.stringify(DEFAULT_SYSTEM_BOOKS));
   }
 
+  ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].forEach(function (lvl) {
+    if (!allBooksStore.darajaviy[lvl]) {
+      allBooksStore.darajaviy[lvl] = JSON.parse(JSON.stringify(DEFAULT_SYSTEM_BOOKS.darajaviy[lvl]));
+    }
+    if (!allBooksStore.darajaviy[lvl].grammatika) {
+      allBooksStore.darajaviy[lvl].grammatika = JSON.parse(JSON.stringify(DEFAULT_SYSTEM_BOOKS.darajaviy[lvl].grammatika));
+    }
+  });
+
   var activeSelection = { cefr: {}, attanal: {}, darajaviy: {} };
   try {
-    var parsedSel = JSON.parse(localStorage.getItem('arab_triple_sys_active_v2') || 'null');
+    var parsedSel = JSON.parse(localStorage.getItem('arab_triple_sys_active_v3') || 'null');
     if (parsedSel && parsedSel.cefr && parsedSel.attanal && parsedSel.darajaviy) {
       activeSelection = parsedSel;
     }
@@ -330,7 +374,6 @@
 
     var activeBox = getActiveBox();
 
-    // Agar bo'lim hali yuklanmagan bo'lsa, avval uning fayllarini yuklab olamiz
     if (!loadedBundles[bundleKey]) {
       var reqTab = currentTab;
       var reqSys = currentSys;
@@ -339,7 +382,7 @@
       }
       ensureBundleLoaded(bundleKey).then(function () {
         mergeExternalDataBooks(allBooksStore);
-        localStorage.setItem('arab_triple_sys_books_v2', JSON.stringify(allBooksStore));
+        localStorage.setItem('arab_triple_sys_books_v3', JSON.stringify(allBooksStore));
         if (currentTab === reqTab && currentSys === reqSys) {
           syncSidebarSelectorsForTab(currentTab);
         }
@@ -361,7 +404,7 @@
         else showModuleError(activeBox, 'oqish/oqish.js');
       } else if (currentTab === 'tinglash') {
         if (currentSys === 'darajaviy') {
-          if (typeof window.renderTinglash === 'function') window.renderTinglash(activeBox, b, l);
+          if (typeof window.renderTinglash === 'function') window.renderTinglash(activeBox, b, l, opts);
           else showModuleError(activeBox, 'tinglash/tinglash.js');
         } else {
           if (typeof window.renderExamTinglash === 'function') window.renderExamTinglash(activeBox, b, l, opts);
@@ -392,8 +435,8 @@
       book: bookSel.value,
       lesson: lessonSel.value
     };
-    localStorage.setItem('arab_triple_sys_books_v2', JSON.stringify(allBooksStore));
-    localStorage.setItem('arab_triple_sys_active_v2', JSON.stringify(activeSelection));
+    localStorage.setItem('arab_triple_sys_books_v3', JSON.stringify(allBooksStore));
+    localStorage.setItem('arab_triple_sys_active_v3', JSON.stringify(activeSelection));
 
     var bLbl = document.getElementById('selectedBookLabel');
     var lLbl = document.getElementById('selectedLessonLabel');
@@ -457,7 +500,6 @@
   });
   lessonSel.addEventListener('change', saveSectionState);
 
-  // --- Darajaviy test A1-B2 tugmalari ---
   function setDarajaLevel(lvl) {
     currentDarajaLevel = lvl;
     localStorage.setItem('arab_daraja_lvl', lvl);
@@ -473,19 +515,18 @@
     });
   });
 
-  // --- 3 ta tizim (Milliy CEFR / Attanal / Darajaviy) almashinuvi ---
   function applySystemFilter(sys, isUserClick) {
     currentSys = sys;
     localStorage.setItem('arab_active_sys', sys);
     window.CURRENT_EXAM_SYSTEM = (sys === 'attanal') ? 'Attanal' : (sys === 'darajaviy' ? 'Darajaviy' : 'Milliy CEFR');
-    
+
     document.querySelectorAll('.sys-btn').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-sys') === sys);
     });
 
     var vocabTitle = document.getElementById('navVocabTitle');
     if (vocabTitle) {
-      vocabTitle.textContent = (sys === 'attanal') ? '6. Lug‘atlar' : '5. Lug‘atlar';
+      vocabTitle.textContent = (sys === 'attanal' || sys === 'darajaviy') ? '6. Lug‘atlar' : '5. Lug‘atlar';
     }
 
     document.querySelectorAll('.nav-item').forEach(function (item) {
@@ -495,12 +536,13 @@
     });
 
     if (sys === 'darajaviy') {
+      currentDarajaLevel = localStorage.getItem('arab_daraja_lvl') || currentDarajaLevel || 'A1';
       document.querySelectorAll('.lvl-btn').forEach(function (b) {
         b.classList.toggle('active', b.getAttribute('data-lvl') === currentDarajaLevel);
       });
     }
 
-    if (isUserClick && sys !== 'attanal' && currentTab === 'grammatika') {
+    if (isUserClick && sys === 'cefr' && currentTab === 'grammatika') {
       switchTab('tarjima');
     } else {
       switchTab(currentTab);
@@ -513,10 +555,9 @@
     });
   });
 
-  // --- Navigatsiya ---
   function switchTab(tab) {
     if (tab === 'darajaviy_tinglash') tab = 'tinglash';
-    if (currentSys !== 'attanal' && tab === 'grammatika') {
+    if (currentSys === 'cefr' && tab === 'grammatika') {
       tab = 'tarjima';
     }
 
@@ -557,7 +598,6 @@
     });
   });
 
-  // Boshlang'ich holatni tiklash
   applySystemFilter(currentSys, false);
 
   // --- Modal oyna mantiqi ---
