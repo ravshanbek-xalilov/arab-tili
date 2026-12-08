@@ -1,5 +1,5 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbx-Dm0d9JLRhZg-RSV5EMUgh7hOqUyY1dd2UdFepahJ2X2f_-jExJ8806APUCaMHYuf/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwbYhFNGQuIgM73AmEog8X8_cd8n3c-SveIKiawGILLI_8p-1WN9DMXMBvhXWUZe0Bk/exec";
 
   const SESSION_KEY = "arab_exam_session_v20";
   const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
@@ -258,14 +258,6 @@
     return localStorage.getItem(HARAKAT_ADMIN_KEY) !== "0";
   }
 
-  function updateAdminStudioHarakatBtn(sess) {
-    const btn = document.getElementById("studioToggleHarakatBtn");
-    if (!btn) return;
-    const on = isGlobalHarakatOn(sess);
-    btn.style.background = on ? "#16a34a" : "#64748b";
-    btn.textContent = on ? "✍️ Harakatlar: Yoniq" : "✍️ Harakatlar: O‘chiq";
-  }
-
   function syncModuleHarakatToGlobal(sess) {
     const wantOn = isGlobalHarakatOn(sess);
     document.querySelectorAll("button").forEach(b => {
@@ -292,7 +284,6 @@
       if (titleEl && sess && sess.login) {
         titleEl.textContent = `🛡️ ADMIN PANEL • ${String(sess.login).replace(/_/g, " ").toUpperCase()}`;
       }
-      updateAdminStudioHarakatBtn(sess);
     } else {
       const setSec = document.getElementById("sec-sozlamalar");
       if (setSec) setSec.classList.remove("active");
@@ -376,6 +367,7 @@
     if (hub) hub.style.display = "none";
 
     applyRoleState(sess);
+    applyExamFontScale(Number(localStorage.getItem(FONT_SIZE_KEY) || 100));
 
     const tabToOpen = targetTab || localStorage.getItem("arab_last_tab") || "tarjima";
     const navBtn = document.querySelector(`.nav-item[data-tab="${tabToOpen}"]`);
@@ -408,13 +400,11 @@
     }
   }
 
-  // O'quvchi belgilagan barcha test javoblarini (savol matni, tanlangan javob, to'g'ri/xato holati) to'liq yig'ish
   function collectStudentSectionAnswers(att, login) {
     const uLogin = normalizeName(login || (getSession() || {}).login || "guest");
     const sysCode = att.system === "Attanal" ? "attanal" : (att.system === "Darajaviy" ? "darajaviy" : "cefr");
     const lines = [];
 
-    // 1. O'qib tushunish (barcha qismlar bo'yicha)
     if (att.sectionKey === "oqish") {
       try {
         const store = JSON.parse(localStorage.getItem("arab_oqish_results_v2_" + uLogin) || "{}");
@@ -445,7 +435,6 @@
       } catch (e) {}
     }
 
-    // 2. Grammatika (barcha qismlar bo'yicha)
     if (att.sectionKey === "grammatika") {
       try {
         const store = JSON.parse(localStorage.getItem("grammatika_results_v2_" + uLogin) || "{}");
@@ -477,7 +466,6 @@
       } catch (e) {}
     }
 
-    // 3. Eshitib tushunish (CEFR / Attanal)
     if (att.sectionKey === "tinglash" && sysCode !== "darajaviy") {
       try {
         const store = JSON.parse(localStorage.getItem("exam_tinglash_results_v3_" + uLogin) || "{}");
@@ -508,7 +496,6 @@
       } catch (e) {}
     }
 
-    // 4. Yozuv mahorati
     if (att.sectionKey === "yozish") {
       try {
         const store = JSON.parse(localStorage.getItem("yozish_state_v3_" + uLogin) || "{}");
@@ -520,7 +507,6 @@
       } catch (e) {}
     }
 
-    // 5. Gapirish mahorati
     if (att.sectionKey === "gapirish") {
       try {
         const store = JSON.parse(localStorage.getItem("gapirish_state_v3_" + uLogin) || "{}");
@@ -535,7 +521,6 @@
       } catch (e) {}
     }
 
-    // Zaxira: DOM dan o'qish (Darajaviy tinglash yoki boshqa holatlar uchun)
     if (!lines.length) {
       const secEl = document.getElementById(att.secId);
       if (secEl) {
@@ -559,9 +544,6 @@
     return lines.join("\n");
   }
 
-  // =========================================================================
-  // YANGI FUNKSIYA: O'QUVCHI LOGINI VA PAROLI ORQALI TESTINI KO'RISH VA AI TAHLIL
-  // =========================================================================
   function openStudentInspectByCredentialsModal() {
     const sess = getSession();
     if (!sess || !sess.isAdmin) return;
@@ -579,7 +561,7 @@
     let stuPassInput = "";
     let lookupLoading = false;
     let lookupError = "";
-    let inspectedData = null; // { studentName, login, systems, answersMap }
+    let inspectedData = null;
     let selectedSys = "Milliy CEFR";
     let selectedSec = "oqish";
     let editableAnswerText = "";
@@ -807,7 +789,7 @@
             return;
           }
           if (typeof window.askAI !== "function") {
-            alert("Avval «AI Kalitlar» bo‘limida API kalitini kiriting.");
+            alert("Avval «Admin Panel → Sozlamalar → AI Kalitlar» bo‘limida API kalitini kiriting.");
             return;
           }
 
@@ -1975,7 +1957,28 @@
 
       if (activePanelTab === "settings") {
         const backupAdmins = sess.backupAdmins || [];
+        const curScale = Number(localStorage.getItem(FONT_SIZE_KEY) || 100);
         tabContentHtml = `
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:12px 14px;margin-bottom:12px;">
+            <div>
+              <div style="font-size:14.5px;font-weight:900;color:#1e3a8a;">🔑 AI Kalitlar va Ulanishlar</div>
+              <div style="font-size:12.5px;color:#1d4ed8;">Groq, Gemini, Cohere va OpenRouter API kalitlarini sozlash</div>
+            </div>
+            <button type="button" id="admOpenAiKeysFromSetBtn"
+              style="padding:8px 14px;border:none;border-radius:9px;font-size:13px;font-weight:900;cursor:pointer;background:#0284c7;color:#fff;">
+              Ochish →
+            </button>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:12px;padding:12px 14px;margin-bottom:12px;">
+            <div style="font-size:14px;font-weight:900;color:#0f172a;">🔤 Shrift o‘lchami: <span id="admFontScaleVal">${curScale}%</span></div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="admFontMinus" style="padding:6px 12px;border:1.5px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:900;cursor:pointer;">A-</button>
+              <button type="button" id="admFontReset" style="padding:6px 10px;border:1.5px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:800;cursor:pointer;">100%</button>
+              <button type="button" id="admFontPlus" style="padding:6px 12px;border:1.5px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:900;cursor:pointer;">A+</button>
+            </div>
+          </div>
+
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
             <div>
               <div style="font-size:14.5px;font-weight:900;color:#065f46;">✍️ Arabcha harakatlar (Tashkil) boshqaruvi</div>
@@ -2147,6 +2150,33 @@
           }
         };
       }
+
+      const aiKeysBtn = document.getElementById("admOpenAiKeysFromSetBtn");
+      if (aiKeysBtn) {
+        aiKeysBtn.onclick = () => {
+          modal.style.display = "none";
+          openAdminWorkspace("sozlamalar");
+        };
+      }
+
+      const fVal = document.getElementById("admFontScaleVal");
+      const fMin = document.getElementById("admFontMinus");
+      const fRes = document.getElementById("admFontReset");
+      const fPls = document.getElementById("admFontPlus");
+      if (fMin) fMin.onclick = () => {
+        const next = Math.max(85, Number(localStorage.getItem(FONT_SIZE_KEY) || 100) - 10);
+        applyExamFontScale(next);
+        if (fVal) fVal.textContent = next + "%";
+      };
+      if (fRes) fRes.onclick = () => {
+        applyExamFontScale(100);
+        if (fVal) fVal.textContent = "100%";
+      };
+      if (fPls) fPls.onclick = () => {
+        const next = Math.min(135, Number(localStorage.getItem(FONT_SIZE_KEY) || 100) + 10);
+        applyExamFontScale(next);
+        if (fVal) fVal.textContent = next + "%";
+      };
 
       const harBtn = document.getElementById("admToggleHarakatBtn");
       if (harBtn) {
@@ -2362,28 +2392,6 @@
     const studioInspectBtn = document.getElementById("studioInspectStudentBtn");
     if (studioInspectBtn) studioInspectBtn.onclick = openStudentInspectByCredentialsModal;
 
-    const studioHarBtn = document.getElementById("studioToggleHarakatBtn");
-    if (studioHarBtn) {
-      studioHarBtn.onclick = async () => {
-        const s = getSession();
-        if (!s || !s.isAdmin) return;
-        const nextVal = isGlobalHarakatOn(s) ? "0" : "1";
-        localStorage.setItem(HARAKAT_ADMIN_KEY, nextVal);
-        s.settings = s.settings || {};
-        s.settings.default_harakat = nextVal;
-        setSession(s);
-        syncModuleHarakatToGlobal(s);
-        try {
-          await apiCall({
-            action: "save_settings",
-            login: s.login,
-            password: s.password,
-            settings: s.settings
-          });
-        } catch (e) {}
-      };
-    }
-
     const studioLogoutBtn = document.getElementById("studioLogoutBtn");
     if (studioLogoutBtn) {
       studioLogoutBtn.onclick = () => {
@@ -2425,9 +2433,7 @@
             backupAdmins: check.backupAdmins || []
           };
           setSession(updatedSess);
-          if (updatedSess.isAdmin) {
-            updateAdminStudioHarakatBtn(updatedSess);
-          } else {
+          if (!updatedSess.isAdmin) {
             openExamHub();
           }
         }
