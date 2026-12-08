@@ -20,8 +20,31 @@
   ];
 
   const COMMON_PREPS = ["فِي", "عَلَى", "إِلَى", "مِنْ", "عَنْ", "بِـ", "لِـ", "مَعَ"];
-  const PROGRESS_KEY = "arab_lugat_sm2_v1";
+  const PROGRESS_PREFIX = "arab_lugat_sm2_v2_";
   const CUSTOM_WORDS_KEY = "arab_lugat_custom_v1";
+
+  function getUserKeySuffix() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      if (sess && sess.login) {
+        return String(sess.login).trim().toLowerCase();
+      }
+    } catch (e) {}
+    return "guest";
+  }
+
+  function isAdminUser() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      return !!(sess && sess.isAdmin);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getProgressStorageKey() {
+    return PROGRESS_PREFIX + getUserKeySuffix();
+  }
 
   function loadJson(key) {
     try { return JSON.parse(localStorage.getItem(key)) || {}; }
@@ -58,7 +81,6 @@
     return "ismlar";
   }
 
-  // Arabcha gap ichidan qo'shimcha yoki harakati o'zgargan so'zni topib yashirish
   function maskWordInSentence(sentence, word) {
     if (!sentence) return "________";
     if (!word) return sentence;
@@ -69,7 +91,6 @@
     const baseClean = stripTashkil(word).trim().replace(/^ال/, "");
     if (!baseClean) return sentence;
 
-    // So'zlar bo'yicha solishtirish (qo'shimcha va harakatlarni e'tiborga olmay)
     const tokens = sentence.split(/(\s+)/);
     let replaced = false;
     const out = tokens.map(tok => {
@@ -120,7 +141,14 @@
 
     const customKey = `${sysMode}__${level || ""}__${tBook}__${tLesson}`;
     const customItems = loadJson(CUSTOM_WORDS_KEY)[customKey] || [];
-    return baseItems.concat(customItems);
+    const combined = baseItems.concat(customItems);
+
+    return combined.map((item, idx) => {
+      if (item && item.id) return item;
+      return Object.assign({}, item, {
+        id: "auto_w_" + idx + "_" + stripTashkil((item && item.ar) || "")
+      });
+    });
   }
 
   function addCustomWords(sysMode, level, bookName, lessonName, newItems) {
@@ -130,31 +158,51 @@
     saveJson(CUSTOM_WORDS_KEY, all);
   }
 
+  function renderBookLessonSwitcherHtml() {
+    const bookSel = document.getElementById("bookSelect");
+    const lessonSel = document.getElementById("lessonSelect");
+    if (!bookSel || !lessonSel) return "";
+    if (bookSel.options.length <= 1 && lessonSel.options.length <= 1) return "";
+
+    const bookOpts = Array.from(bookSel.options).map(o =>
+      `<option value="${o.value}" ${o.value === bookSel.value ? "selected" : ""}>${o.textContent}</option>`
+    ).join("");
+
+    const lessonOpts = Array.from(lessonSel.options).map(o =>
+      `<option value="${o.value}" ${o.value === lessonSel.value ? "selected" : ""}>${o.textContent}</option>`
+    ).join("");
+
+    return `
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        ${bookSel.options.length > 1 ? `<select id="lg-inline-book" class="field-input" style="flex:1 1 180px;">${bookOpts}</select>` : ""}
+        ${lessonSel.options.length > 1 ? `<select id="lg-inline-lesson" class="field-input" style="flex:1 1 140px;">${lessonOpts}</select>` : ""}
+      </div>
+    `;
+  }
+
   window.renderLugat = function (containerEl, bookName, lessonName, opts) {
     const sysMode = (opts && opts.system) || "cefr";
     const level = (opts && opts.level) || "A1";
     const scopeKey = `${sysMode}__${level}__${bookName}__${lessonName}`;
+    const isAdmin = isAdminUser();
 
     let showTashkil = true;
     let activeCat = "all";
     let activeMode = "list";
     let onlyReview = false;
 
-    // Flashcard holati
     let fcIndex = 0;
     let fcFlipped = false;
 
-    // Quiz holati
-    let quizDir = "ar_uz"; // ar_uz | uz_ar | mixed
+    let quizDir = "ar_uz";
     let quizIdx = 0;
     let quizScore = 0;
     let quizAnswered = null;
     let quizTarget = null;
-    let quizChoices = []; // [{ id, label, isCorrect }]
+    let quizChoices = [];
     let currentDirForQ = "ar_uz";
     let quizAskAnt = false;
 
-    // Matching holati
     let matchLeft = [];
     let matchRight = [];
     let selLeft = null;
@@ -162,34 +210,34 @@
     let matchedIds = {};
     let wrongPair = null;
 
-    // AI Ustaxona holati
     let aiInputText = "";
     let aiStatusMsg = "";
     let aiStatusErr = false;
     let aiBusy = false;
 
     function getProgressMap() {
-      return loadJson(PROGRESS_KEY)[scopeKey] || {};
+      return loadJson(getProgressStorageKey())[scopeKey] || {};
     }
 
     function updateWordStatus(wordId, status) {
-      const all = loadJson(PROGRESS_KEY);
+      const storageKey = getProgressStorageKey();
+      const all = loadJson(storageKey);
       if (!all[scopeKey]) all[scopeKey] = {};
       all[scopeKey][wordId] = { status, updated: Date.now() };
-      saveJson(PROGRESS_KEY, all);
+      saveJson(storageKey, all);
     }
 
     function getModeFilteredWords(mode) {
       const allWords = getLessonWords(sysMode, level, bookName, lessonName);
       const prog = getProgressMap();
       let list = allWords.filter(w => {
-        if (activeCat !== "all" && w.cat !== activeCat) return false;
+        if (activeCat !== "all" && normalizeCategory(w.cat) !== activeCat) return false;
         if (onlyReview && (!prog[w.id] || prog[w.id].status !== "review")) return false;
         return true;
       });
-      if (mode === "plural") list = list.filter(w => w.cat === "ismlar" && w.plural);
+      if (mode === "plural") list = list.filter(w => normalizeCategory(w.cat) === "ismlar" && w.plural);
       if (mode === "synant") list = list.filter(w => w.syn || w.ant);
-      if (mode === "verb_prep") list = list.filter(w => w.cat === "feʼllar" && (w.prep || w.mudari));
+      if (mode === "verb_prep") list = list.filter(w => normalizeCategory(w.cat) === "feʼllar" && (w.prep || w.mudari));
       if (mode === "context") list = list.filter(w => w.example);
       return list;
     }
@@ -206,7 +254,6 @@
       currentDirForQ = quizDir === "mixed" ? (Math.random() > 0.5 ? "ar_uz" : "uz_ar") : quizDir;
       quizAskAnt = !!(target.ant && (!target.syn || quizIdx % 2 === 1));
 
-      // Fe'l va Harfi Jar uchun aniq va takrorlanmas ko'makchilar
       if (modeType === "verb_prep" && target.prep) {
         const correctPrep = target.prep.trim();
         const others = shuffle(COMMON_PREPS.filter(p => stripTashkil(p) !== stripTashkil(correctPrep))).slice(0, 3);
@@ -275,20 +322,20 @@
           <div class="lg-flashcard-stage">
             <div class="lg-flashcard ${fcFlipped ? "flipped" : ""}" id="lg-fc-box">
               ${!fcFlipped ? `
-                <div class="lg-fc-ar">${fmt(w.ar, showTashkil)}</div>
-                ${w.plural ? `<div class="lg-fc-sub">جَمْعٌ: ${fmt(w.plural, showTashkil)}</div>` : ""}
-                ${w.mudari ? `<div class="lg-fc-sub">${fmt(w.mudari, showTashkil)}${w.masdar ? " • " + fmt(w.masdar, showTashkil) : ""}</div>` : ""}
+                <div class="lg-fc-ar" dir="rtl" lang="ar">${fmt(w.ar, showTashkil)}</div>
+                ${w.plural ? `<div class="lg-fc-sub" dir="rtl" lang="ar">جَمْعٌ: ${fmt(w.plural, showTashkil)}</div>` : ""}
+                ${w.mudari ? `<div class="lg-fc-sub" dir="rtl" lang="ar">${fmt(w.mudari, showTashkil)}${w.masdar ? " • " + fmt(w.masdar, showTashkil) : ""}</div>` : ""}
                 <div style="margin-top:12px;font-size:0.82rem;color:#0f766e;">👆 Aylantirish uchun bosing</div>
               ` : `
                 <div class="lg-fc-uz">${w.uz}</div>
                 <div class="lg-fc-meta">
-                  ${w.plural ? `<div><b>Ko‘pligi:</b> <span dir="rtl" class="lg-ar-inline">${fmt(w.plural, showTashkil)}</span></div>` : ""}
-                  ${w.mudari ? `<div><b>Muzoriy / Masdar:</b> <span dir="rtl" class="lg-ar-inline">${fmt(w.mudari, showTashkil)}${w.masdar ? " — " + fmt(w.masdar, showTashkil) : ""}</span></div>` : ""}
-                  ${w.prep ? `<div><b>Ko‘makchi (Harfi jar):</b> <span dir="rtl" class="lg-ar-inline">${fmt(w.prep, showTashkil)}</span></div>` : ""}
-                  ${w.syn ? `<div><b>Sinonim (=):</b> <span dir="rtl" class="lg-ar-inline">${fmt(w.syn, showTashkil)}</span></div>` : ""}
-                  ${w.ant ? `<div><b>Antonim (≠):</b> <span dir="rtl" class="lg-ar-inline">${fmt(w.ant, showTashkil)}</span></div>` : ""}
+                  ${w.plural ? `<div><b>Ko‘pligi:</b> <span dir="rtl" lang="ar" class="lg-ar-inline">${fmt(w.plural, showTashkil)}</span></div>` : ""}
+                  ${w.mudari ? `<div><b>Muzoriy / Masdar:</b> <span dir="rtl" lang="ar" class="lg-ar-inline">${fmt(w.mudari, showTashkil)}${w.masdar ? " — " + fmt(w.masdar, showTashkil) : ""}</span></div>` : ""}
+                  ${w.prep ? `<div><b>Ko‘makchi (Harfi jar):</b> <span dir="rtl" lang="ar" class="lg-ar-inline">${fmt(w.prep, showTashkil)}</span></div>` : ""}
+                  ${w.syn ? `<div><b>Sinonim (=):</b> <span dir="rtl" lang="ar" class="lg-ar-inline">${fmt(w.syn, showTashkil)}</span></div>` : ""}
+                  ${w.ant ? `<div><b>Antonim (≠):</b> <span dir="rtl" lang="ar" class="lg-ar-inline">${fmt(w.ant, showTashkil)}</span></div>` : ""}
                 </div>
-                ${w.example ? `<div class="lg-fc-example">${fmt(w.example, showTashkil)}</div>` : ""}
+                ${w.example ? `<div class="lg-fc-example" dir="rtl" lang="ar">${fmt(w.example, showTashkil)}</div>` : ""}
               `}
             </div>
           </div>
@@ -329,21 +376,21 @@
           </div>
         `;
         promptText = currentDirForQ === "ar_uz"
-          ? `<span class="lg-ar-inline" dir="rtl">${fmt(target.ar, showTashkil)}</span>`
+          ? `<span class="lg-ar-inline" dir="rtl" lang="ar">${fmt(target.ar, showTashkil)}</span>`
           : target.uz;
       } else if (modeType === "plural") {
-        promptText = `«<span class="lg-ar-inline" dir="rtl">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) so‘zining ko‘pligini (جَمْع) toping:`;
+        promptText = `«<span class="lg-ar-inline" dir="rtl" lang="ar">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) so‘zining ko‘pligini (جَمْع) toping:`;
       } else if (modeType === "synant") {
         promptText = quizAskAnt
-          ? `«<span class="lg-ar-inline" dir="rtl">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) so‘zining ANTONIMINI (ضِدّ) toping:`
-          : `«<span class="lg-ar-inline" dir="rtl">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) so‘zining SINONIMINI (مُرَادِف) toping:`;
+          ? `«<span class="lg-ar-inline" dir="rtl" lang="ar">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) so‘zining ANTONIMINI (ضِدّ) toping:`
+          : `«<span class="lg-ar-inline" dir="rtl" lang="ar">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) so‘zining SINONIMINI (مُرَادِف) toping:`;
       } else if (modeType === "verb_prep") {
         promptText = target.prep
-          ? `«<span class="lg-ar-inline" dir="rtl">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) fe’li qaysi ko‘makchi (حَرْفُ الْجَرّ) bilan ishlatiladi?`
-          : `«<span class="lg-ar-inline" dir="rtl">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) fe’lining Muzoriy va Masdar shaklini toping:`;
+          ? `«<span class="lg-ar-inline" dir="rtl" lang="ar">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) fe’li qaysi ko‘makchi (حَرْفُ الْجَرّ) bilan ishlatiladi?`
+          : `«<span class="lg-ar-inline" dir="rtl" lang="ar">${fmt(target.ar, showTashkil)}</span>» (${target.uz}) fe’lining Muzoriy va Masdar shaklini toping:`;
       } else if (modeType === "context") {
         const blanked = maskWordInSentence(target.example, target.ar);
-        promptText = `Bo‘sh o‘ringa mos so‘zni tanlang (${target.uz}):<br/><span dir="rtl" class="lg-ar-inline" style="color:#0f766e;">${fmt(blanked, showTashkil)}</span>`;
+        promptText = `Bo‘sh o‘ringa mos so‘zni tanlang (${target.uz}):<br/><span dir="rtl" lang="ar" class="lg-ar-inline" style="color:#0f766e;">${fmt(blanked, showTashkil)}</span>`;
       }
 
       const isArOption = !(modeType === "quiz" && currentDirForQ === "ar_uz");
@@ -365,7 +412,7 @@
               }
               const display = isArOption ? fmt(ch.raw, showTashkil) : ch.raw;
               return `
-                <button type="button" class="lg-opt-btn ${isArOption ? "lg-ar-inline" : ""} ${cls}" ${isArOption ? 'dir="rtl"' : ""} data-opt-id="${ch.id}" ${quizAnswered !== null ? "disabled" : ""}>
+                <button type="button" class="lg-opt-btn ${isArOption ? "lg-ar-inline" : ""} ${cls}" ${isArOption ? 'dir="rtl" lang="ar"' : ""} data-opt-id="${ch.id}" ${quizAnswered !== null ? "disabled" : ""}>
                   ${display}
                 </button>
               `;
@@ -398,7 +445,7 @@
                 const isM = !!matchedIds[w.id];
                 const isS = selLeft === w.id;
                 const isW = wrongPair && wrongPair.l === w.id;
-                return `<button type="button" class="lg-match-item lg-ar-inline ${isM ? "matched" : ""} ${isS ? "selected" : ""} ${isW ? "wrong-flash" : ""}" data-mleft="${w.id}" dir="rtl">${fmt(w.ar, showTashkil)}</button>`;
+                return `<button type="button" class="lg-match-item lg-ar-inline ${isM ? "matched" : ""} ${isS ? "selected" : ""} ${isW ? "wrong-flash" : ""}" data-mleft="${w.id}" dir="rtl" lang="ar">${fmt(w.ar, showTashkil)}</button>`;
               }).join("")}
             </div>
             <div class="lg-match-col">
@@ -420,19 +467,19 @@
         <div class="lg-word-list">
           ${words.map(w => {
             const tags = [];
-            if (w.masdar) tags.push(`Masdar: <span dir="rtl" class="lg-ar-inline">${fmt(w.masdar, showTashkil)}</span>`);
-            if (w.prep) tags.push(`Ko‘makchi: <span dir="rtl" class="lg-ar-inline">${fmt(w.prep, showTashkil)}</span>`);
-            if (w.syn) tags.push(`Sinonim: <span dir="rtl" class="lg-ar-inline">${fmt(w.syn, showTashkil)}</span>`);
-            if (w.ant) tags.push(`Antonim: <span dir="rtl" class="lg-ar-inline">${fmt(w.ant, showTashkil)}</span>`);
+            if (w.masdar) tags.push(`Masdar: <span dir="rtl" lang="ar" class="lg-ar-inline">${fmt(w.masdar, showTashkil)}</span>`);
+            if (w.prep) tags.push(`Ko‘makchi: <span dir="rtl" lang="ar" class="lg-ar-inline">${fmt(w.prep, showTashkil)}</span>`);
+            if (w.syn) tags.push(`Sinonim: <span dir="rtl" lang="ar" class="lg-ar-inline">${fmt(w.syn, showTashkil)}</span>`);
+            if (w.ant) tags.push(`Antonim: <span dir="rtl" lang="ar" class="lg-ar-inline">${fmt(w.ant, showTashkil)}</span>`);
             return `
               <div class="lg-word-card">
                 <div class="lg-wc-top">
-                  <span class="lg-wc-ar">${fmt(w.ar, showTashkil)}</span>
-                  <span class="lg-wc-extra">${w.plural ? "ج: " + fmt(w.plural, showTashkil) : (w.mudari ? fmt(w.mudari, showTashkil) : "")}</span>
+                  <span class="lg-wc-ar" dir="rtl" lang="ar">${fmt(w.ar, showTashkil)}</span>
+                  <span class="lg-wc-extra" dir="rtl" lang="ar">${w.plural ? "ج: " + fmt(w.plural, showTashkil) : (w.mudari ? fmt(w.mudari, showTashkil) : "")}</span>
                 </div>
                 <div class="lg-wc-uz">${w.uz}</div>
                 ${tags.length ? `<div class="lg-wc-tags">${tags.join(" • ")}</div>` : ""}
-                ${w.example ? `<div class="lg-wc-example" dir="rtl">${fmt(w.example, showTashkil)}</div>` : ""}
+                ${w.example ? `<div class="lg-wc-example" dir="rtl" lang="ar">${fmt(w.example, showTashkil)}</div>` : ""}
               </div>
             `;
           }).join("")}
@@ -464,6 +511,11 @@
       const masteredCount = allWords.filter(w => prog[w.id] && prog[w.id].status === "mastered").length;
       const reviewCount = allWords.filter(w => prog[w.id] && prog[w.id].status === "review").length;
 
+      const visibleModes = isAdmin ? MODES : MODES.filter(m => m.key !== "ai_workshop");
+      if (!visibleModes.some(m => m.key === activeMode)) {
+        activeMode = "list";
+      }
+
       const filtered = getModeFilteredWords(activeMode);
 
       let bodyHtml = "";
@@ -471,7 +523,7 @@
       else if (activeMode === "flashcard") bodyHtml = renderFlashcard(filtered);
       else if (["quiz", "plural", "synant", "verb_prep", "context"].includes(activeMode)) bodyHtml = renderQuiz(filtered, activeMode);
       else if (activeMode === "matching") bodyHtml = renderMatching(filtered);
-      else if (activeMode === "ai_workshop") bodyHtml = renderAiWorkshop();
+      else if (activeMode === "ai_workshop" && isAdmin) bodyHtml = renderAiWorkshop();
 
       containerEl.innerHTML = `
         <div class="lugat-wrap">
@@ -489,9 +541,13 @@
             </div>
           </div>
 
+          ${renderBookLessonSwitcherHtml()}
+
           <div class="lg-cat-tabs">
             ${CATEGORIES.map(c => {
-              const cnt = c.key === "all" ? allWords.length : allWords.filter(w => w.cat === c.key).length;
+              const cnt = c.key === "all"
+                ? allWords.length
+                : allWords.filter(w => normalizeCategory(w.cat) === c.key).length;
               return `
                 <button type="button" class="lg-tab-btn ${activeCat === c.key ? "active" : ""}" data-cat="${c.key}">
                   <span>${c.label}</span>
@@ -502,7 +558,7 @@
           </div>
 
           <div class="lg-mode-tabs">
-            ${MODES.map(m => `
+            ${visibleModes.map(m => `
               <button type="button" class="lg-tab-btn ${activeMode === m.key ? "active" : ""}" data-mode="${m.key}">
                 ${m.label}
               </button>
@@ -512,6 +568,28 @@
           ${bodyHtml}
         </div>
       `;
+
+      const inlineBook = document.getElementById("lg-inline-book");
+      if (inlineBook) {
+        inlineBook.onchange = () => {
+          const origBook = document.getElementById("bookSelect");
+          if (origBook) {
+            origBook.value = inlineBook.value;
+            origBook.dispatchEvent(new Event("change"));
+          }
+        };
+      }
+
+      const inlineLesson = document.getElementById("lg-inline-lesson");
+      if (inlineLesson) {
+        inlineLesson.onchange = () => {
+          const origLesson = document.getElementById("lessonSelect");
+          if (origLesson) {
+            origLesson.value = inlineLesson.value;
+            origLesson.dispatchEvent(new Event("change"));
+          }
+        };
+      }
 
       document.getElementById("lg-tashkil-btn").onclick = () => { showTashkil = !showTashkil; render(); };
       document.getElementById("lg-toggle-review").onclick = () => {
@@ -549,7 +627,6 @@
         };
       });
 
-      // Flashcard hodisalari
       const fcBox = document.getElementById("lg-fc-box");
       if (fcBox) fcBox.onclick = () => { fcFlipped = !fcFlipped; render(); };
       const fcPrev = document.getElementById("lg-fc-prev");
@@ -566,13 +643,11 @@
       const fcKnow = document.getElementById("lg-fc-know");
       if (fcKnow) fcKnow.onclick = () => {
         updateWordStatus(filtered[fcIndex].id, "mastered");
-        // Qaytarish rejimida ro'yxat 1 taga qisqargani uchun indeksni oshirmaymiz
         if (!onlyReview) fcIndex = (fcIndex + 1) % filtered.length;
         fcFlipped = false;
         render();
       };
 
-      // Quiz hodisalari
       containerEl.querySelectorAll("[data-qdir]").forEach(btn => {
         btn.onclick = () => { quizDir = btn.dataset.qdir; buildQuizQuestion(filtered, activeMode); render(); };
       });
@@ -607,7 +682,6 @@
         render();
       };
 
-      // Matching hodisalari
       const mReset = document.getElementById("lg-match-reset");
       if (mReset) mReset.onclick = () => { initMatching(filtered); render(); };
 
@@ -635,7 +709,6 @@
         };
       });
 
-      // AI Ustaxona hodisalari
       const aiTa = document.getElementById("lg-ai-input");
       if (aiTa) aiTa.oninput = () => { aiInputText = aiTa.value; };
       const aiBtn = document.getElementById("lg-ai-gen-btn");
