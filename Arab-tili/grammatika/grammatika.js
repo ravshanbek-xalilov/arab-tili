@@ -1,9 +1,6 @@
 (function () {
-  // =========================================================================
-  // 1. MARKAZIY SOZLAMALAR (Barcha Attanal grammatika darslari uchun yagona)
-  // =========================================================================
   const CONFIG = {
-    examDurationMinutes: 45,
+    examDurationMinutes: 30,
     maxScore: 100,
     defaultFontSizeRem: 1.24,
     showTashkilByDefault: true,
@@ -16,6 +13,15 @@
       { minPercent: 0,  level: "مُبْتَدِئٌ (A1 — Boshlang‘ich)" }
     ],
 
+    darajaviyLevels: [
+      { minPercent: 85, level: "Daraja C2" },
+      { minPercent: 72, level: "Daraja C1" },
+      { minPercent: 58, level: "Daraja B2" },
+      { minPercent: 44, level: "Daraja B1" },
+      { minPercent: 28, level: "Daraja A2" },
+      { minPercent: 0,  level: "Daraja A1" }
+    ],
+
     labels: {
       tashkilOn: "Harakatlar: Yoniq",
       tashkilOff: "Harakatlar: O‘chiq",
@@ -26,8 +32,36 @@
     }
   };
 
-  const STORAGE_KEY = "grammatika_attanal_v1";
+  const STORAGE_PREFIX = "grammatika_results_v2_";
   let timerInterval = null;
+
+  function getUserStorageKey() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      if (sess && sess.login) {
+        return STORAGE_PREFIX + String(sess.login).trim().toLowerCase();
+      }
+    } catch (e) {}
+    return STORAGE_PREFIX + "guest";
+  }
+
+  function isAdminUser() {
+    try {
+      const sess = JSON.parse(localStorage.getItem("arab_exam_session_v20") || "null");
+      return !!(sess && sess.isAdmin);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function hasActiveExamAttempt() {
+    try {
+      const att = JSON.parse(localStorage.getItem("arab_active_attempt_v20") || "null");
+      return !!(att && att.sectionKey === "grammatika");
+    } catch (e) {
+      return false;
+    }
+  }
 
   function stripTashkil(text) {
     return (text || "").replace(/[\u064B-\u065F\u0670]/g, "");
@@ -44,33 +78,53 @@
     return String(m).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
   }
 
-  function getAttanalLevel(percent) {
-    const found = CONFIG.attanalLevels.find(t => percent >= t.minPercent);
+  function getGradeLevel(percent, sysMode) {
+    const list = sysMode === "darajaviy" ? CONFIG.darajaviyLevels : CONFIG.attanalLevels;
+    const found = list.find(t => percent >= t.minPercent);
     return found ? found.level : "A1";
   }
 
   function loadAllResults() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+    try { return JSON.parse(localStorage.getItem(getUserStorageKey())) || {}; }
     catch { return {}; }
   }
 
-  function saveResult(lessonKey, data) {
-    const all = loadAllResults();
-    all[lessonKey] = data;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  function saveAllResults(obj) {
+    localStorage.setItem(getUserStorageKey(), JSON.stringify(obj));
   }
 
-  function findGrammarData(bookName, lessonName) {
-    const allBooks = window.GRAMMATIKA_LESSONS || {};
+  function findGrammarData(sysMode, bookName, lessonName) {
+    const root = window.GRAMMATIKA_LESSONS || {};
+    const pools = [root[sysMode], root.darajaviy, root.attanal, root.cefr, root];
     const targetBook = (bookName || "").trim().toLowerCase();
     const targetLesson = (lessonName || "").trim().toLowerCase();
 
-    const bKey = Object.keys(allBooks).find(k => k.trim().toLowerCase() === targetBook);
-    if (!bKey) return null;
+    for (let i = 0; i < pools.length; i++) {
+      const p = pools[i];
+      if (!p || typeof p !== "object") continue;
+      const bKey = Object.keys(p).find(k => k.trim().toLowerCase() === targetBook);
+      if (bKey && p[bKey]) {
+        const lessons = p[bKey];
+        const lKey = Object.keys(lessons).find(k => k.trim().toLowerCase() === targetLesson);
+        if (lKey && lessons[lKey] && lessons[lKey].parts) return lessons[lKey];
+      }
+    }
 
-    const lessons = allBooks[bKey] || {};
-    const lKey = Object.keys(lessons).find(k => k.trim().toLowerCase() === targetLesson);
-    return lKey ? lessons[lKey] : null;
+    // Agar Darajaviy uchun alohida kitob hali qo'shilmagan bo'lsa, mavjud bazadagi birinchi darsni olish
+    if (sysMode === "darajaviy") {
+      const fallbackBookKey = Object.keys(root).find(
+        k => k !== "cefr" && k !== "attanal" && k !== "darajaviy" && root[k] && typeof root[k] === "object"
+      );
+      if (fallbackBookKey) {
+        const lessons = root[fallbackBookKey];
+        const firstLessonKey = Object.keys(lessons)[0];
+        if (firstLessonKey && lessons[firstLessonKey] && lessons[firstLessonKey].parts) {
+          return lessons[firstLessonKey];
+        }
+      }
+    }
+
+    return null;
   }
 
   function collectQuestions(parts) {
@@ -95,36 +149,52 @@
     return m ? m[1] : "";
   }
 
-  // =========================================================================
-  // 2. ASOSIY RENDER FUNKSIYASI
-  // =========================================================================
-  window.renderGrammatika = function (containerEl, bookName, lessonName) {
+  window.renderGrammatika = function (containerEl, bookName, lessonName, opts) {
     if (timerInterval) {
       clearInterval(timerInterval);
       timerInterval = null;
     }
 
-    const exam = findGrammarData(bookName, lessonName);
+    const sysMode = (opts && opts.system) || "attanal";
+    const exam = findGrammarData(sysMode, bookName, lessonName);
     if (!exam || !exam.parts || !exam.parts.length) {
-      containerEl.innerHTML = `<div class="gr-card"><b>${bookName}</b> — <b>${lessonName}</b> uchun Attanal grammatika topshiriqlari hali qo‘shilmagan.</div>`;
+      containerEl.innerHTML = `<div class="gr-card"><b>${bookName}</b> — <b>${lessonName}</b> uchun grammatika topshiriqlari hali qo‘shilmagan.</div>`;
       return;
     }
 
-    const lessonKey = `${bookName.trim().toLowerCase()}__${lessonName.trim().toLowerCase()}`;
+    const lessonKey = `${sysMode}__${bookName.trim().toLowerCase()}__${lessonName.trim().toLowerCase()}`;
     const allQuestions = collectQuestions(exam.parts);
-    const saved = loadAllResults()[lessonKey];
+    const allSaved = loadAllResults();
+    let saved = allSaved[lessonKey];
+
+    // Yangi faol imtihon boshlanganda oldingi yakunlangan holatni tozalash
+    if (saved && saved.submitted && hasActiveExamAttempt()) {
+      delete allSaved[lessonKey];
+      saveAllResults(allSaved);
+      saved = null;
+    }
 
     let activeTab = 0;
     let showTashkil = CONFIG.showTashkilByDefault;
     let fontSize = CONFIG.defaultFontSizeRem;
     let userAnswers = (saved && saved.answers) ? saved.answers : {};
-    let isSubmitted = !!(saved && saved.answers);
+    let isSubmitted = Boolean(saved && saved.submitted && !hasActiveExamAttempt());
     let secondsLeft = (exam.durationMinutes || CONFIG.examDurationMinutes) * 60;
 
     let aiInputText = localStorage.getItem("gram_ai_text::" + lessonKey) || "";
     let aiResultText = "";
     let aiIsErr = false;
     let aiLoading = false;
+
+    function persistProgress(submittedFlag) {
+      const all = loadAllResults();
+      all[lessonKey] = {
+        answers: userAnswers,
+        submitted: !!submittedFlag,
+        date: Date.now()
+      };
+      saveAllResults(all);
+    }
 
     function startTimer() {
       if (isSubmitted || secondsLeft <= 0) return;
@@ -134,7 +204,6 @@
           timerInterval = null;
           return;
         }
-        // Boshqa bo'limga o'tilganda taymer vaqtincha to'xtab turadi
         const sec = document.getElementById("sec-grammatika");
         if (sec && !sec.classList.contains("active")) return;
 
@@ -154,7 +223,7 @@
 
     function submitExam(isAuto) {
       if (isSubmitted) return;
-      if (!isAuto) {
+      if (!isAuto && !hasActiveExamAttempt()) {
         const unanswered = allQuestions.filter(q => !userAnswers[q.num]).length;
         if (unanswered > 0 && !confirm(`Hali ${unanswered} ta savolga javob berilmadi. Yakunlaysizmi?`)) {
           return;
@@ -165,15 +234,14 @@
         timerInterval = null;
       }
       isSubmitted = true;
-      saveResult(lessonKey, { answers: userAnswers, date: Date.now() });
+      persistProgress(true);
       render();
     }
 
     function resetExam() {
-      if (!confirm("Barcha javoblarni tozalab, testni qaytadan boshlaysizmi?")) return;
       const all = loadAllResults();
       delete all[lessonKey];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+      saveAllResults(all);
       userAnswers = {};
       isSubmitted = false;
       activeTab = 0;
@@ -190,7 +258,7 @@
       const total = allQuestions.length || 1;
       const percent = Math.round((correct / total) * 100);
       const score = Math.round((correct / total) * CONFIG.maxScore * 10) / 10;
-      return { correct, total, percent, score, level: getAttanalLevel(percent) };
+      return { correct, total, percent, score, level: getGradeLevel(percent, sysMode) };
     }
 
     function renderExplanation(q, partType) {
@@ -356,6 +424,8 @@
 
     function render() {
       const grade = isSubmitted ? calculateGrade() : null;
+      const showAiTab = isAdminUser();
+      const resultPrefix = sysMode === "darajaviy" ? "Darajaviy Natija" : "Attanal Natija";
 
       const tabsHtml = exam.parts.map((p, idx) => {
         const qList = p.questions || [];
@@ -366,15 +436,15 @@
             <span class="gr-part-count">${done}/${qList.length}</span>
           </button>
         `;
-      }).join("") + `
+      }).join("") + (showAiTab ? `
         <button type="button" class="gr-part-tab ${activeTab === "ai" ? "active" : ""}" data-tab-idx="ai">
           <span>${CONFIG.labels.aiTabLabel}</span>
         </button>
-      `;
+      ` : "");
 
-      const mainBody = activeTab === "ai"
+      const mainBody = (activeTab === "ai" && showAiTab)
         ? renderAiWorkshop()
-        : renderPartContent(exam.parts[activeTab]);
+        : renderPartContent(exam.parts[activeTab] || exam.parts[0]);
 
       containerEl.innerHTML = `
         <div class="grammatika-wrap">
@@ -393,7 +463,7 @@
           ${isSubmitted ? `
             <div class="gr-result-card">
               <div>
-                <div class="gr-result-score">Attanal Natija: ${grade.correct} / ${grade.total} to‘g‘ri (${grade.score} / ${CONFIG.maxScore} ball • ${grade.percent}%)</div>
+                <div class="gr-result-score">${resultPrefix}: ${grade.correct} / ${grade.total} to‘g‘ri (${grade.score} / ${CONFIG.maxScore} ball • ${grade.percent}%)</div>
                 <div style="font-size:0.9rem;color:#334155;margin-top:4px;">Barcha savollar ostida grammatik qoida izohlari ko‘rsatildi.</div>
               </div>
               <div class="gr-level-badge">${grade.level}</div>
@@ -444,6 +514,7 @@
         rad.onchange = () => {
           const qnum = Number(rad.name.replace("gr-q-", ""));
           userAnswers[qnum] = rad.value;
+          persistProgress(false);
           render();
         };
       });
@@ -453,6 +524,7 @@
         if (userAnswers[qnum]) sel.value = userAnswers[qnum];
         sel.onchange = () => {
           userAnswers[qnum] = sel.value;
+          persistProgress(false);
           render();
         };
       });
