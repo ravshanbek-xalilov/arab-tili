@@ -17,8 +17,26 @@
     openrouter: "OpenRouter AI"
   };
 
+  let userJustPickedModeAt = 0;
+
   function cleanKey(val) {
     return String(val || "").replace(/^Bearer\s+/i, "").replace(/\s+/g, "");
+  }
+
+  function persistActiveModeEverywhere(modeVal) {
+    const chosen = LABELS[modeVal] ? modeVal : "groq";
+    localStorage.setItem(STORAGE.activeAi, chosen);
+    try {
+      const rawSess = localStorage.getItem(SESSION_KEY);
+      if (rawSess) {
+        const sess = JSON.parse(rawSess);
+        if (sess && typeof sess === "object") {
+          sess.settings = Object.assign({}, sess.settings || {}, { arab_active_ai: chosen });
+          localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+        }
+      }
+    } catch (e) {}
+    return chosen;
   }
 
   function applySettingsFromCloud(cfg) {
@@ -36,7 +54,7 @@
         else localStorage.removeItem(localKey);
       }
     });
-    if (cfg.arab_active_ai && LABELS[cfg.arab_active_ai]) {
+    if (!localStorage.getItem(STORAGE.activeAi) && cfg.arab_active_ai && LABELS[cfg.arab_active_ai]) {
       localStorage.setItem(STORAGE.activeAi, cfg.arab_active_ai);
     }
   }
@@ -67,7 +85,10 @@
 
   function getActiveMode(anchorEl) {
     const { sel } = findAiControls(anchorEl);
-    const val = (sel && sel.value) || localStorage.getItem(STORAGE.activeAi) || "groq";
+    if (sel && sel.value && LABELS[sel.value]) {
+      return sel.value;
+    }
+    const val = localStorage.getItem(STORAGE.activeAi) || "groq";
     return LABELS[val] ? val : "groq";
   }
 
@@ -92,9 +113,10 @@
     if (cEl && !cEl.value && keys.cohere) cEl.value = keys.cohere;
     if (oEl && !oEl.value && keys.openrouter) oEl.value = keys.openrouter;
 
-    if (sel) {
+    const recentlyPicked = (Date.now() - userJustPickedModeAt) < 2500;
+    if (sel && !recentlyPicked) {
       const savedMode = localStorage.getItem(STORAGE.activeAi);
-      if (savedMode && LABELS[savedMode]) {
+      if (savedMode && LABELS[savedMode] && sel.value !== savedMode) {
         sel.value = savedMode;
       }
     }
@@ -167,9 +189,7 @@
       else localStorage.removeItem(storeKey);
     });
 
-    const chosen = (sel && LABELS[sel.value]) ? sel.value : "groq";
-    localStorage.setItem(STORAGE.activeAi, chosen);
-
+    const chosen = persistActiveModeEverywhere(sel && sel.value);
     updateBadge(anchorBtn);
     syncKeysToGoogleSheet(chosen, cleanedMap);
     showTestBox("✅ Sozlamalar saqlandi va Google Jadvalga yuborildi! Faol AI: " + LABELS[chosen], false, anchorBtn);
@@ -364,11 +384,20 @@
     }
   }, true);
 
+  function handleModeSelection(target) {
+    if (!target || target.tagName !== "SELECT") return;
+    if (target.id !== "activeAiSelect" && !LABELS[target.value]) return;
+    userJustPickedModeAt = Date.now();
+    persistActiveModeEverywhere(target.value);
+    updateBadge(target);
+  }
+
   document.addEventListener("change", function (e) {
-    if (e.target && (e.target.id === "activeAiSelect" || e.target.tagName === "SELECT")) {
-      localStorage.setItem(STORAGE.activeAi, e.target.value);
-      updateBadge(e.target);
-    }
+    handleModeSelection(e.target);
+  });
+
+  document.addEventListener("input", function (e) {
+    handleModeSelection(e.target);
   });
 
   function init() {
