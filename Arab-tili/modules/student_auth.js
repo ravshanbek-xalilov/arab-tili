@@ -891,7 +891,7 @@
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;">
             <div style="flex:1 1 140px;min-width:0;">
               <label style="display:block;font-size:12px;font-weight:800;color:#334155;margin-bottom:3px;">O‘quvchi logini:</label>
-              <input type="text" id="inspStuLoginInp" value="${stuLoginInput}" placeholder="Masalan: zafar" autocomplete="off"
+              <input type="text" id="inspStuLoginInp" value="${stuLoginInput}" placeholder="Ism" autocomplete="off"
                 style="width:100%;padding:10px;border:1.5px solid #cbd5e1;border-radius:10px;font-size:14px;box-sizing:border-box;" />
             </div>
             <div style="flex:1 1 120px;min-width:0;">
