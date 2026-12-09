@@ -1507,9 +1507,12 @@
 
     applyStudentRestrictedUI(sess);
 
+    // Faqat kitob/dars almashtirish selectlarini bloklaymiz, test savollarining selectlari ochiq qoladi
     secEl.querySelectorAll("select").forEach(sel => {
-      if (sel.id !== "hubTestSelect") {
+      if (sel.id === "bookSelect" || sel.id === "lessonSelect") {
         sel.disabled = true;
+      } else {
+        sel.disabled = false;
       }
     });
 
