@@ -1,5 +1,5 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbxpmo20KBQJI0o1L97psLGfDfSrC6LReXKEB1Ns-lSxpEUmHECnI4t6vjyLd6sC0JRv/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
 
   const SESSION_KEY = "arab_exam_session_v20";
   const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
@@ -291,12 +291,7 @@
   function hideStudentExamOverlays() {
     ["examHubOverlay", "activeExamTopBar", "examBottomFinishWrap", "examExitWarnModal", "studentSettingsModal", "grandFinalResultModal", "sysBreakdownModal"].forEach(id => {
       const el = document.getElementById(id);
-      if (el) {
-        el.style.display = "none";
-        if (id === "examHubOverlay" || id === "activeExamTopBar" || id === "examBottomFinishWrap") {
-          el.setAttribute("aria-hidden", "true");
-        }
-      }
+      if (el) el.style.display = "none";
     });
   }
 
@@ -1195,8 +1190,7 @@
       if (!target || target.tagName !== "AUDIO") return;
       const att = getAttempt();
       const sess = getSession();
-      if (!att || !sess) return;
-      if (sess.isAdmin) return;
+      if (!att || !sess || sess.isAdmin) return;
 
       const maxPlays = getAudioPlayLimit(att.system, sess.settings);
       const srcKey = target.currentSrc || "audio_main";
