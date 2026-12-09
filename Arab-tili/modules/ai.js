@@ -169,12 +169,7 @@
     }
 
     if (provider === "gemini") {
-      const models = [
-        "gemini-3-flash-preview",
-        "gemini-3.1-pro-preview",
-        "gemini-3-pro-preview",
-        "gemini-2.5-flash"
-      ];
+      const models = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3-flash-preview", "gemini-2.5-flash"];
       let lastErr = "Gemini xatosi";
       for (let i = 0; i < models.length; i++) {
         try {
