@@ -1,6 +1,5 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbyYYH6xm4KD6wEDSGL48JBZ3Gist18XZzG4U3vPmNDea_26xN5eB0mHaKBMNZeQ-MZl/exec";
-
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzJBcw2GutlQ001D84tZPhlRlstTlrdkM_xerfysHKiq4qX475s-8y5u_H2ddcW5zUF/exec";
   const SESSION_KEY = "arab_exam_session_v20";
   const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
   const DARAJA_LOCK_PREFIX = "arab_daraja_locked_lvl_v21_";
