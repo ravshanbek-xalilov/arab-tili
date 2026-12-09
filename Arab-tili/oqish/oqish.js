@@ -234,6 +234,8 @@
         var locked = isAdmin || isSubmitted;
         var inputHtml = "";
 
+        var bankList = part.wordBank || part.choices || q.options || null;
+
         if (q.qType === "tfni") {
           var tfOpts = [
             { val: "T", label: "صَحِيحٌ (To‘g‘ri)" },
@@ -248,20 +250,8 @@
               '" data-qnum="' + q.num + '" data-val="' + o.val + '" ' + (locked ? "disabled" : "") + rightStyle + ">" +
               fmt(o.label, showTashkil) + "</button>";
           }).join("") + "</div>";
-        } else if (part.wordBank) {
-          var matchedWord = part.wordBank.find(function (w) {
-            return w === ansCode || stripTashkil(w) === stripTashkil(ansCode);
-          }) || ansCode;
-          var selVal = isAdmin ? matchedWord : (currentVal || "");
-          inputHtml = '<select class="o-select" data-qnum="' + q.num + '" ' + (locked ? "disabled" : "") +
-            ' style="width:100%;padding:9px;border:1.5px solid ' + (isAdmin ? "#16a34a" : "#cbd5e1") + ';background:' + (isAdmin ? "#f0fdf4" : "#fff") + ';font-weight:' + (isAdmin ? "700" : "400") + ';direction:rtl;">' +
-            '<option value="">-- So‘zni tanlang --</option>' +
-            part.wordBank.map(function (w) {
-              var isSel = (selVal === w || stripTashkil(selVal) === stripTashkil(w));
-              return '<option value="' + w + '" ' + (isSel ? "selected" : "") + ">" + fmt(w, showTashkil) + "</option>";
-            }).join("") + "</select>";
-        } else {
-          inputHtml = '<div class="o-options">' + (q.options || []).map(function (opt, i) {
+        } else if (Array.isArray(q.options) && q.options.length > 0 && !part.wordBank && !part.choices) {
+          inputHtml = '<div class="o-options">' + q.options.map(function (opt, i) {
             var l = letters[i];
             var isRightChoice = isAdmin && ansCode === l;
             var isChecked = isAdmin ? isRightChoice : (currentVal === l);
@@ -270,6 +260,25 @@
               '<input type="radio" name="oq-' + q.num + '" value="' + l + '" ' + (isChecked ? "checked" : "") + " " + (locked ? "disabled" : "") + "/>" +
               "<span><b>" + l + ")</b> " + fmt(opt, showTashkil) + "</span></label>";
           }).join("") + "</div>";
+        } else if (Array.isArray(bankList) && bankList.length > 0) {
+          var matchedWord = bankList.find(function (w) {
+            return w === ansCode || stripTashkil(w) === stripTashkil(ansCode);
+          }) || ansCode;
+          var selVal = isAdmin ? matchedWord : (currentVal || "");
+          inputHtml = '<select class="o-select" data-qnum="' + q.num + '" ' + (locked ? "disabled" : "") +
+            ' style="width:100%;padding:9px;border:1.5px solid ' + (isAdmin ? "#16a34a" : "#cbd5e1") + ';border-radius:10px;background:' + (isAdmin ? "#f0fdf4" : "#fff") + ';font-weight:' + (isAdmin ? "700" : "400") + ';direction:rtl;">' +
+            '<option value="">-- Tanlang --</option>' +
+            bankList.map(function (w) {
+              var isSel = (selVal === w || stripTashkil(selVal) === stripTashkil(w));
+              return '<option value="' + w + '" ' + (isSel ? "selected" : "") + ">" + fmt(w, showTashkil) + "</option>";
+            }).join("") + "</select>";
+        } else {
+          // Variantlar ro'yxati bo'sh bo'lgan savollar (masalan 21-23 bo'shliqlar) uchun yozish maydoni
+          var txtVal = isAdmin ? ansCode : (currentVal || "");
+          inputHtml = '<input type="text" class="o-text-inp" data-qnum="' + q.num + '" value="' + fmt(txtVal, showTashkil) + '" ' +
+            (locked ? "disabled" : "") +
+            ' placeholder="Javobni kiriting..." dir="auto" ' +
+            'style="width:100%;padding:10px 12px;border:1.5px solid ' + (isAdmin ? "#16a34a" : "#cbd5e1") + ';border-radius:10px;background:' + (isAdmin ? "#f0fdf4" : "#fff") + ';font-size:14px;box-sizing:border-box;" />';
         }
 
         var explainBlock = "";
@@ -285,8 +294,10 @@
             "</div>";
         }
 
+        var qLabel = fmt(q.text, showTashkil).replace(/^bo'shliq-\d+\s*/i, "");
+
         return '<div class="o-q-item ' + (ok ? "correct" : bad ? "wrong" : "") + '">' +
-          '<div class="o-q-title" style="font-size:' + fontSize + 'rem;font-weight:700;margin-bottom:8px;">' + q.num + ". " + fmt(q.text, showTashkil) + "</div>" +
+          '<div class="o-q-title" style="font-size:' + fontSize + 'rem;font-weight:700;margin-bottom:8px;">' + q.num + ". " + qLabel + "</div>" +
           inputHtml +
           explainBlock +
           "</div>";
@@ -357,6 +368,12 @@
             userAnswers[Number(s.dataset.qnum)] = s.value;
             persistProgress(false);
             render();
+          };
+        });
+        containerEl.querySelectorAll(".o-text-inp").forEach(function (inp) {
+          inp.oninput = function () {
+            userAnswers[Number(inp.dataset.qnum)] = inp.value;
+            persistProgress(false);
           };
         });
       }
