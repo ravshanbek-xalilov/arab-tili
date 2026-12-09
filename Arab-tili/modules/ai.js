@@ -18,17 +18,22 @@
     return String(val || "").replace(/^Bearer\s+/i, "").replace(/\s+/g, "");
   }
 
-  function findInputsAndSelect() {
-    const gEl = document.getElementById("groqKey");
-    const mEl = document.getElementById("geminiKey");
-    const cEl = document.getElementById("cohereKey");
-    const oEl = document.getElementById("openrouterKey");
-    const sel = document.getElementById("activeAiSelect");
-    return { gEl, mEl, cEl, oEl, sel };
+  function findAiControls(anchorEl) {
+    const scope = (anchorEl && anchorEl.closest && (
+      anchorEl.closest(".card, .box, .panel, section, form, div[style*='border']") || anchorEl.parentElement
+    )) || document;
+
+    const gEl = document.getElementById("groqKey") || scope.querySelector("input[placeholder*='gsk_']");
+    const mEl = document.getElementById("geminiKey") || scope.querySelector("input[placeholder*='Alza']");
+    const cEl = document.getElementById("cohereKey") || scope.querySelector("input[placeholder*='Cohere']");
+    const oEl = document.getElementById("openrouterKey") || scope.querySelector("input[placeholder*='sk-or']");
+    const sel = document.getElementById("activeAiSelect") || scope.querySelector("select");
+
+    return { gEl, mEl, cEl, oEl, sel, scope };
   }
 
-  function getKeys() {
-    const { gEl, mEl, cEl, oEl } = findInputsAndSelect();
+  function getKeys(anchorEl) {
+    const { gEl, mEl, cEl, oEl } = findAiControls(anchorEl);
     return {
       groq: (gEl && cleanKey(gEl.value)) || cleanKey(localStorage.getItem(STORAGE.groqKey)),
       gemini: (mEl && cleanKey(mEl.value)) || cleanKey(localStorage.getItem(STORAGE.geminiKey)),
@@ -37,55 +42,48 @@
     };
   }
 
-  function getActiveMode() {
-    const { sel } = findInputsAndSelect();
+  function getActiveMode(anchorEl) {
+    const { sel } = findAiControls(anchorEl);
     const val = (sel && sel.value) || localStorage.getItem(STORAGE.activeAi) || "groq";
     return LABELS[val] ? val : "groq";
   }
 
-  function updateBadge() {
+  function updateBadge(anchorEl) {
     const badge = document.getElementById("aiStatusBadge");
     if (!badge) return;
-    const mode = getActiveMode();
+    const mode = getActiveMode(anchorEl);
     badge.textContent = "AI: " + (LABELS[mode] || LABELS.groq);
   }
 
   function loadSettingsToUI() {
-    const keys = getKeys();
-    const { gEl, mEl, cEl, oEl, sel } = findInputsAndSelect();
+    const keys = getKeys(null);
+    const { gEl, mEl, cEl, oEl, sel } = findAiControls(null);
 
-    if (gEl && !gEl.value) gEl.value = keys.groq;
-    if (mEl && !mEl.value) mEl.value = keys.gemini;
-    if (cEl && !cEl.value) cEl.value = keys.cohere;
-    if (oEl && !oEl.value) oEl.value = keys.openrouter;
+    if (gEl && !gEl.value && keys.groq) gEl.value = keys.groq;
+    if (mEl && !mEl.value && keys.gemini) mEl.value = keys.gemini;
+    if (cEl && !cEl.value && keys.cohere) cEl.value = keys.cohere;
+    if (oEl && !oEl.value && keys.openrouter) oEl.value = keys.openrouter;
 
     if (sel) {
       const savedMode = localStorage.getItem(STORAGE.activeAi);
-      sel.value = (savedMode && LABELS[savedMode]) ? savedMode : "groq";
+      if (savedMode && LABELS[savedMode]) {
+        sel.value = savedMode;
+      }
     }
 
-    updateBadge();
+    updateBadge(null);
   }
 
-  function ensureTestBox(anchorBtn) {
+  function showTestBox(text, isErr, anchorBtn) {
     let box = document.getElementById("aiTestResult");
     if (!box) {
       box = document.createElement("div");
       box.id = "aiTestResult";
       box.style.cssText =
-        "margin-top:14px;padding:12px 14px;border-radius:11px;font-size:14px;line-height:1.6;white-space:pre-wrap;font-weight:600;";
-      const parent = (anchorBtn && anchorBtn.parentElement) || document.getElementById("sec-sozlamalar");
-      if (parent) {
-        parent.insertAdjacentElement("afterend", box);
-      } else {
-        document.body.appendChild(box);
-      }
+        "margin-top:14px;padding:12px 14px;border-radius:11px;font-size:14px;line-height:1.6;white-space:pre-wrap;font-weight:600;word-break:break-word;";
+      const parent = (anchorBtn && anchorBtn.parentElement) || document.body;
+      parent.insertAdjacentElement("afterend", box);
     }
-    return box;
-  }
-
-  function showTestBox(text, isErr, anchorBtn) {
-    const box = ensureTestBox(anchorBtn);
     box.style.display = "block";
     box.style.background = isErr ? "#fef2f2" : "#f0fdf4";
     box.style.border = isErr ? "1.5px solid #fecaca" : "1.5px solid #86efac";
@@ -94,7 +92,7 @@
   }
 
   function saveSettingsFromUI(anchorBtn) {
-    const { gEl, mEl, cEl, oEl, sel } = findInputsAndSelect();
+    const { gEl, mEl, cEl, oEl, sel } = findAiControls(anchorBtn);
 
     const pairs = [
       [gEl, STORAGE.groqKey],
@@ -114,8 +112,23 @@
     const chosen = (sel && LABELS[sel.value]) ? sel.value : "groq";
     localStorage.setItem(STORAGE.activeAi, chosen);
 
-    updateBadge();
+    updateBadge(anchorBtn);
     showTestBox("✅ Sozlamalar muvaffaqiyatli saqlandi! Faol AI: " + LABELS[chosen], false, anchorBtn);
+  }
+
+  async function fetchGroqAvailableModels(key) {
+    try {
+      const r = await fetch("https://api.groq.com/openai/v1/models", {
+        headers: { "Authorization": "Bearer " + key }
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && Array.isArray(d.data)) {
+        return d.data
+          .map(m => m && m.id)
+          .filter(id => id && !/whisper|guard|tts|embed|distil-whisper/i.test(id));
+      }
+    } catch (e) {}
+    return [];
   }
 
   async function callSingleProvider(provider, key, promptText) {
@@ -124,7 +137,10 @@
     }
 
     if (provider === "groq") {
-      const models = ["llama-3.3-70b-versatile", "qwen/qwen3-32b", "llama-3.1-8b-instant"];
+      const dynamicModels = await fetchGroqAvailableModels(key);
+      const preferred = ["llama-3.3-70b-versatile", "qwen/qwen3-32b", "meta-llama/llama-4-scout-17b-16e-instruct", "gemma2-9b-it"];
+      const models = Array.from(new Set([...dynamicModels, ...preferred]));
+
       let lastErr = "Groq xatosi";
       for (let i = 0; i < models.length; i++) {
         try {
@@ -240,60 +256,59 @@
   }
 
   window.askAI = async function (promptText) {
-    const keys = getKeys();
-    const mode = getActiveMode();
+    const keys = getKeys(null);
+    const mode = getActiveMode(null);
     return await callSingleProvider(mode, keys[mode], promptText);
   };
 
   window.getActiveAiLabel = function () {
-    return LABELS[getActiveMode()] || LABELS.groq;
+    return LABELS[getActiveMode(null)] || LABELS.groq;
   };
 
   async function testSelectedAI(anchorBtn) {
-    const btn = anchorBtn || document.getElementById("testAiBtn");
-    const mode = getActiveMode();
-    const origLabel = btn ? btn.textContent : "AI ni tekshirish";
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "⏳ Tekshirilmoqda...";
+    const keys = getKeys(anchorBtn);
+    const mode = getActiveMode(anchorBtn);
+    const origLabel = anchorBtn ? anchorBtn.textContent : "AI ni tekshirish";
+
+    if (anchorBtn) {
+      anchorBtn.disabled = true;
+      anchorBtn.textContent = "⏳ Tekshirilmoqda...";
     }
-    showTestBox("⏳ " + LABELS[mode] + " tekshirilmoqda...", false, btn);
+    showTestBox("⏳ " + LABELS[mode] + " tekshirilmoqda...", false, anchorBtn);
 
     try {
-      const res = await window.askAI("Assalomu alaykum! Qisqa qilib o‘zbek tilida javob ber: Ulanish muvaffaqiyatli.");
-      showTestBox("✅ " + LABELS[mode] + " ishlayapti:\n\n" + res, false, btn);
+      const res = await callSingleProvider(mode, keys[mode], "Assalomu alaykum! Qisqa qilib o‘zbek tilida javob ber: Ulanish muvaffaqiyatli.");
+      showTestBox("✅ " + LABELS[mode] + " ishlayapti:\n\n" + res, false, anchorBtn);
     } catch (err) {
-      showTestBox("❌ Xato (" + LABELS[mode] + "):\n" + (err && err.message ? err.message : String(err)), true, btn);
+      showTestBox("❌ Xato (" + LABELS[mode] + "):\n" + (err && err.message ? err.message : String(err)), true, anchorBtn);
     } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = origLabel;
+      if (anchorBtn) {
+        anchorBtn.disabled = false;
+        anchorBtn.textContent = origLabel;
       }
     }
   }
 
-  // Har qanday holatda ham "Saqlash" va "AI ni tekshirish" tugmalarini ushlash
   document.addEventListener("click", function (e) {
     const btn = e.target && e.target.closest ? e.target.closest("button") : null;
     if (!btn) return;
 
-    const txt = (btn.innerText || "").trim();
-    const inAiCard = btn.closest("#sec-sozlamalar") || document.getElementById("groqKey");
-    if (!inAiCard) return;
-
+    const txt = (btn.innerText || btn.textContent || "").trim();
     if (btn.id === "saveKeysBtn" || /^Saqlash$/i.test(txt)) {
       e.preventDefault();
+      e.stopPropagation();
       saveSettingsFromUI(btn);
-    } else if (btn.id === "testAiBtn" || /AI\s*ni\s*tekshirish/i.test(txt)) {
+    } else if (btn.id === "testAiBtn" || /^AI\s*ni\s*tekshirish$/i.test(txt)) {
       e.preventDefault();
+      e.stopPropagation();
       testSelectedAI(btn);
     }
   }, true);
 
   document.addEventListener("change", function (e) {
-    if (e.target && e.target.id === "activeAiSelect") {
+    if (e.target && (e.target.id === "activeAiSelect" || e.target.tagName === "SELECT")) {
       localStorage.setItem(STORAGE.activeAi, e.target.value);
-      updateBadge();
+      updateBadge(e.target);
     }
   });
 
@@ -306,5 +321,5 @@
   } else {
     init();
   }
-  setTimeout(loadSettingsToUI, 400);
+  setInterval(loadSettingsToUI, 800);
 })();
