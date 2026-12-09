@@ -1,5 +1,5 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbwYxrYE8-gH3Yg6LdMkus6JkQmwyF9rkjzUCGdsTjTs-mJmwbOJEmLLJgADui3kKCNO/exec";
   const SESSION_KEY = "arab_exam_session_v20";
 
   const STORAGE = {
@@ -141,10 +141,13 @@
     box.textContent = text;
   }
 
-  async function syncKeysToGoogleSheet(chosen, cleanedMap) {
+  async function syncKeysToGoogleSheet(chosen, cleanedMap, anchorBtn) {
     try {
       const sess = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-      if (!sess || !sess.isAdmin || !sess.login || !sess.password) return;
+      if (!sess || !sess.isAdmin || !sess.login || !sess.password) {
+        showTestBox("⚠️ Kalit brauzerda saqlandi, lekin admin sessiyasi topilmadi — Google Jadvalga yuborilmadi.", true, anchorBtn);
+        return;
+      }
       const nextSettings = Object.assign({}, sess.settings || {}, {
         arab_active_ai: chosen,
         arab_key_groq: cleanedMap.groq,
@@ -152,10 +155,8 @@
         arab_key_cohere: cleanedMap.cohere,
         arab_key_openrouter: cleanedMap.openrouter
       });
-      sess.settings = nextSettings;
-      localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
 
-      await fetch(SHEET_API_URL, {
+      const resp = await fetch(SHEET_API_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify({
@@ -165,7 +166,18 @@
           settings: nextSettings
         })
       });
-    } catch (e) {}
+      const data = await resp.json().catch(() => null);
+
+      if (data && data.ok) {
+        sess.settings = data.settings || nextSettings;
+        localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+        showTestBox("✅ Sozlamalar saqlandi va Google Jadvalga yozildi! Faol AI: " + LABELS[chosen], false, anchorBtn);
+      } else {
+        showTestBox("❌ Google Jadvalga yozilmadi: " + ((data && data.error) || "Code.gs ni New version qilib Deploy qiling."), true, anchorBtn);
+      }
+    } catch (e) {
+      showTestBox("❌ Jadval bilan ulanish xatosi: " + (e && e.message ? e.message : String(e)), true, anchorBtn);
+    }
   }
 
   function saveSettingsFromUI(anchorBtn) {
@@ -191,8 +203,8 @@
 
     const chosen = persistActiveModeEverywhere(sel && sel.value);
     updateBadge(anchorBtn);
-    syncKeysToGoogleSheet(chosen, cleanedMap);
-    showTestBox("✅ Sozlamalar saqlandi va Google Jadvalga yuborildi! Faol AI: " + LABELS[chosen], false, anchorBtn);
+    showTestBox("⏳ Google Jadvalga saqlanmoqda...", false, anchorBtn);
+    syncKeysToGoogleSheet(chosen, cleanedMap, anchorBtn);
   }
 
   async function fetchGroqAvailableModels(key) {
