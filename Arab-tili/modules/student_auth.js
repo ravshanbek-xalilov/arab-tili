@@ -7,6 +7,7 @@
   const FONT_SIZE_KEY = "arab_exam_font_scale_v20";
   const HARAKAT_ADMIN_KEY = "arab_admin_harakat_enabled";
   const SAVED_ANSWERS_ARCHIVE_KEY = "arab_student_answers_archive_v1";
+  const PICKED_TEST_KEY = "arab_picked_test_v1";
 
   function applyCloudAiKeys(settingsObj) {
     if (!settingsObj || typeof settingsObj !== "object") return;
@@ -243,6 +244,53 @@
     s = s.replace(/sh/g, "ş").replace(/ch/g, "ç");
     s = s.replace(/\s+/g, "_").replace(/^_+|_+$/g, "");
     return s;
+  }
+
+  function getPickedTestMap() {
+    try { return JSON.parse(localStorage.getItem(PICKED_TEST_KEY) || "{}"); } catch (e) { return {}; }
+  }
+
+  function setPickedTest(login, sysName, testName, locked) {
+    const map = getPickedTestMap();
+    const k = `${normalizeName(login || "guest")}__${sysName}`;
+    if (testName) {
+      map[k] = { name: String(testName).trim(), locked: !!locked };
+    } else {
+      delete map[k];
+    }
+    localStorage.setItem(PICKED_TEST_KEY, JSON.stringify(map));
+  }
+
+  function clearPickedTest(login, sysName) {
+    const map = getPickedTestMap();
+    if (sysName === "all") {
+      const prefix = `${normalizeName(login || "guest")}__`;
+      Object.keys(map).forEach(k => {
+        if (k.startsWith(prefix)) delete map[k];
+      });
+    } else {
+      delete map[`${normalizeName(login || "guest")}__${sysName}`];
+    }
+    localStorage.setItem(PICKED_TEST_KEY, JSON.stringify(map));
+  }
+
+  function getAvailableTestBlocks(sysName, darajaLvl) {
+    const lessonSel = document.getElementById("lessonSelect");
+    const items = [];
+    if (lessonSel && lessonSel.options && lessonSel.options.length > 0) {
+      Array.from(lessonSel.options).forEach(opt => {
+        const v = String(opt.value || opt.textContent || "").trim();
+        if (v && !/tanlang|barchasi/i.test(v)) items.push(v);
+      });
+    }
+    if (items.length > 0) return Array.from(new Set(items));
+    if (sysName === "Darajaviy") {
+      return [`${darajaLvl || "A1"} — 1-test`, `${darajaLvl || "A1"} — 2-test`, `${darajaLvl || "A1"} — 3-test`];
+    }
+    if (sysName === "Attanal") {
+      return ["Attanal 1-test", "Attanal 2-test", "Attanal 3-test"];
+    }
+    return ["CEFR 1-test", "CEFR 2-test", "CEFR 3-test"];
   }
 
   function getDarajaLockKey(login) {
@@ -492,6 +540,10 @@
     const sysCode = att.system === "Attanal" ? "attanal" : (att.system === "Darajaviy" ? "darajaviy" : "cefr");
     const lines = [];
 
+    if (att.selectedTest) {
+      lines.push(`【Tanlangan test bloki】: ${att.selectedTest}`);
+    }
+
     if (att.sectionKey === "oqish") {
       try {
         const store = JSON.parse(localStorage.getItem("arab_oqish_results_v2_" + uLogin) || "{}");
@@ -500,7 +552,7 @@
         const bookSel = document.getElementById("bookSelect");
         const lessonSel = document.getElementById("lessonSelect");
         const bName = bookSel ? bookSel.value : "";
-        const lName = lessonSel ? lessonSel.value : "";
+        const lName = att.selectedTest || (lessonSel ? lessonSel.value : "");
         const exam = findMatchedLessonExam(window.OQISH_LESSONS, sysCode, bName, lName);
 
         if (exam && Array.isArray(exam.parts)) {
@@ -529,7 +581,7 @@
         const bookSel = document.getElementById("bookSelect");
         const lessonSel = document.getElementById("lessonSelect");
         const bName = bookSel ? bookSel.value : "";
-        const lName = lessonSel ? lessonSel.value : "";
+        const lName = att.selectedTest || (lessonSel ? lessonSel.value : "");
         const exam = findMatchedLessonExam(window.GRAMMATIKA_LESSONS, sysCode, bName, lName);
 
         if (exam && Array.isArray(exam.parts)) {
@@ -558,7 +610,7 @@
         const bookSel = document.getElementById("bookSelect");
         const lessonSel = document.getElementById("lessonSelect");
         const bName = bookSel ? bookSel.value : "";
-        const lName = lessonSel ? lessonSel.value : "";
+        const lName = att.selectedTest || (lessonSel ? lessonSel.value : "");
         const exam = findMatchedLessonExam(window.EXAM_TINGLASH_LESSONS, sysCode, bName, lName);
 
         if (exam && Array.isArray(exam.parts)) {
@@ -638,7 +690,7 @@
     const bookSel = document.getElementById("bookSelect");
     const lessonSel = document.getElementById("lessonSelect");
     const bName = bookSel ? bookSel.value : "";
-    const lName = lessonSel ? lessonSel.value : "";
+    const lName = (curAtt && curAtt.selectedTest) || (lessonSel ? lessonSel.value : "");
 
     const partBreakdown = [];
     let totalMissing = 0;
@@ -762,6 +814,7 @@
     });
 
     secEl.querySelectorAll("select").forEach(sel => {
+      if (sel.id === "hubTestSelect") return;
       if (sel.offsetParent === null) return;
       if (!String(sel.value || "").trim()) domMiss++;
     });
@@ -1454,6 +1507,12 @@
 
     applyStudentRestrictedUI(sess);
 
+    secEl.querySelectorAll("select").forEach(sel => {
+      if (sel.id !== "hubTestSelect") {
+        sel.disabled = true;
+      }
+    });
+
     secEl.querySelectorAll(".card, div").forEach(box => {
       if (box.querySelector("input, textarea, select, audio, table, p, h1, h2, h3, h4, ul, ol")) return;
       const btns = Array.from(box.querySelectorAll("button"));
@@ -1580,12 +1639,13 @@
     const dispSys = getSystemDisplayName(att.system) + (att.system === "Darajaviy" ? " (" + att.darajaLevel + ")" : "");
     const upperSectionTitle = String(att.title || "").toUpperCase();
     const arTitle = att.arTitle || "";
+    const testBadge = att.selectedTest ? ` • ${att.selectedTest}` : "";
     const initSec = Math.max(0, Number(att.remainingSec) || 0);
     const initTimeStr = `${String(Math.floor(initSec / 60)).padStart(2, "0")}:${String(initSec % 60).padStart(2, "0")}`;
 
     bar.innerHTML = `
       <div style="width:100%;text-align:center;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.15);">
-        <div style="font-size:20px;font-weight:900;color:#ffffff;line-height:1.25;letter-spacing:0.6px;text-transform:uppercase;">${upperSectionTitle}</div>
+        <div style="font-size:20px;font-weight:900;color:#ffffff;line-height:1.25;letter-spacing:0.6px;text-transform:uppercase;">${upperSectionTitle}${testBadge}</div>
         ${arTitle ? `<div lang="ar" dir="rtl" style="font-size:22px;font-weight:800;color:#fde047;margin-top:3px;line-height:1.35;">${arTitle}</div>` : ""}
       </div>
 
@@ -1889,6 +1949,13 @@
       return;
     }
 
+    const pickedMap = getPickedTestMap();
+    const pickedEntry = pickedMap[`${normalizeName(sess.login)}__${activeSys}`] || null;
+    const chosenTest = (pickedEntry && pickedEntry.name) || "";
+    const isTestLocked = Boolean(pickedEntry && pickedEntry.locked && chosenTest);
+    const hasChosenTest = Boolean(chosenTest);
+    const testBlocks = getAvailableTestBlocks(activeSys, darajaLvl);
+
     if (!rulesAccepted && SYSTEM_RULES[activeSys]) {
       const ruleObj = SYSTEM_RULES[activeSys];
       hub.innerHTML = `
@@ -1920,6 +1987,10 @@
     }
 
     if (pendingSecKey && SECTION_RULES[activeSys] && SECTION_RULES[activeSys][pendingSecKey]) {
+      if (!chosenTest) {
+        openExamHub(activeSys, darajaLvl, true, null);
+        return;
+      }
       const secObj = (SYSTEM_SECTIONS[activeSys] || []).find(s => s.key === pendingSecKey);
       const secRule = SECTION_RULES[activeSys][pendingSecKey];
       const mins = getSectionMinutes(activeSys, pendingSecKey, cfg);
@@ -1935,7 +2006,7 @@
 
           <div style="background:#fff;border-radius:18px;padding:22px;border:2px solid #0f766e;box-shadow:0 8px 24px rgba(15,118,110,0.12);box-sizing:border-box;">
             <div style="display:inline-block;background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4;padding:6px 14px;border-radius:20px;font-size:13.5px;font-weight:800;margin-bottom:12px;">
-              ${getSystemDisplayName(activeSys)} • ⏱️ Ajratilgan vaqt: ${mins} daqiqa
+              ${getSystemDisplayName(activeSys)} • ${chosenTest} • ⏱️ Ajratilgan vaqt: ${mins} daqiqa
             </div>
             <h2 style="margin:0 0 16px;font-size:19px;font-weight:900;color:#0f172a;line-height:1.4;">${secRule.title}</h2>
             <ul style="margin:0 0 22px;padding-left:20px;font-size:14.5px;line-height:1.8;color:#1e293b;">
@@ -1953,6 +2024,7 @@
       document.getElementById("backFromSecRuleBtn").onclick = () => openExamHub(activeSys, darajaLvl, true, null);
       document.getElementById("acceptSecRuleAndStartBtn").onclick = () => {
         if (!secObj) return;
+        setPickedTest(sess.login, activeSys, chosenTest, true);
         if (activeSys === "Darajaviy") {
           localStorage.setItem(getDarajaLockKey(sess.login), darajaLvl);
           localStorage.setItem("arab_daraja_lvl", darajaLvl);
@@ -1960,6 +2032,7 @@
         setAttempt({
           system: activeSys,
           darajaLevel: darajaLvl,
+          selectedTest: chosenTest,
           sectionKey: secObj.key,
           tab: secObj.tab,
           secId: secObj.secId,
@@ -2003,6 +2076,26 @@
           </div>
         </div>
 
+        <div style="background:#fff;border-radius:16px;padding:14px;border:2px solid ${hasChosenTest ? "#0f766e" : "#f59e0b"};margin-bottom:16px;box-sizing:border-box;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <span style="font-size:14.5px;font-weight:900;color:#0f172a;">📝 Test blokini tanlang:</span>
+            <span style="font-size:12px;font-weight:800;padding:3px 10px;border-radius:20px;background:${isTestLocked ? "#fef3c7" : (hasChosenTest ? "#dcfce7" : "#fffbeb")};color:${isTestLocked ? "#92400e" : (hasChosenTest ? "#166534" : "#b45309")};">
+              ${isTestLocked ? "🔒 Tanlangan test qulflangan" : (hasChosenTest ? "✅ Test tanlandi" : "⚠️ Avval testni tanlang")}
+            </span>
+          </div>
+
+          <select id="hubTestSelect" ${isTestLocked ? "disabled" : ""}
+            style="width:100%;padding:11px 12px;border:1.5px solid #cbd5e1;border-radius:11px;font-size:14.5px;font-weight:800;color:#0f172a;background:${isTestLocked ? "#f1f5f9" : "#fff"};box-sizing:border-box;">
+            <option value="">— Testni tanlang —</option>
+            ${testBlocks.map(t => `<option value="${t}" ${chosenTest === t ? "selected" : ""}>${t}</option>`).join("")}
+          </select>
+
+          ${!hasChosenTest
+            ? `<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:#b45309;">Pastdagi bo‘limlar ishlashi uchun avval bitta test blokini tanlang. Tanlagach boshqa testga o‘tib bo‘lmaydi.</div>`
+            : `<div style="margin-top:8px;font-size:12.5px;font-weight:700;color:#0f766e;">Tanlangan test: <b>${chosenTest}</b> — shu test bo‘yicha bo‘limlarni yakunlang.</div>`
+          }
+        </div>
+
         ${activeSys === "Darajaviy" ? `
           <div style="background:#fff;border-radius:16px;padding:14px;border:1.5px solid #cbd5e1;margin-bottom:16px;box-sizing:border-box;">
             <div style="margin-bottom:12px;">
@@ -2032,9 +2125,10 @@
             const mins = getSectionMinutes(activeSys, sec.key, cfg);
             const secScore = st[sec.key] || 0;
             const maxSec = activeSys === "Milliy CEFR" ? 75 : 100;
+            const disabledSec = isDone || !hasChosenTest;
             return `
-              <button type="button" class="hub-sec-btn" data-key="${sec.key}" ${isDone ? "disabled" : ""}
-                style="width:100%;box-sizing:border-box;background:${isDone ? "#f8fafc" : "#fff"};border:2px solid ${isDone ? "#86efac" : "#cbd5e1"};border-radius:16px;padding:15px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;cursor:${isDone ? "not-allowed" : "pointer"};opacity:${isDone ? "0.9" : "1"};box-shadow:0 2px 8px rgba(0,0,0,0.03);text-align:left;">
+              <button type="button" class="hub-sec-btn" data-key="${sec.key}" ${disabledSec ? "disabled" : ""}
+                style="width:100%;box-sizing:border-box;background:${isDone ? "#f8fafc" : "#fff"};border:2px solid ${isDone ? "#86efac" : "#cbd5e1"};border-radius:16px;padding:15px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;cursor:${disabledSec ? "not-allowed" : "pointer"};opacity:${disabledSec ? "0.48" : "1"};box-shadow:0 2px 8px rgba(0,0,0,0.03);text-align:left;">
                 <div style="flex:1 1 200px;min-width:0;">
                   <div style="font-size:17.5px;font-weight:900;color:#0f172a;line-height:1.35;">${sec.icon} ${sec.title}</div>
                   <div style="font-size:13.5px;font-weight:600;color:#475569;margin-top:4px;">⏱️ Vaqt: ${mins} daqiqa • Maksimal: ${maxSec} ball</div>
@@ -2042,7 +2136,7 @@
                 <div style="flex-shrink:0;">
                   ${isDone
                     ? `<span style="display:inline-block;background:#dcfce7;color:#166534;padding:7px 12px;border-radius:10px;font-weight:900;font-size:13.5px;">✅ Topshirildi (${secScore}/${maxSec})</span>`
-                    : `<span style="display:inline-block;background:#0f766e;color:#fff;padding:9px 16px;border-radius:10px;font-weight:900;font-size:14px;">Boshlash →</span>`
+                    : `<span style="display:inline-block;background:${hasChosenTest ? "#0f766e" : "#94a3b8"};color:#fff;padding:9px 16px;border-radius:10px;font-weight:900;font-size:14px;">Boshlash →</span>`
                   }
                 </div>
               </button>
@@ -2053,6 +2147,17 @@
     `;
 
     document.getElementById("backToSystemsBtn").onclick = () => openExamHub(null);
+
+    const hubTestSel = document.getElementById("hubTestSelect");
+    if (hubTestSel && !isTestLocked) {
+      hubTestSel.onchange = () => {
+        const val = hubTestSel.value;
+        if (val) {
+          setPickedTest(sess.login, activeSys, val, true);
+          openExamHub(activeSys, darajaLvl, true, null);
+        }
+      };
+    }
 
     hub.querySelectorAll(".hub-lvl-btn:not([disabled])").forEach(b => {
       b.onclick = () => {
@@ -2066,7 +2171,9 @@
       b.onclick = () => {
         const key = b.getAttribute("data-key");
         const secObj = sections.find(s => s.key === key);
-        if (!secObj) return;
+        if (!secObj || !chosenTest) return;
+
+        setPickedTest(sess.login, activeSys, chosenTest, true);
 
         if (SECTION_RULES[activeSys] && SECTION_RULES[activeSys][key]) {
           openExamHub(activeSys, darajaLvl, true, key);
@@ -2082,6 +2189,7 @@
         setAttempt({
           system: activeSys,
           darajaLevel: darajaLvl,
+          selectedTest: chosenTest,
           sectionKey: secObj.key,
           tab: secObj.tab,
           secId: secObj.secId,
@@ -2376,8 +2484,9 @@
           if (res && res.ok) {
             sess.allStudents = res.allStudents;
             Object.assign(studentsBySys, res.allStudents);
+            clearPickedTest(retakeStudent, retakeSys);
             setSession(sess);
-            alert(`✅ ${retakeStudent.toUpperCase()} uchun tanlangan bo‘lim qayta topshirishga ochildi!`);
+            alert(`✅ ${retakeStudent.toUpperCase()} uchun tanlangan bo‘lim va test qulfi ochildi!`);
             renderPanel();
           } else {
             btn.disabled = false;
@@ -2405,8 +2514,9 @@
             if (retakeSys === "Darajaviy") {
               localStorage.removeItem(getDarajaLockKey(retakeStudent));
             }
+            clearPickedTest(retakeStudent, retakeSys);
             setSession(sess);
-            alert(`✅ ${retakeStudent.toUpperCase()} uchun barcha bo‘limlar qayta ochildi!`);
+            alert(`✅ ${retakeStudent.toUpperCase()} uchun barcha bo‘limlar va test bloki qayta ochildi!`);
             renderPanel();
           }
         };
