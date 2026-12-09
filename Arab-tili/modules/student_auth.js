@@ -1507,20 +1507,12 @@
 
     applyStudentRestrictedUI(sess);
 
-    // Faqat kitob/dars almashtirish selectlarini bloklaymiz, test savollarining selectlari ochiq qoladi
+    // Faqat kitob/dars almashtirish selectlarini bloklaymiz, test savollarining select va input maydonlari ochiq qoladi
     secEl.querySelectorAll("select").forEach(sel => {
       if (sel.id === "bookSelect" || sel.id === "lessonSelect") {
         sel.disabled = true;
       } else {
         sel.disabled = false;
-      }
-    });
-
-    secEl.querySelectorAll(".card, div").forEach(box => {
-      if (box.querySelector("input, textarea, select, audio, table, p, h1, h2, h3, h4, ul, ol")) return;
-      const btns = Array.from(box.querySelectorAll("button"));
-      if (btns.length > 0 && btns.every(b => b.style.display === "none")) {
-        box.style.display = "none";
       }
     });
 
