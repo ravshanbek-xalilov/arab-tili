@@ -1,11 +1,27 @@
 (function () {
-  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzJBcw2GutlQ001D84tZPhlRlstTlrdkM_xerfysHKiq4qX475s-8y5u_H2ddcW5zUF/exec";
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
+
   const SESSION_KEY = "arab_exam_session_v20";
   const ACTIVE_ATTEMPT_KEY = "arab_active_attempt_v20";
   const DARAJA_LOCK_PREFIX = "arab_daraja_locked_lvl_v21_";
   const FONT_SIZE_KEY = "arab_exam_font_scale_v20";
   const HARAKAT_ADMIN_KEY = "arab_admin_harakat_enabled";
   const SAVED_ANSWERS_ARCHIVE_KEY = "arab_student_answers_archive_v1";
+
+  function applyCloudAiKeys(settingsObj) {
+    if (!settingsObj || typeof settingsObj !== "object") return;
+    const keysList = ["arab_key_groq", "arab_key_gemini", "arab_key_cohere", "arab_key_openrouter"];
+    keysList.forEach(k => {
+      if (settingsObj[k] !== undefined) {
+        const cleanVal = String(settingsObj[k] || "").replace(/^Bearer\s+/i, "").replace(/\s+/g, "");
+        if (cleanVal) localStorage.setItem(k, cleanVal);
+        else localStorage.removeItem(k);
+      }
+    });
+    if (settingsObj.arab_active_ai) {
+      localStorage.setItem("arab_active_ai", String(settingsObj.arab_active_ai).trim());
+    }
+  }
 
   function getSystemDisplayName(sysKey) {
     if (sysKey === "Attanal") return "Attanal al-Arobiy";
@@ -2450,19 +2466,20 @@
       if (saveCfgBtn) {
         saveCfgBtn.onclick = async () => {
           saveCfgBtn.textContent = "Saqlanmoqda...";
+          const nextSettings = Object.assign({}, sess.settings || {}, {
+            daraja_min_oqish: Number(document.getElementById("adm_min_oqish").value),
+            daraja_min_tinglash: Number(document.getElementById("adm_min_tinglash").value),
+            daraja_min_gapirish: Number(document.getElementById("adm_min_gapirish").value),
+            daraja_min_yozish: Number(document.getElementById("adm_min_yozish").value),
+            daraja_min_grammatika: Number(document.getElementById("adm_min_grammatika").value),
+            daraja_max_audio: Number(document.getElementById("adm_max_audio").value),
+            default_harakat: isGlobalHarakatOn(sess) ? "1" : "0"
+          });
           const res = await apiCall({
             action: "save_settings",
             login: sess.login,
             password: sess.password,
-            settings: {
-              daraja_min_oqish: Number(document.getElementById("adm_min_oqish").value),
-              daraja_min_tinglash: Number(document.getElementById("adm_min_tinglash").value),
-              daraja_min_gapirish: Number(document.getElementById("adm_min_gapirish").value),
-              daraja_min_yozish: Number(document.getElementById("adm_min_yozish").value),
-              daraja_min_grammatika: Number(document.getElementById("adm_min_grammatika").value),
-              daraja_max_audio: Number(document.getElementById("adm_max_audio").value),
-              default_harakat: isGlobalHarakatOn(sess) ? "1" : "0"
-            }
+            settings: nextSettings
           });
           if (res && res.ok) {
             sess.settings = res.settings;
@@ -2685,6 +2702,7 @@
           backupAdmins: res.backupAdmins || []
         };
         setSession(nextSess);
+        if (nextSess.isAdmin) applyCloudAiKeys(nextSess.settings);
         gate.style.display = "none";
 
         if (nextSess.isAdmin) {
@@ -2734,6 +2752,7 @@
     const activeAttempt = getAttempt();
 
     if (sess && sess.login && sess.password) {
+      if (sess.isAdmin && sess.settings) applyCloudAiKeys(sess.settings);
       applyRoleState(sess);
 
       if (sess.isAdmin) {
@@ -2763,6 +2782,7 @@
           };
           setSession(updatedSess);
           if (isAdmNow) {
+            applyCloudAiKeys(updatedSess.settings);
             localStorage.removeItem(ACTIVE_ATTEMPT_KEY);
             openAdminWorkspace();
           } else if (!getAttempt()) {
