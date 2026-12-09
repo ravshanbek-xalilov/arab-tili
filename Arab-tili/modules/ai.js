@@ -1,4 +1,7 @@
 (function () {
+  const SHEET_API_URL = "https://script.google.com/macros/s/AKfycbzgw6wYwc_LJbmwFrcxRdQ4yiREFCXRdsgVPnRbQvRbM3ktFf6hFa9g-xLAQtmFAvVW/exec";
+  const SESSION_KEY = "arab_exam_session_v20";
+
   const STORAGE = {
     activeAi: "arab_active_ai",
     groqKey: "arab_key_groq",
@@ -16,6 +19,26 @@
 
   function cleanKey(val) {
     return String(val || "").replace(/^Bearer\s+/i, "").replace(/\s+/g, "");
+  }
+
+  function applySettingsFromCloud(cfg) {
+    if (!cfg || typeof cfg !== "object") return;
+    const map = [
+      ["arab_key_groq", STORAGE.groqKey],
+      ["arab_key_gemini", STORAGE.geminiKey],
+      ["arab_key_cohere", STORAGE.cohereKey],
+      ["arab_key_openrouter", STORAGE.openrouterKey]
+    ];
+    map.forEach(([srcKey, localKey]) => {
+      if (cfg[srcKey] !== undefined) {
+        const cleaned = cleanKey(cfg[srcKey]);
+        if (cleaned) localStorage.setItem(localKey, cleaned);
+        else localStorage.removeItem(localKey);
+      }
+    });
+    if (cfg.arab_active_ai && LABELS[cfg.arab_active_ai]) {
+      localStorage.setItem(STORAGE.activeAi, cfg.arab_active_ai);
+    }
   }
 
   function findAiControls(anchorEl) {
@@ -56,6 +79,11 @@
   }
 
   function loadSettingsToUI() {
+    try {
+      const sess = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      if (sess && sess.settings) applySettingsFromCloud(sess.settings);
+    } catch (e) {}
+
     const keys = getKeys(null);
     const { gEl, mEl, cEl, oEl, sel } = findAiControls(null);
 
@@ -91,20 +119,50 @@
     box.textContent = text;
   }
 
+  async function syncKeysToGoogleSheet(chosen, cleanedMap) {
+    try {
+      const sess = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      if (!sess || !sess.isAdmin || !sess.login || !sess.password) return;
+      const nextSettings = Object.assign({}, sess.settings || {}, {
+        arab_active_ai: chosen,
+        arab_key_groq: cleanedMap.groq,
+        arab_key_gemini: cleanedMap.gemini,
+        arab_key_cohere: cleanedMap.cohere,
+        arab_key_openrouter: cleanedMap.openrouter
+      });
+      sess.settings = nextSettings;
+      localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+
+      await fetch(SHEET_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "save_settings",
+          login: sess.login,
+          password: sess.password,
+          settings: nextSettings
+        })
+      });
+    } catch (e) {}
+  }
+
   function saveSettingsFromUI(anchorBtn) {
     const { gEl, mEl, cEl, oEl, sel } = findAiControls(anchorBtn);
 
     const pairs = [
-      [gEl, STORAGE.groqKey],
-      [mEl, STORAGE.geminiKey],
-      [cEl, STORAGE.cohereKey],
-      [oEl, STORAGE.openrouterKey]
+      [gEl, STORAGE.groqKey, "groq"],
+      [mEl, STORAGE.geminiKey, "gemini"],
+      [cEl, STORAGE.cohereKey, "cohere"],
+      [oEl, STORAGE.openrouterKey, "openrouter"]
     ];
 
-    pairs.forEach(([el, storeKey]) => {
+    const cleanedMap = getKeys(anchorBtn);
+
+    pairs.forEach(([el, storeKey, propName]) => {
       if (!el) return;
       const cleaned = cleanKey(el.value);
       el.value = cleaned;
+      cleanedMap[propName] = cleaned;
       if (cleaned) localStorage.setItem(storeKey, cleaned);
       else localStorage.removeItem(storeKey);
     });
@@ -113,7 +171,8 @@
     localStorage.setItem(STORAGE.activeAi, chosen);
 
     updateBadge(anchorBtn);
-    showTestBox("✅ Sozlamalar muvaffaqiyatli saqlandi! Faol AI: " + LABELS[chosen], false, anchorBtn);
+    syncKeysToGoogleSheet(chosen, cleanedMap);
+    showTestBox("✅ Sozlamalar saqlandi va Google Jadvalga yuborildi! Faol AI: " + LABELS[chosen], false, anchorBtn);
   }
 
   async function fetchGroqAvailableModels(key) {
